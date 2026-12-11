@@ -43,8 +43,8 @@ internal sealed class CopyRun
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(_userCt, _abortCts.Token);
             var ct = linked.Token;
-            string full = Path.GetFullPath(_o.Source);
-            string destFull = Path.GetFullPath(_o.Destination);
+            string full = LongPath.Normalize(_o.Source);
+            string destFull = LongPath.Normalize(_o.Destination);
             if (!Directory.Exists(full)) throw new AbortException($"El Origen no existe o no es una carpeta: {_o.Source}");
             if (string.Equals(full.TrimEnd('\\'), destFull.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
                 throw new AbortException("El Origen y el Destino son la misma carpeta.");
@@ -243,6 +243,12 @@ internal sealed class CopyRun
 
     public static void EnsureDirectory(string path)
     {
+        if (LongPath.IsVolumeRoot(path))
+        {
+            // Una raíz de volumen no se crea: tiene que existir (y se consulta con la barra final, "\\?\H:" sin barra es el dispositivo).
+            if (Win32.TryGetAttributes(path.TrimEnd('\\') + "\\") is { } r && (r.dwFileAttributes & Win32.ATTR_DIRECTORY) != 0) return;
+            throw new IOException($"No existe la raíz del volumen {path}");
+        }
         if (Win32.TryGetAttributes(path) is { } a)
         {
             if ((a.dwFileAttributes & Win32.ATTR_DIRECTORY) != 0) return;
