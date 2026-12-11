@@ -9,8 +9,7 @@ Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo a
 #>
 param(
     [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
-    [string]$Exe = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'src\TrueCopyClone.Appin\Release
-et10.0-windows\win-x64\publish\TrueCopyClone.exe'),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))),
     [switch]$KeepFiles
 )
 

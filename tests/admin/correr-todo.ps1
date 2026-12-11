@@ -6,6 +6,7 @@
 #>
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))
 $Dir  = 'D:\tmp\TrueCopyClone'
 $Log  = Join-Path $Dir 'admin-log.txt'
 $Fin  = Join-Path $Dir 'admin-fin.txt'
@@ -37,7 +38,7 @@ try {
         }
         $ok = $false
         try {
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "$nombre.ps1") 2>&1 | Out-Host
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "$nombre.ps1") @(if ($nombre -ne 'infra') { '-Exe', $Exe }) 2>&1 | Out-Host
             $ok = ($LASTEXITCODE -eq 0)
         }
         catch { Write-Host "Excepción: $_" -ForegroundColor Red }

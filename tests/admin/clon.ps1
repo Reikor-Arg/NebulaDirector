@@ -7,7 +7,7 @@
  Uso:   powershell -ExecutionPolicy Bypass -File tests\admin\clon.ps1 -Exe D:\ruta\TrueCopyClone.exe
 #>
 param(
-    [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Debug\net10.0-windows\TrueCopyClone.App.exe'),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))),
     [string]$Work = 'D:\tmp\TrueCopyClone\vhd'
 )
 $ErrorActionPreference = 'Stop'
