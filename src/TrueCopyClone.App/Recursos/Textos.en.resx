@@ -61,6 +61,7 @@
   <data name="metodo.Bloques" xml:space="preserve"><value>Blocks</value></data>
   <data name="metodo.Raw" xml:space="preserve"><value>Raw</value></data>
   <data name="metodo.Archivos" xml:space="preserve"><value>Files</value></data>
+  <data name="metodo.Nueva" xml:space="preserve"><value>New</value></data>
   <data name="disco.desc" xml:space="preserve"><value>Disk {0} - {1} - {2}{3}</value></data>
   <data name="disco.sistema" xml:space="preserve"><value>system</value></data>
   <data name="fin.titulo" xml:space="preserve"><value>Summary</value></data>

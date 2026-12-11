@@ -9,6 +9,8 @@ Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo a
 #>
 param(
     [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
+    [string]$Exe = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'src\TrueCopyClone.Appin\Release
+et10.0-windows\win-x64\publish\TrueCopyClone.exe'),
     [switch]$KeepFiles
 )
 
@@ -39,11 +41,14 @@ if (Test-Path $Base) { Remove-Item $Base -Recurse -Force }
 New-Item -ItemType Directory -Path $Src, $Dst | Out-Null
 
 # --- 1. Publicar el exe ---
-Write-Host '1) Publicando el exe...'
-dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $Publish | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
-$Exe = Join-Path $Publish 'TrueCopyClone.exe'
+if (Test-Path $Exe) { Write-Host "1) Usando el exe publicado: $Exe" }
+else {
+    Write-Host '1) Publicando el exe...'
+    dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
+        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $Publish | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
+    $Exe = Join-Path $Publish 'TrueCopyClone.exe'
+}
 
 # --- 2. Armar el árbol de prueba ---
 Write-Host '2) Armando el árbol de prueba en' $Src

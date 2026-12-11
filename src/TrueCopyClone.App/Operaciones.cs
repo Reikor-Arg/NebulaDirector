@@ -71,7 +71,7 @@ internal static class Operaciones
 
     public static string DescripcionDisco(DiskInfo d)
     {
-        var letras = string.Join(", ", d.Partitions.Where(p => !string.IsNullOrEmpty(p.DriveLetter)).Select(p => p.DriveLetter));
+        var letras = string.Join(", ", d.Partitions.Where(p => !string.IsNullOrEmpty(p.DriveLetter)).Select(p => p.DriveLetter + ":"));
         var marca = d.IsBoot || d.IsSystem ? " [" + Textos.T("disco.sistema") + "]" : "";
         return Textos.T("disco.desc", d.Number, d.Model, Formato.Bytes(d.SizeBytes),
             letras.Length > 0 ? " - " + letras : "") + marca;
@@ -89,7 +89,7 @@ internal static class Operaciones
         foreach (var pp in p.Partitions)
         {
             sb.AppendLine("  " + Textos.T("plan.particion", pp.Source.Number, pp.Source.FileSystem ?? "RAW",
-                Formato.Bytes(pp.Source.Length), Formato.Bytes(pp.NewOffset), Formato.Bytes(pp.NewLength),
+                Formato.Bytes(pp.Method == "Nueva" ? pp.NewLength : pp.Source.Length), Formato.Bytes(pp.NewOffset), Formato.Bytes(pp.NewLength),
                 Textos.TOValor("metodo." + pp.Method, pp.Method),
                 (pp.Grow ? Textos.T("plan.crece") : "") + (pp.Shrink ? Textos.T("plan.achica") : "")));
         }

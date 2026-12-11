@@ -1,4 +1,4 @@
-<#
+﻿<#
  Prueba de punta a punta del motor de Clon con discos virtuales VHDX. REQUIERE ADMIN.
  - Windows 11 Home no tiene New-VHD: los VHDX se crean y montan con diskpart.
  - Solo toca discos con BusType "File Backed Virtual". Antes de CADA clon se comprueba en origen y destino; si no, aborta.
@@ -15,7 +15,7 @@ Set-StrictMode -Version 2
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Hace falta correr como administrador.' }
-if (-not (Test-Path $Exe)) { throw "No encuentro el exe de la App: $Exe (pasalo con -Exe)." }
+if (-not (Test-Path $Exe)) { throw "No encuentro el exe de la App: $Exe (hacé primero dotnet publish single-file self-contained Release win-x64, o pasalo con -Exe)." }
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
 
 $script:vhds = @()      # rutas de los VHDX creados por este script

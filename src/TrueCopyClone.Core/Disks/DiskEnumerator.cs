@@ -24,8 +24,8 @@ public sealed class DiskEnumerator : IDiskEnumerator
             var path = v["Path"] as string;
             if (string.IsNullOrEmpty(path)) continue;
             string? letter = null;
-            if (v["DriveLetter"] is char c && c != '\0') letter = c + ":";
-            else if (v["DriveLetter"] is ushort u && u != 0) letter = (char)u + ":";
+            if (v["DriveLetter"] is char c && c != '\0') letter = c.ToString();
+            else if (v["DriveLetter"] is ushort u && u != 0) letter = ((char)u).ToString();
             volumes[path] = (letter, v["FileSystem"] as string);
         }
 
@@ -40,8 +40,8 @@ public sealed class DiskEnumerator : IDiskEnumerator
             if (volPath != null && volumes.TryGetValue(volPath, out var vi)) { letter = vi.Letter; fs = vi.Fs; }
             if (letter == null)
             {
-                if (p["DriveLetter"] is char c && c != '\0') letter = c + ":";
-                else if (p["DriveLetter"] is ushort u && u != 0) letter = (char)u + ":";
+                if (p["DriveLetter"] is char c && c != '\0') letter = c.ToString();
+                else if (p["DriveLetter"] is ushort u && u != 0) letter = ((char)u).ToString();
             }
             if (string.IsNullOrWhiteSpace(fs)) fs = null;
 

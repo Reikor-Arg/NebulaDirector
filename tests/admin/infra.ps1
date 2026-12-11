@@ -1,4 +1,4 @@
-# Prueba de Instantáneas VSS y SMART. Requiere administrador.
+﻿# Prueba de Instantáneas VSS y SMART. Requiere administrador.
 # Uso: powershell -ExecutionPolicy Bypass -File tests\admin\infra.ps1 [-Volume D:\]
 param([string]$Volume = 'D:\')
 $ErrorActionPreference = 'Stop'

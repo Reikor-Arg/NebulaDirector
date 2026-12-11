@@ -17,18 +17,12 @@ internal static class Program
 
         if (args.Length > 0)
         {
-            var consolaNueva = ConsolaNativa.Preparar();
+            ConsolaNativa.PrepararSalida();
             if (faltan.Count > 0) Console.Error.WriteLine(Textos.T("priv.faltan", string.Join(", ", faltan)));
-            var codigo = ModoConsola.Ejecutar(args, servicios);
-            if (consolaNueva)
-            {
-                // Consola propia: se cierra con el proceso, así que hay que dejar leer el resultado.
-                Console.Error.WriteLine(Textos.T("cli.tecla"));
-                try { Console.ReadKey(true); } catch { }
-            }
-            return codigo;
+            return ModoConsola.Ejecutar(args, servicios);
         }
 
+        ConsolaNativa.OcultarSiDobleClic();
         ApplicationConfiguration.Initialize();
         VentanaPrincipal v;
         do
