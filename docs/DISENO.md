@@ -1,0 +1,136 @@
+# TrueCopyClone — diseño y contrato entre módulos
+
+Vocabulario: ver `GLOSSARY.md` (Origen, Destino, Copia, Clon, Clon de sistema, Verificación, Chequeo de salud, Instantánea, Conflicto, Informe). Usar esos términos en UI, código y comentarios.
+
+## Producto
+- Un solo `.exe` portable (`dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`), .NET 10, `net10.0-windows`, manifest `requireAdministrator`.
+- Sin argumentos: ventana (WinForms). Con argumentos: modo consola (`AttachConsole(ATTACH_PARENT_PROCESS)`).
+- Interfaz en español e inglés (recursos `.resx`, idioma por defecto el del sistema, selector en la ventana).
+- Licencia GPL v3. Repo `Reikor-Arg/TrueCopyClone`. Comentarios y mensajes en español rioplatense.
+- Sin firma de IA en ningún archivo, comentario ni commit.
+
+## Estructura
+```
+TrueCopyClone.sln
+src/TrueCopyClone.Core/        biblioteca (todo el motor)
+  Contracts/                   interfaces y modelos de este documento (los crea la fase 1, nadie más los cambia sin avisar)
+  Native/                      P/Invoke compartido (kernel32, advapi32, DeviceIoControl, estructuras)
+  Hashing/                     XxHash128 (System.IO.Hashing) + lectura sin caché
+  Health/                      SMART
+  Snapshots/                   VSS
+  Disks/                       enumerar discos y particiones
+  Copy/                        motor de Copia
+  Clone/                       motor de Clon y Clon de sistema
+  Reporting/                   Informe HTML
+src/TrueCopyClone.App/         exe: WinForms + modo consola + localización
+tests/TrueCopyClone.Tests/     xUnit
+tests/admin/                   scripts PowerShell de prueba que necesitan admin (VHDX)
+```
+
+## Contrato (namespace `TrueCopyClone.Core.Contracts`)
+```csharp
+public enum ReportStatus { Ok, Identical, Skipped, Failed }
+public sealed record ReportEntry(string Item, ReportStatus Status, string? Reason);
+public sealed class Report {
+    public string Operation { get; init; }            // "Copia" | "Clon" | "Clon de sistema"
+    public string Source { get; init; } public string Destination { get; init; }
+    public DateTime StartedUtc { get; init; } public DateTime FinishedUtc { get; set; }
+    public bool Aborted { get; set; } public string? AbortReason { get; set; }
+    public List<DiskHealth> Health { get; } = new();
+    public List<ReportEntry> Entries { get; } = new();  // thread-safe al agregar (lock)
+    public long BytesCopied { get; set; } public long BytesVerified { get; set; }
+}
+public interface IReportWriter { string WriteHtml(Report report, string directory); } // devuelve ruta
+
+public sealed record ProgressInfo(string Phase, string? CurrentItem, long BytesDone, long BytesTotal,
+                                  long ItemsDone, long ItemsTotal, double BytesPerSecond);
+public enum LogLevel { Info, Warning, Error }
+public interface IProgressSink { void Report(ProgressInfo p); void Log(LogLevel level, string message); }
+
+// Salud
+public enum HealthStatus { Ok, Warning, Bad, Unknown }
+public sealed record DiskHealth(int DiskNumber, string Model, string? Serial, HealthStatus Status, IReadOnlyList<string> Findings);
+public interface IHealthChecker { DiskHealth Check(int diskNumber); }
+
+// Discos
+public enum PartitionStyleKind { Mbr, Gpt, Raw }
+public sealed record PartitionInfo(int Number, long Offset, long Length, Guid? GptType, Guid? GptId, byte? MbrType,
+                                   bool IsActive, string? DriveLetter, string? FileSystem, string? VolumePath);
+public sealed record DiskInfo(int Number, string Model, string? Serial, long SizeBytes, int LogicalSectorSize,
+                              int PhysicalSectorSize, PartitionStyleKind Style, bool IsBoot, bool IsSystem,
+                              IReadOnlyList<PartitionInfo> Partitions);
+public interface IDiskEnumerator { IReadOnlyList<DiskInfo> GetDisks(); int GetDiskNumberForPath(string path); }
+
+// Instantánea
+public interface ISnapshot : IDisposable {      // Dispose borra la instantánea
+    string OriginalVolume { get; }              // "D:\"
+    string DeviceObject { get; }                // "\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN"
+    string MapPath(string originalPath);        // "D:\x\y" -> "\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN\x\y"
+}
+public interface ISnapshotProvider { ISnapshot Create(string volumeRoot); }
+
+// Copia
+public enum ConflictMode { Ask, Automatic }
+public enum ConflictAction { Overwrite, Skip, CreateNumbered }
+public sealed record ConflictInfo(string RelativePath, long SourceSize, DateTime SourceModifiedUtc, long DestinationSize, DateTime DestinationModifiedUtc);
+public sealed record ConflictDecision(ConflictAction Action, bool ApplyToAll);
+public interface IConflictResolver { ConflictDecision Resolve(ConflictInfo info); }
+public sealed record CopyOptions(string Source, string Destination, ConflictMode ConflictMode,
+                                 bool UseSnapshot = true, int ReadRetries = 3, int WriteRetries = 3);
+public interface ICopyEngine { Task<Report> RunAsync(CopyOptions options, IConflictResolver resolver, IProgressSink progress, CancellationToken ct); }
+
+// Clon
+public sealed record CloneOptions(int SourceDisk, int DestinationDisk, PartitionStyleKind? ConvertTo);
+public sealed record PlannedPartition(PartitionInfo Source, long NewOffset, long NewLength, string Method, bool Grow, bool Shrink);
+// Method: "Bloques" (sectores usados) | "Raw" (todos los sectores) | "Archivos" (copia a nivel archivo, para achicar)
+public sealed record ClonePlan(CloneOptions Options, DiskInfo Source, DiskInfo Destination, bool IsSystemClone,
+                               PartitionStyleKind TargetStyle, IReadOnlyList<PlannedPartition> Partitions,
+                               IReadOnlyList<string> Warnings);
+public interface ICloneEngine {
+    ClonePlan Plan(CloneOptions options);   // valida y explica; lanza InvalidOperationException con mensaje claro si no se puede
+    Task<Report> RunAsync(ClonePlan plan, IProgressSink progress, CancellationToken ct);
+}
+```
+
+## Reglas comunes
+- Requiere admin. Habilitar `SeBackupPrivilege`, `SeRestorePrivilege`, `SeSecurityPrivilege`, `SeManageVolumePrivilege` al arrancar (`Native/Privileges`).
+- Rutas largas: siempre prefijo `\\?\` (o `\\?\UNC\`). Nunca depender de MAX_PATH. `longPathAware` en el manifest.
+- **Verificación**: después de escribir cada archivo/bloque: `FlushFileBuffers`, cerrar, reabrir el Destino con `FILE_FLAG_NO_BUFFERING` (buffers alineados con `NativeMemory.AlignedAlloc` al tamaño de sector físico, largo múltiplo de sector; el último tramo se lee redondeado y se recorta), calcular XxHash128 y comparar con el hash del Origen calculado mientras se leía. Distinto = error de escritura.
+- **Error de lectura del Origen**: reintentar `ReadRetries` veces; si sigue, `ReportEntry(Failed, motivo)` y seguir.
+- **Error de escritura o Verificación distinta en el Destino**: reintentar `WriteRetries` veces; si sigue, abortar todo (`Report.Aborted = true`, `AbortReason`).
+- El Chequeo de salud SMART lo hace la App antes de llamar a los motores (avisa y pregunta). Los motores no preguntan nada salvo Conflictos vía `IConflictResolver`.
+- Informe HTML en `%USERPROFILE%\Documents\TrueCopyClone\Informes\informe-AAAAMMDD-HHMMSS.html`.
+
+## Copia
+- Origen leído desde una Instantánea VSS del volumen del Origen (`UseSnapshot`).
+- Enumeración propia (`FindFirstFileExW` con `FIND_FIRST_EX_LARGE_FETCH`), sin seguir puntos de reanálisis.
+- Puntos de reanálisis (symlinks, junctions, otros): se copian como tales (`FSCTL_GET_REPARSE_POINT` → `FSCTL_SET_REPARSE_POINT`, abrir con `FILE_FLAG_OPEN_REPARSE_POINT`). Nunca se siguen.
+- Enlaces duros: si `nNumberOfLinks > 1`, mapa FileId(origen) → ruta destino; el segundo y siguientes se crean con `CreateHardLinkW` (si no, `node_modules` de pnpm multiplica el tamaño).
+- Metadatos: fechas (creación, modificación, acceso, cambio), atributos, seguridad completa (owner, group, DACL, SACL vía `GetFileSecurityW`/`SetFileSecurityW` con privilegios), ADS (`FindFirstStreamW`, cada stream copiado y verificado), compresión NTFS (`FSCTL_SET_COMPRESSION`), sparse (`FSCTL_SET_SPARSE` + `FSCTL_QUERY_ALLOCATED_RANGES`, solo se escriben los rangos con datos). Carpetas: mismos metadatos, fechas al final (después de llenarlas).
+- Archivos cifrados EFS: se copian con `ReadEncryptedFileRaw`/`WriteEncryptedFileRaw`; si falla, `Failed` con motivo.
+- Excluir siempre: `System Volume Information`, `$RECYCLE.BIN`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`, y la carpeta `.TrueCopyClone` del Destino.
+- Conflictos: si existe en el Destino → calcular XxHash128 de ambos; igual = `Identical` (saltear sin preguntar). Distinto: `ConflictMode.Automatic` → `CreateNumbered` ("nombre (1).ext", "(2)"…); `Ask` → `IConflictResolver` (respetar `ApplyToAll`).
+- Retomar: diario append-only en `<Destino>\.TrueCopyClone\diario.tsv` (ruta relativa, tamaño, fecha mod. del Origen, hash, estado). Al relanzar: lo que figura verificado y no cambió en el Origen (tamaño + fecha) se saltea; lo que cambió se vuelve a copiar. Al terminar sin aborto se borra el diario (el Informe queda en Documentos).
+- Chequear espacio libre antes de empezar (contando enlaces duros una sola vez).
+- Paralelismo: lectura/escritura de archivos grandes con buffers de 4 MiB, varios archivos chicos en paralelo (configurable, por defecto 4).
+
+## Clon (datos y sistema)
+- `Plan`: nunca permite como Destino el disco de arranque/sistema (`IsBoot`/`IsSystem`) ni Origen == Destino. Detecta Clon de sistema si el Origen es el disco con `IsBoot`/`IsSystem` o contiene `\Windows\System32\winload.*`.
+- Tabla del Destino = la del Origen salvo `ConvertTo`. GPT→MBR solo si el disco ≤ 2 TiB y entran las particiones (MSR se descarta; EFI se reemplaza por partición de sistema activa NTFS 500 MB). MBR→GPT: se crean EFI (FAT32 260 MB) y MSR (16 MB).
+- GUIDs nuevos (disco y particiones GPT) / firma MBR nueva en el Destino para que Windows no lo ponga offline por colisión.
+- Partición NTFS con letra o volumen: se lee de una Instantánea del volumen (`DeviceObject` abierto en crudo), solo los clústeres usados (`FSCTL_GET_VOLUME_BITMAP`), más siempre el sector de arranque y la copia de respaldo. Particiones sin volumen montable (EFI, MSR, Recovery, otras): Raw desde `\\.\PhysicalDriveN`.
+- Destino más grande: crece la partición de datos más grande; las que estén detrás (p. ej. Recovery) se corren al final del disco. Después de escribir: `FSCTL_EXTEND_VOLUME` (o `Resize-Partition`) sobre el volumen.
+- Destino más chico: si una partición NTFS no entra pero sus datos usados sí, esa partición usa Method "Archivos": se crea la partición del tamaño que entra, se formatea NTFS y se copia con el motor de Copia (mismos metadatos, enlaces duros, nombres cortos 8.3 con `SetFileShortNameW`). Si los datos no entran: `Plan` lanza error claro.
+- Escritura: limpiar e inicializar el Destino con el estilo final vía WMI `MSFT_Disk` (Clear/Initialize: así Windows escribe su código de arranque MBR), `IOCTL_DISK_SET_DRIVE_LAYOUT_EX` con offsets exactos, poner el disco offline, escribir en crudo `\\.\PhysicalDriveN` (`FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH`), Verificación de cada bloque, volver a online, extender.
+- Clon de sistema: además, asignar letras temporales a la partición Windows y a la EFI/sistema del Destino y correr `bcdboot <W>:\Windows /s <S>: /f UEFI` (GPT) o `/f BIOS` (MBR, partición activa). Quitar letras temporales al terminar.
+- Retomar: diario en `%LOCALAPPDATA%\TrueCopyClone\clon-<serieDestino>.tsv` con los rangos ya escritos y verificados (solo vale si el plan es el mismo).
+- Confirmación "BORRAR": la hace la App, no el motor.
+
+## App (ventana y consola)
+- Pestañas: Copia | Clon. Selectores de Origen/Destino (carpeta o disco en Copia; discos en Clon con modelo, tamaño, letras). En Clon el disco de arranque no aparece como Destino.
+- Antes de empezar: Chequeo de salud de ambos discos; si alguno no es `Ok`, mostrar los hallazgos y preguntar si sigue.
+- Copia: elegir modo de Conflictos (Preguntar / Automático). Diálogo de Conflicto con Pisar / Saltear / Crear copia (n) + "aplicar a todos".
+- Clon: mostrar el `ClonePlan` (particiones, qué crece/achica, conversión, advertencias) y exigir escribir `BORRAR` (en inglés `ERASE`).
+- Progreso: barra, bytes, velocidad, tiempo restante, ítem actual, log. Cancelar.
+- Al terminar: resumen y botón para abrir el Informe.
+- Consola: `TrueCopyClone copy <origen> <destino> [--conflicts ask|auto] [--no-snapshot]`, `TrueCopyClone clone <discoOrigen> <discoDestino> [--convert mbr|gpt] --confirm BORRAR`, `TrueCopyClone disks`, `TrueCopyClone health <disco>`. Código de salida 0 = todo OK, 1 = hubo fallas, 2 = abortado.
