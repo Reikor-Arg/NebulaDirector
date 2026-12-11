@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="app.titulo" xml:space="preserve"><value>TrueCopyClone</value></data>
+  <data name="tab.copia" xml:space="preserve"><value>Copia</value></data>
+  <data name="tab.clon" xml:space="preserve"><value>Clon</value></data>
+  <data name="idioma.etiqueta" xml:space="preserve"><value>Idioma</value></data>
+  <data name="origen" xml:space="preserve"><value>Origen</value></data>
+  <data name="destino" xml:space="preserve"><value>Destino</value></data>
+  <data name="btn.carpeta" xml:space="preserve"><value>Carpeta...</value></data>
+  <data name="btn.iniciar" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="btn.cancelar" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="btn.informe" xml:space="preserve"><value>Abrir informe</value></data>
+  <data name="btn.refrescar" xml:space="preserve"><value>Actualizar discos</value></data>
+  <data name="btn.seguir" xml:space="preserve"><value>Seguir</value></data>
+  <data name="btn.pisar" xml:space="preserve"><value>Pisar</value></data>
+  <data name="btn.saltear" xml:space="preserve"><value>Saltear</value></data>
+  <data name="btn.copian" xml:space="preserve"><value>Crear copia (n)</value></data>
+  <data name="copia.conflictos" xml:space="preserve"><value>Conflictos</value></data>
+  <data name="copia.conf.preguntar" xml:space="preserve"><value>Preguntar</value></data>
+  <data name="copia.conf.auto" xml:space="preserve"><value>Automático (crear copia numerada)</value></data>
+  <data name="copia.instantanea" xml:space="preserve"><value>Leer el Origen desde una Instantánea</value></data>
+  <data name="clon.origen" xml:space="preserve"><value>Disco de Origen</value></data>
+  <data name="clon.destino" xml:space="preserve"><value>Disco de Destino (se borra por completo)</value></data>
+  <data name="clon.convertir" xml:space="preserve"><value>Tabla de particiones</value></data>
+  <data name="clon.conv.ninguna" xml:space="preserve"><value>Mantener la del Origen</value></data>
+  <data name="progreso.titulo" xml:space="preserve"><value>Progreso</value></data>
+  <data name="progreso.inactivo" xml:space="preserve"><value>Sin operación en curso</value></data>
+  <data name="progreso.bytes" xml:space="preserve"><value>{0} de {1} - {2}/s - quedan {3}</value></data>
+  <data name="progreso.item" xml:space="preserve"><value>Ítem actual: {0}</value></data>
+  <data name="salud.titulo" xml:space="preserve"><value>Chequeo de salud</value></data>
+  <data name="salud.aviso" xml:space="preserve"><value>Hay discos cuyo estado no es Ok. ¿Seguir de todos modos?</value></data>
+  <data name="salud.disco" xml:space="preserve"><value>Disco {0} - {1}: {2}</value></data>
+  <data name="salud.chequeando" xml:space="preserve"><value>Chequeo de salud de los discos...</value></data>
+  <data name="estado.Ok" xml:space="preserve"><value>Ok</value></data>
+  <data name="estado.Warning" xml:space="preserve"><value>Advertencia</value></data>
+  <data name="estado.Bad" xml:space="preserve"><value>Malo</value></data>
+  <data name="estado.Unknown" xml:space="preserve"><value>Desconocido</value></data>
+  <data name="conflicto.titulo" xml:space="preserve"><value>Conflicto</value></data>
+  <data name="conflicto.texto" xml:space="preserve"><value>Ya existe en el Destino un archivo distinto: {0}</value></data>
+  <data name="conflicto.origen" xml:space="preserve"><value>Origen: {0}, modificado {1}</value></data>
+  <data name="conflicto.destino" xml:space="preserve"><value>Destino: {0}, modificado {1}</value></data>
+  <data name="conflicto.todos" xml:space="preserve"><value>Aplicar a todos los Conflictos siguientes</value></data>
+  <data name="plan.titulo" xml:space="preserve"><value>Plan del Clon</value></data>
+  <data name="plan.origen" xml:space="preserve"><value>Origen: {0}</value></data>
+  <data name="plan.destino" xml:space="preserve"><value>Destino: {0}</value></data>
+  <data name="plan.tipo" xml:space="preserve"><value>Tipo: {0}</value></data>
+  <data name="plan.tipo.clon" xml:space="preserve"><value>Clon</value></data>
+  <data name="plan.tipo.sistema" xml:space="preserve"><value>Clon de sistema</value></data>
+  <data name="plan.tabla" xml:space="preserve"><value>Tabla de particiones del Destino: {0}</value></data>
+  <data name="plan.particiones" xml:space="preserve"><value>Particiones:</value></data>
+  <data name="plan.particion" xml:space="preserve"><value>#{0} {1} {2} -&gt; inicio {3}, tamaño {4}, método {5}{6}</value></data>
+  <data name="plan.crece" xml:space="preserve"><value> (crece)</value></data>
+  <data name="plan.achica" xml:space="preserve"><value> (se achica)</value></data>
+  <data name="plan.advertencias" xml:space="preserve"><value>Advertencias:</value></data>
+  <data name="plan.confirmar" xml:space="preserve"><value>Se va a borrar TODO el contenido del Destino. Para confirmar, escribí {0}:</value></data>
+  <data name="palabra.borrar" xml:space="preserve"><value>BORRAR</value></data>
+  <data name="metodo.Bloques" xml:space="preserve"><value>Bloques</value></data>
+  <data name="metodo.Raw" xml:space="preserve"><value>Raw</value></data>
+  <data name="metodo.Archivos" xml:space="preserve"><value>Archivos</value></data>
+  <data name="disco.desc" xml:space="preserve"><value>Disco {0} - {1} - {2}{3}</value></data>
+  <data name="disco.sistema" xml:space="preserve"><value>sistema</value></data>
+  <data name="fin.titulo" xml:space="preserve"><value>Resumen</value></data>
+  <data name="fin.resumen" xml:space="preserve"><value>{0} bien, {1} idénticos, {2} salteados, {3} con falla. Copiado: {4}. Verificado: {5}.</value></data>
+  <data name="fin.abortado" xml:space="preserve"><value>Operación abortada: {0}</value></data>
+  <data name="fin.cancelado" xml:space="preserve"><value>Operación cancelada.</value></data>
+  <data name="fin.estado.listo" xml:space="preserve"><value>Terminado</value></data>
+  <data name="fin.estado.abortado" xml:space="preserve"><value>Abortado</value></data>
+  <data name="fin.informe" xml:space="preserve"><value>Informe: {0}</value></data>
+  <data name="fin.informe.error" xml:space="preserve"><value>No se pudo escribir el Informe: {0}</value></data>
+  <data name="error.generico" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="error.rutas" xml:space="preserve"><value>Elegí un Origen y un Destino que sean carpetas o unidades existentes.</value></data>
+  <data name="error.iguales" xml:space="preserve"><value>El Origen y el Destino no pueden ser el mismo.</value></data>
+  <data name="error.discos" xml:space="preserve"><value>Elegí un disco de Origen y uno de Destino.</value></data>
+  <data name="error.discos.iguales" xml:space="preserve"><value>El Origen y el Destino no pueden ser el mismo disco.</value></data>
+  <data name="error.cargadiscos" xml:space="preserve"><value>No se pudieron leer los discos: {0}</value></data>
+  <data name="priv.faltan" xml:space="preserve"><value>No se pudieron habilitar estos privilegios: {0}. La operación puede fallar en algunos archivos.</value></data>
+  <data name="cerrar.enuso" xml:space="preserve"><value>Hay una operación en curso. Cancelala antes de cerrar.</value></data>
+  <data name="cli.ayuda.pista" xml:space="preserve"><value>Usá TrueCopyClone --help para ver los comandos.</value></data>
+  <data name="cli.err.desconocido" xml:space="preserve"><value>Comando desconocido: {0}</value></data>
+  <data name="cli.err.opcion" xml:space="preserve"><value>Opción desconocida: {0}</value></data>
+  <data name="cli.err.faltan" xml:space="preserve"><value>Faltan argumentos para '{0}'.</value></data>
+  <data name="cli.err.sobran" xml:space="preserve"><value>Sobran argumentos: {0}</value></data>
+  <data name="cli.err.valor" xml:space="preserve"><value>Valor inválido para {0}: '{1}'</value></data>
+  <data name="cli.err.disco" xml:space="preserve"><value>'{0}' no es un número de disco válido.</value></data>
+  <data name="cli.err.confirm" xml:space="preserve"><value>El comando clone exige --confirm BORRAR (o --confirm ERASE).</value></data>
+  <data name="cli.cancelando" xml:space="preserve"><value>Cancelando...</value></data>
+  <data name="cli.disks.vacio" xml:space="preserve"><value>No se encontraron discos.</value></data>
+  <data name="cli.sino" xml:space="preserve"><value>(s/n):</value></data>
+  <data name="cli.restante" xml:space="preserve"><value>quedan {0}</value></data>
+  <data name="cli.conflicto" xml:space="preserve"><value>1 = Pisar, 2 = Saltear, 3 = Crear copia (n); agregá * para aplicar a todos:</value></data>
+  <data name="cli.tecla" xml:space="preserve"><value>Apretá una tecla para cerrar...</value></data>
+  <data name="cli.ayuda" xml:space="preserve"><value>TrueCopyClone - Copia y Clon de discos con Verificación
+
+Uso:
+  TrueCopyClone                          abre la ventana
+  TrueCopyClone copy &lt;origen&gt; &lt;destino&gt; [--conflicts ask|auto] [--no-snapshot]
+  TrueCopyClone clone &lt;discoOrigen&gt; &lt;discoDestino&gt; [--convert mbr|gpt] --confirm BORRAR
+  TrueCopyClone disks                    lista los discos
+  TrueCopyClone health &lt;disco&gt;           Chequeo de salud (SMART) de un disco
+  TrueCopyClone --help
+
+Opciones:
+  --conflicts ask|auto   Conflictos: preguntar (por defecto) o crear copia numerada
+  --no-snapshot          no leer el Origen desde una Instantánea
+  --convert mbr|gpt      convertir la tabla de particiones del Destino
+  --confirm BORRAR       obligatorio en clone: se borra todo el Destino (también vale ERASE)
+
+Código de salida: 0 = todo OK, 1 = hubo fallas, 2 = abortado o error de uso.</value></data>
+</root>

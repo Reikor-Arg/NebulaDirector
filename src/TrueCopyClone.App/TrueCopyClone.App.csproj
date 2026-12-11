@@ -7,7 +7,16 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TrueCopyClone</AssemblyName>
+    <RootNamespace>TrueCopyClone.App</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+    <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!-- Para probar la ventana sin admin: dotnet build -p:SinAdmin=true -->
+  <PropertyGroup Condition="'$(SinAdmin)' == 'true'">
+    <ApplicationManifest>app.sinadmin.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

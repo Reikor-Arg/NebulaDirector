@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TrueCopyClone.Core\TrueCopyClone.Core.csproj" />
+    <ProjectReference Include="..\..\src\TrueCopyClone.App\TrueCopyClone.App.csproj" />
   </ItemGroup>
 
 </Project>
