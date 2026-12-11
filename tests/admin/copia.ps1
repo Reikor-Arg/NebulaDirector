@@ -59,9 +59,13 @@ Set-Content -Path (Join-Path $Src 'carpeta\hondo\otro.txt') -Value 'archivo hond
 $conSeguridad = Join-Path $Src 'seguridad.txt'
 Set-Content -Path $conSeguridad -Value 'con owner y SACL' -NoNewline
 $acl = Get-Acl $conSeguridad
-$acl.SetOwner([Security.Principal.NTAccount]'BUILTIN\Users')
-$acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule('Everyone', 'Delete', 'Success')))
-$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule('BUILTIN\Guests', 'ReadAndExecute', 'Allow')))
+# SIDs bien conocidos (el nombre de la cuenta cambia con el idioma de Windows): Users, Everyone, Guests.
+$sidUsuarios = New-Object Security.Principal.SecurityIdentifier('S-1-5-32-545')
+$sidTodos = New-Object Security.Principal.SecurityIdentifier('S-1-1-0')
+$sidInvitados = New-Object Security.Principal.SecurityIdentifier('S-1-5-32-546')
+$acl.SetOwner($sidUsuarios)
+$acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule($sidTodos, 'Delete', 'Success')))
+$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sidInvitados, 'ReadAndExecute', 'Allow')))
 Set-Acl -Path $conSeguridad -AclObject $acl
 
 # ADS y enlace duro

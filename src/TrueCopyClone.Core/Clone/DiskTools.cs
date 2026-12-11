@@ -58,18 +58,95 @@ internal static class DiskTools
         foreach (var (n, v) in args) p[n] = v;
         var r = disk.InvokeMethod(method, p, null);
         uint rv = r?["ReturnValue"] is { } x ? Convert.ToUInt32(x) : 0;
-        if (rv != 0) throw new IOException($"MSFT_Disk.{method} devolvió {rv} (disco {disk["Number"]}).");
+        if (rv != 0) throw new IOException($"MSFT_Disk.{method} devolvió {rv}{DescribeStorageError(rv)} (disco {disk["Number"]}).");
     }
 
-    /// <summary>Limpia el disco y lo inicializa con el estilo final (así Windows escribe su código de arranque MBR).</summary>
+    /// <summary>Nombre del código de retorno de MSFT_Disk, si se conoce (estándar de CIM y de la API de Storage).</summary>
+    internal static string DescribeStorageError(uint code) => code switch
+    {
+        1 => " (no soportado)",
+        2 => " (error no especificado)",
+        3 => " (tiempo agotado)",
+        4 => " (falló)",
+        5 => " (parámetro inválido)",
+        6 => " (en uso)",
+        41000 => " (el disco no está inicializado)",
+        _ => "",
+    };
+
+    /// <summary>Estilo de partición que informa MSFT_Disk: 0 = RAW/desconocido, 1 = MBR, 2 = GPT.</summary>
+    private static int StyleOf(ManagementObject d) => d["PartitionStyle"] is { } v ? Convert.ToInt32(v) : 0;
+
+    private static bool Flag(ManagementObject d, string prop) => d[prop] is bool b && b;
+
+    private static T WithDisk<T>(ManagementScope scope, int disk, Func<ManagementObject, T> f)
+    {
+        using var d = GetDisk(scope, disk) ?? throw new IOException($"WMI no ve el disco {disk}.");
+        return f(d);
+    }
+
+    /// <summary>Reintenta una operación de Windows que es asincrónica (enumeración de discos y particiones).</summary>
+    private static void Retry(int attempts, int waitMs, Action action)
+    {
+        for (int i = 1; ; i++)
+        {
+            try { action(); return; }
+            catch (IOException) when (i < attempts) { Thread.Sleep(waitMs); }
+        }
+    }
+
+    /// <summary>
+    /// Limpia el disco y lo inicializa con el estilo final (así Windows escribe su código de arranque MBR).
+    /// Un disco RAW (recién creado) no se limpia: MSFT_Disk.Clear devuelve 41000 si no está inicializado.
+    /// </summary>
     public static void ClearAndInitialize(int disk, bool gpt)
     {
         var scope = new ManagementScope(StorageScope);
         scope.Connect();
-        using (var d = GetDisk(scope, disk) ?? throw new IOException($"WMI no ve el disco {disk}."))
-            Invoke(d, "Clear", ("RemoveData", true), ("RemoveOEM", true));
-        using (var d = GetDisk(scope, disk) ?? throw new IOException($"WMI no ve el disco {disk}."))
-            Invoke(d, "Initialize", ("PartitionStyle", (ushort)(gpt ? 2 : 1)));
+        int wanted = gpt ? 2 : 1;
+
+        // Online y de lectura/escritura antes de tocarlo.
+        if (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
+        {
+            SetOffline(disk, false);
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
+            {
+                if (DateTime.UtcNow > until) throw new IOException($"El disco {disk} no quedó online y de lectura/escritura.");
+                Thread.Sleep(500);
+            }
+        }
+
+        if (WithDisk(scope, disk, StyleOf) != 0)
+            Retry(3, 1000, () => WithDisk(scope, disk, d =>
+            {
+                Invoke(d, "Clear", ("RemoveData", true), ("RemoveOEM", true), ("ZeroOutEntireDisk", false));
+                return 0;
+            }));
+
+        // Tras Clear (o en un disco RAW) puede tardar en aparecer como RAW.
+        var rawUntil = DateTime.UtcNow.AddSeconds(15);
+        while (WithDisk(scope, disk, StyleOf) != 0)
+        {
+            if (DateTime.UtcNow > rawUntil) throw new IOException($"El disco {disk} no quedó sin inicializar tras limpiarlo.");
+            Thread.Sleep(500);
+        }
+
+        Retry(3, 1000, () => WithDisk(scope, disk, d =>
+        {
+            Invoke(d, "Initialize", ("PartitionStyle", (ushort)wanted));
+            return 0;
+        }));
+
+        var okUntil = DateTime.UtcNow.AddSeconds(15);
+        while (true)
+        {
+            int style = WithDisk(scope, disk, StyleOf);
+            if (style == wanted) break;
+            if (DateTime.UtcNow > okUntil)
+                throw new IOException($"El disco {disk} quedó con estilo {style} tras inicializarlo (esperaba {wanted}: 1 = MBR, 2 = GPT).");
+            Thread.Sleep(500);
+        }
     }
 
     /// <summary>Número de partición y letra (si tiene) de la partición del disco que empieza en offset.</summary>
@@ -110,8 +187,9 @@ internal static class DiskTools
         throw new IOException("No quedan letras de unidad libres.");
     }
 
+    // Windows tarda en enumerar las particiones nuevas: diskpart puede no verlas todavía, se reintenta.
     public static void AssignLetter(int disk, int partition, string letter) =>
-        Diskpart($"select disk {disk}", $"select partition {partition}", $"assign letter={letter}");
+        Retry(4, 2000, () => Diskpart($"select disk {disk}", $"select partition {partition}", $"assign letter={letter}"));
 
     public static void RemoveLetter(int disk, int partition, string letter) =>
         Diskpart($"select disk {disk}", $"select partition {partition}", $"remove letter={letter} noerr");
@@ -119,9 +197,9 @@ internal static class DiskTools
     public static void Format(int disk, int partition, string fs, string label)
     {
         label = label.Replace("\"", "");
-        Diskpart($"select disk {disk}", $"select partition {partition}", $"format fs={fs} quick label=\"{label}\"");
+        Retry(4, 2000, () => Diskpart($"select disk {disk}", $"select partition {partition}", $"format fs={fs} quick label=\"{label}\""));
     }
 
     public static void ExtendFileSystem(string letter) =>
-        Diskpart($"select volume {letter}", "extend filesystem");
+        Retry(4, 2000, () => Diskpart($"select volume {letter}", "extend filesystem"));
 }
