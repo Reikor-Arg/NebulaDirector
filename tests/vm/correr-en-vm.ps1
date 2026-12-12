@@ -89,7 +89,7 @@ foreach ($f in Get-ChildItem (Join-Path $Repo 'tests\admin') -File) {
     VmG @('copyFileFromHostToGuest', $Vmx, $f.FullName, "C:\pruebas\admin\$($f.Name)") | Out-Null
 }
 $soloTxt = Join-Path $env:TEMP 'ds-solo.txt'
-Set-Content $soloTxt -Value $Solo -Encoding ASCII
+Set-Content $soloTxt -Value ($Solo -join ',') -Encoding ASCII   # con -File un arreglo llega como un solo texto con comas
 VmG @('copyFileFromHostToGuest', $Vmx, $soloTxt, 'C:\pruebas\solo.txt') | Out-Null
 
 # Orquestador dentro del invitado: mismo bucle que tests\admin\correr-todo.ps1 pero sin publicar (usa el exe copiado)
@@ -104,7 +104,7 @@ $res = @()
 # Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
 $scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
     Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName -eq 'raid' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
-$solo = @(Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue | Where-Object { $_.Trim() })
+$solo = @((Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
 # Discos extra de la VM por tamano (8 y 12 GB): los usan zfs (los dos) y conversion (el de 12). El de 6 GB es F: y no se toca.
 function DiscoPorGB([double]$gb) { (Get-Disk | Where-Object { $_.BusType -ne 'File Backed Virtual' -and [math]::Abs($_.Size / 1GB - $gb) -lt 0.5 } | Select-Object -First 1).Number }
