@@ -14,6 +14,7 @@ using static DiskSavior.Tests.Raid.RaidData;
 
 namespace DiskSavior.Tests.Revision;
 
+[Collection("Textos")]
 public class RevisionCoreTests
 {
     private const long MiB = 1024 * 1024;
@@ -218,6 +219,13 @@ public class RevisionCoreTests
 
     [Fact]
     public void LosMensajesDeMinimoNoRedondeanHaciaArriba()
+    {
+        var antes = ByteFormat.Culture;
+        ByteFormat.Culture = System.Globalization.CultureInfo.InvariantCulture;
+        try { MinimoSinRedondear(); } finally { ByteFormat.Culture = antes; }
+    }
+
+    private static void MinimoSinRedondear()
     {
         long casi = 50L * 1024 * MiB - 4 * MiB;   // 49,996 GB
         Assert.Equal("50 GB", ByteFormat.Format(casi));

@@ -74,7 +74,11 @@ internal static class RaidOp
         foreach (var w in plan.Warnings) o.WriteLine(Textos.T("raid.cli.plan.aviso", w));
         if (c.Confirmar is not ("BORRAR" or "ERASE")) { e.WriteLine(Textos.T("raid.cli.confirm")); return 2; }
         if (!SeriesOk(discos, c.Series, e)) return 2;
-        espacios.CreateSpaceAsync(spec, discos, ct).GetAwaiter().GetResult();
+        Action<string> alAviso = m => o.WriteLine(Textos.T("raid.cli.plan.aviso", m));
+        var ss = espacios as StorageSpaces;
+        if (ss is not null) ss.Notice += alAviso;
+        try { espacios.CreateSpaceAsync(spec, discos, ct).GetAwaiter().GetResult(); }
+        finally { if (ss is not null) ss.Notice -= alAviso; }
         o.WriteLine(Textos.T("raid.cli.hecho"));
         return 0;
     }

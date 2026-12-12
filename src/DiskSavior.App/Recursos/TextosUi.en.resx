@@ -382,6 +382,9 @@ If the original partition has not been deleted yet, everything is rolled back an
   <data name="ui.conv.desc" xml:space="preserve"><value>Converts an NTFS partition to ZFS or Dev Drive on the same disk. You see the plan first; data is copied and verified before the NTFS is deleted.</value></data>
   <data name="ui.conv.lista.nombre" xml:space="preserve"><value>NTFS partitions</value></data>
   <data name="ui.conv.vacio" xml:space="preserve"><value>There are no partitions to convert.</value></data>
+  <data name="ui.conv.campo.pendiente" xml:space="preserve"><value>Resume a half-done conversion</value></data>
+  <data name="ui.conv.pend.ninguna" xml:space="preserve"><value>(none: convert the selected partition)</value></data>
+  <data name="ui.conv.pend.item" xml:space="preserve"><value>Disk {0}, partition {1} ({2}) to {3}</value></data>
   <data name="ui.conv.campo.destino" xml:space="preserve"><value>Convert to</value></data>
   <data name="ui.conv.destino.zfs" xml:space="preserve"><value>ZFS (lz4 compression)</value></data>
   <data name="ui.conv.destino.devdrive" xml:space="preserve"><value>Dev Drive (ReFS)</value></data>

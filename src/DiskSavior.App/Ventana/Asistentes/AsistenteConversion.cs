@@ -21,6 +21,8 @@ internal sealed class AsistenteConversion : DialogoOp
     private readonly ComboBox _destino = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label _nota = new() { AutoSize = false, Height = 58, ForeColor = Tema.TextoSuave };
     private readonly Label _noDisponible = new() { AutoSize = false, Height = 36, ForeColor = ColoresEstado.Malo };
+    private readonly ComboBox _pendiente = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly List<ConversionPlan> _pendientes = new();
 
     public AsistenteConversion(Servicios servicios, IReadOnlyList<DiskView> discos, PartitionRef? elegida = null)
         : base(servicios, "ui.conv.titulo", Textos.T("ui.conv.desc"), null, 640)
@@ -39,6 +41,10 @@ internal sealed class AsistenteConversion : DialogoOp
         _lista.Poner(candidatos, marcar is null ? Array.Empty<string>() : new[] { marcar });
 
         bool hay = servicios.Conversion is not null;
+        if (hay) { try { _pendientes.AddRange(OperacionConversion.Pendientes(servicios.Conversion!)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        _pendiente.Items.Add(Textos.T("ui.conv.pend.ninguna"));
+        foreach (var p in _pendientes) _pendiente.Items.Add(Textos.T("ui.conv.pend.item", p.Source.Disk.Number, p.Source.Number, p.SourceLetter, Textos.T("ui.conv.destino." + p.Target.ToString().ToLowerInvariant())));
+        _pendiente.SelectedIndex = 0;
         _noDisponible.Text = hay ? "" : Textos.T("ui.conv.nodisponible");
         _noDisponible.Visible = !hay;
 
@@ -47,6 +53,7 @@ internal sealed class AsistenteConversion : DialogoOp
         _lista.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         _lista.Margin = new Padding(0, 4, 0, 6);
         f.Ancha(_lista);
+        if (_pendientes.Count > 0) f.Fila(Textos.T("ui.conv.campo.pendiente"), _pendiente);
         f.Fila(Textos.T("ui.conv.campo.destino"), _destino);
         f.Ancha(_nota);
         Montar(f);
@@ -67,6 +74,12 @@ internal sealed class AsistenteConversion : DialogoOp
     protected override IOperacionUi Armar()
     {
         var conv = S.Conversion ?? throw new ValidacionOp(Textos.T("ui.conv.nodisponible"));
+        if (_pendiente.SelectedIndex > 0)
+        {
+            var pend = _pendientes[_pendiente.SelectedIndex - 1];
+            if (pend.Target == ConversionTarget.Zfs) InstalacionZfs.Asegurar(this, S);
+            return new OperacionConversion(conv, S.Informes, pend, PreguntarBorrado);
+        }
         if (_lista.Elegidos.Count != 1) throw new ValidacionOp(Textos.T("ui.conv.val.elegir"));
         var c = _lista.Elegidos[0];
         var vista = _discos.First(d => d.Disk.Number == c.Disco.Number);

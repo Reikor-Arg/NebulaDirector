@@ -21,7 +21,7 @@ public sealed class CloneJournal : IDisposable
     public bool Resumed { get; private set; }
 
     public static string DefaultDirectory =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DiskSavior");
+        DiskSavior.Core.Native.SecureDir.Get("estado");
 
     public static string PathFor(ClonePlan plan, string? directory = null)
     {

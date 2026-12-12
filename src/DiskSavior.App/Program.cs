@@ -19,9 +19,11 @@ internal static class Program
         {
             ConsolaNativa.PrepararSalida();
             if (faltan.Count > 0) Console.Error.WriteLine(Textos.T("priv.faltan", string.Join(", ", faltan)));
+            Arranque.ImportarPoolsAsync(servicios).Wait(TimeSpan.FromSeconds(120));
             return ModoConsola.Ejecutar(args, servicios);
         }
 
+        _ = Arranque.ImportarPoolsAsync(servicios);
         ConsolaNativa.OcultarSiDobleClic();
         ApplicationConfiguration.Initialize();
         VentanaPrincipal v;

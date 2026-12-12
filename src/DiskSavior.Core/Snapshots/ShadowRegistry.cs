@@ -9,12 +9,12 @@ namespace DiskSavior.Core.Snapshots;
 internal sealed class ShadowRegistry
 {
     private static readonly object Gate = new();
-    private readonly string _path;
+    private readonly string? _dir;
+    private string _path => Path.Combine(_dir ?? DiskSavior.Core.Native.SecureDir.Get("estado"), "vss-propias.tsv");
 
     public ShadowRegistry(string? dir)
     {
-        dir ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DiskSavior");
-        _path = Path.Combine(dir, "vss-propias.tsv");
+        _dir = dir;
     }
 
     public string FilePath => _path;
@@ -33,7 +33,11 @@ internal sealed class ShadowRegistry
     public List<string> Orphans(Func<int, long, bool>? isAlive = null)
     {
         isAlive ??= IsAlive;
-        lock (Gate) return Read().Where(e => !isAlive(e.Pid, e.StartTicks)).Select(e => e.Id).ToList();
+        lock (Gate)
+        {
+            try { return Read().Where(e => !isAlive(e.Pid, e.StartTicks)).Select(e => e.Id).ToList(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new List<string>(); }
+        }
     }
 
     /// <summary>Borra (con delete) las huérfanas y las saca de la lista; si borrar falla, queda anotada para la próxima vez.</summary>

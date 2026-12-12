@@ -67,8 +67,13 @@ internal sealed class OperacionEspacioCrear : OperacionRaidBase
 
     protected override async Task<ResultadoOp> EjecutarAsync(IProgressSink progreso, CancellationToken ct)
     {
-        await _espacios.CreateSpaceAsync(_spec, Discos, ct).ConfigureAwait(false);
-        return Ok(Textos.T("ui.raid.ok.espacio", _spec.Name));
+        var avisos = new List<string>();
+        Action<string> alAviso = avisos.Add;
+        var ss = _espacios as DiskSavior.Core.Raid.StorageSpaces;
+        if (ss is not null) ss.Notice += alAviso;
+        try { await _espacios.CreateSpaceAsync(_spec, Discos, ct).ConfigureAwait(false); }
+        finally { if (ss is not null) ss.Notice -= alAviso; }
+        return Ok(string.Join(Environment.NewLine, avisos.Prepend(Textos.T("ui.raid.ok.espacio", _spec.Name))));
     }
 }
 

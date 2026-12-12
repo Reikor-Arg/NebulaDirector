@@ -382,6 +382,9 @@ Si todavía no se borró la partición original, se revierte todo y el disco que
   <data name="ui.conv.desc" xml:space="preserve"><value>Convierte una partición NTFS a ZFS o Dev Drive en el mismo disco. Primero ves el plan; los datos se copian y verifican antes de borrar el NTFS.</value></data>
   <data name="ui.conv.lista.nombre" xml:space="preserve"><value>Particiones NTFS</value></data>
   <data name="ui.conv.vacio" xml:space="preserve"><value>No hay particiones para convertir.</value></data>
+  <data name="ui.conv.campo.pendiente" xml:space="preserve"><value>Retomar una conversión a medias</value></data>
+  <data name="ui.conv.pend.ninguna" xml:space="preserve"><value>(ninguna: convertir la partición elegida)</value></data>
+  <data name="ui.conv.pend.item" xml:space="preserve"><value>Disco {0}, partición {1} ({2}) a {3}</value></data>
   <data name="ui.conv.campo.destino" xml:space="preserve"><value>Convertir a</value></data>
   <data name="ui.conv.destino.zfs" xml:space="preserve"><value>ZFS (compresión lz4)</value></data>
   <data name="ui.conv.destino.devdrive" xml:space="preserve"><value>Dev Drive (ReFS)</value></data>

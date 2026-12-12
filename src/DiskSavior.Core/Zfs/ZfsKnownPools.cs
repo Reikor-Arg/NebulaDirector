@@ -10,9 +10,10 @@ namespace DiskSavior.Core.Zfs;
 /// </summary>
 public sealed class ZfsKnownPools
 {
-    private readonly string _path;
+    private readonly string? _fixedPath;
+    private string _path => _fixedPath ?? Path.Combine(CloneJournal.DefaultDirectory, "pools-zfs.txt");
 
-    public ZfsKnownPools(string? path = null) { _path = path ?? Path.Combine(CloneJournal.DefaultDirectory, "pools-zfs.txt"); }
+    public ZfsKnownPools(string? path = null) { _fixedPath = path; }
 
     public IReadOnlyList<string> Read()
     {
