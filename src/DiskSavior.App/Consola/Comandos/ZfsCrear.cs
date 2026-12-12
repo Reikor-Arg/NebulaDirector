@@ -10,11 +10,11 @@ internal static class ZfsCrear
     public static int Ejecutar(Servicios s, ComandoZfsCrear c, CancellationToken ct)
     {
         DiskText t = (k, a) => Textos.T(k, a);
-        return Ejecutar(s.Discos, new LayoutReader(), ZpoolCli.CreateDefault(t), ZfsInstaller.CreateDefault(t).GetState, c, Console.Out, Console.Error, ct);
+        return Ejecutar(s.Discos, new LayoutReader(), ZpoolCli.CreateDefault(t), ZfsInstaller.CreateDefault(t).GetState, c, Console.Out, Console.Error, ct, EsperarLetra);
     }
 
     /// <summary>Separado para probarlo con fakes. Código de salida: 0 = OK, 2 = rechazado o abortado. <paramref name="layout"/> da las marcas (sistema, pagefile, BitLocker, miembros de ZFS/Espacio/dinámicos).</summary>
-    internal static int Ejecutar(IDiskEnumerator discos, IDiskLayout layout, IZfs zfs, Func<ZfsInstallState> estado, ComandoZfsCrear c, TextWriter o, TextWriter e, CancellationToken ct)
+    internal static int Ejecutar(IDiskEnumerator discos, IDiskLayout layout, IZfs zfs, Func<ZfsInstallState> estado, ComandoZfsCrear c, TextWriter o, TextWriter e, CancellationToken ct, Func<char, bool>? letraLista = null)
     {
         try
         {
@@ -48,9 +48,24 @@ internal static class ZfsCrear
 
             zfs.CreateAsync(new ZpoolSpec(c.Pool, c.Layout, targets, true, 12, c.Letra), ct).GetAwaiter().GetResult();
             o.WriteLine(Textos.T("zfs.cli.creado", c.Pool));
+            // zpool devuelve 0 aunque Windows no llegue a montar la letra (Server 2019 tras particionar discos con OpenZFS ya instalado: la letra existe pero
+            // sin sistema de archivos hasta reiniciar). Se comprueba y se avisa; no cambia el código de salida porque el pool sí quedó creado.
+            if (c.Letra is { } l && letraLista is not null && !letraLista(l)) o.WriteLine(Textos.T("zfs.cli.letra.nomonta", c.Pool, char.ToUpperInvariant(l)));
             return 0;
         }
         catch (InvalidOperationException ex) { e.WriteLine(ex.Message); return 2; }
+    }
+
+    /// <summary>Espera hasta 20 s a que la letra se pueda abrir como carpeta (el volumen ZFS tarda en aparecer).</summary>
+    internal static bool EsperarLetra(char letra)
+    {
+        var raiz = char.ToUpperInvariant(letra) + @":\";
+        for (var i = 0; i < 20; i++)
+        {
+            if (Directory.Exists(raiz)) return true;
+            Thread.Sleep(1000);
+        }
+        return Directory.Exists(raiz);
     }
 
     /// <summary>Clave del texto por la que una partición no puede ser miembro de un pool nuevo, o null si sirve. Las mismas reglas que la ventana (EstadoRaid).</summary>

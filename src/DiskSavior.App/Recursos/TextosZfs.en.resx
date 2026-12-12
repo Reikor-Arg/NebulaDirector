@@ -7,6 +7,7 @@
   <data name="zfs.ejemplo" xml:space="preserve"><value>Example text (zfs)</value></data>
   <data name="zfs.cli.ayuda" xml:space="preserve"><value>zfs install, status, create &lt;pool&gt; &lt;disk&gt;:&lt;partition&gt;... [--layout stripe, mirror, raidz1, raidz2, raidz3] [--letter X] --confirm ERASE --confirm-serial &lt;serial[,serial...]&gt;, scrub &lt;pool&gt;, export &lt;pool&gt;, import [&lt;pool or id&gt;], destroy &lt;pool&gt; --confirm ERASE --confirm-serial &lt;serial[,serial...]&gt;</value></data>
   <data name="zfs.cli.creado" xml:space="preserve"><value>Pool '{0}' created.</value></data>
+  <data name="zfs.cli.letra.nomonta" xml:space="preserve"><value>Warning: pool '{0}' was created, but Windows cannot open drive {1}: yet (this sometimes happens after partitioning disks with OpenZFS installed). Restart Windows and the pool mounts with that letter.</value></data>
   <data name="zfs.cli.destruido" xml:space="preserve"><value>Pool '{0}' destroyed.</value></data>
   <data name="zfs.cli.err.confirm" xml:space="preserve"><value>This command erases data: it requires --confirm ERASE (or --confirm BORRAR) and --confirm-serial &lt;serial of each disk, comma-separated&gt;. See the serials with: DiskSavior disks</value></data>
   <data name="zfs.cli.err.miembro" xml:space="preserve"><value>'{0}' is not a valid member: use &lt;disk&gt;:&lt;partition&gt;, for example 2:1.</value></data>

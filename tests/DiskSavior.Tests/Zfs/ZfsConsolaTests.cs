@@ -119,6 +119,20 @@ public class ZfsConsolaTests
     }
 
     [Fact]
+    public void CrearAvisaSiLaLetraNoMonta()
+    {
+        var (d, _, _) = Discos(); var z = new FakeZfs();
+        var c = new ComandoZfsCrear("tank", new[] { (1, 2) }, ZpoolLayout.Stripe, 'q', "BORRAR", new[] { "SA" });
+        var so = new StringWriter();
+        Assert.Equal(0, ZfsCrear.Ejecutar(d, new LayoutDeEnumerador(d), z, () => ZfsInstallState.Installed, c, so, new StringWriter(), default, _ => false));
+        Assert.Contains("'tank'", so.ToString()); Assert.Contains("Q:", so.ToString());
+        Assert.Single(z.Created);
+        var so2 = new StringWriter();
+        Assert.Equal(0, ZfsCrear.Ejecutar(d, new LayoutDeEnumerador(d), new FakeZfs(), () => ZfsInstallState.Installed, c, so2, new StringWriter(), default, _ => true));
+        Assert.DoesNotContain("Q:", so2.ToString());
+    }
+
+    [Fact]
     public void CrearConLaSerieDeCadaDiscoCreaElPool()
     {
         var (d, _, _) = Discos(); var z = new FakeZfs();

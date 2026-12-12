@@ -7,6 +7,7 @@
   <data name="zfs.ejemplo" xml:space="preserve"><value>Texto de ejemplo (zfs)</value></data>
   <data name="zfs.cli.ayuda" xml:space="preserve"><value>zfs install, status, create &lt;pool&gt; &lt;disco&gt;:&lt;partición&gt;... [--layout stripe, mirror, raidz1, raidz2, raidz3] [--letter X] --confirm BORRAR --confirm-serial &lt;serie[,serie...]&gt;, scrub &lt;pool&gt;, export &lt;pool&gt;, import [&lt;pool o id&gt;], destroy &lt;pool&gt; --confirm BORRAR --confirm-serial &lt;serie[,serie...]&gt;</value></data>
   <data name="zfs.cli.creado" xml:space="preserve"><value>Pool '{0}' creado.</value></data>
+  <data name="zfs.cli.letra.nomonta" xml:space="preserve"><value>Aviso: el pool '{0}' quedó creado, pero Windows todavía no abre la letra {1}: (pasa a veces después de particionar discos con OpenZFS instalado). Reiniciá Windows y el pool se monta con esa letra.</value></data>
   <data name="zfs.cli.destruido" xml:space="preserve"><value>Pool '{0}' destruido.</value></data>
   <data name="zfs.cli.err.confirm" xml:space="preserve"><value>Este comando borra datos: exige --confirm BORRAR (o --confirm ERASE) y --confirm-serial &lt;serie de cada disco, separadas por coma&gt;. Mirá las series con: DiskSavior disks</value></data>
   <data name="zfs.cli.err.miembro" xml:space="preserve"><value>'{0}' no es un miembro válido: usá &lt;disco&gt;:&lt;partición&gt;, por ejemplo 2:1.</value></data>
