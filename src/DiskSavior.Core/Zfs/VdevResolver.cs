@@ -14,7 +14,7 @@ public sealed class WmiPartitionLookup : IPartitionLookup
 {
     public IReadOnlyList<(int Disk, int Partition)> FindByGuid(Guid gptId)
     {
-        var scope = new ManagementScope(@"\.\root\Microsoft\Windows\Storage");
+        var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
         scope.Connect();
         // MSFT_Partition.Guid viene como "{xxxxxxxx-xxxx-...}"; la comparación de WQL no distingue mayúsculas.
         using var s = new ManagementObjectSearcher(scope, new ObjectQuery($"SELECT DiskNumber, PartitionNumber FROM MSFT_Partition WHERE Guid='{{{gptId:D}}}'"));

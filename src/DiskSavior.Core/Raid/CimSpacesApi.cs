@@ -193,7 +193,9 @@ public sealed class CimSpacesApi : ISpacesApi
             ("ResiliencySettingName", resiliency switch { ResiliencyKind.Mirror => "Mirror", ResiliencyKind.Parity => "Parity", _ => "Simple" }),
             ("ProvisioningType", (ushort)(thin ? 1 : 2)),
         };
-        if (resiliency != ResiliencyKind.Simple) args.Add(("NumberOfDataCopies", (ushort)dataCopies));
+        // Mirror se define por copias; Parity por la redundancia en discos (1 = paridad simple, 2 = doble): con NumberOfDataCopies=2 Windows contesta 1 (no soportado).
+        if (resiliency == ResiliencyKind.Mirror) args.Add(("NumberOfDataCopies", (ushort)dataCopies));
+        if (resiliency == ResiliencyKind.Parity) args.Add(("PhysicalDiskRedundancy", (ushort)(dataCopies - 1)));
         if (resiliency == ResiliencyKind.Parity) args.Add(("NumberOfColumns", (ushort)columns));
         var resName = (string)args[2].Item2;
 
