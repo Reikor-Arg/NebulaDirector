@@ -246,6 +246,9 @@ public sealed class DiskOpsPlanner
         if (aligned < MiB) throw Err("discos.err.largo.minimo");
         if (Math.Abs(aligned - pv.Info.Length) < MiB) throw Err("discos.err.tamano.igual");
         r = r with { NewLength = aligned };
+        bool shrink = r.NewLength < pv.Info.Length;
+        // Antes de mirar el mínimo que da Windows (en ReFS es el largo actual y el mensaje diría "menor que el mínimo"): lo claro es que ReFS no se achica.
+        if (shrink && string.Equals(pv.Info.FileSystem, "ReFS", StringComparison.OrdinalIgnoreCase)) throw Err("discos.err.refs.achicar");   // ReFS (y Dev Drive) solo se agranda
         var warnings = new List<string>();
         if (_supportedSize is not null)
         {
@@ -253,8 +256,6 @@ public sealed class DiskOpsPlanner
             if (r.NewLength < min) throw Err("discos.err.tamano.menor", ByteFormat.FormatFloor(r.NewLength), ByteFormat.FormatCeil(min));
             if (r.NewLength > max) throw Err("discos.err.tamano.mayor", ByteFormat.FormatCeil(r.NewLength), ByteFormat.FormatFloor(max));
         }
-        bool shrink = r.NewLength < pv.Info.Length;
-        if (shrink && string.Equals(pv.Info.FileSystem, "ReFS", StringComparison.OrdinalIgnoreCase)) throw Err("discos.err.refs.achicar");   // ReFS (y Dev Drive) solo se agranda
         if (shrink) warnings.Add(_t("discos.aviso.achicar"));
         if (dv.Disk.IsBoot || dv.Disk.IsSystem) warnings.Add(_t("discos.aviso.tamano.sistema"));
         if (pv.Marks.HasFlag(LayoutMarks.System)) warnings.Add(_t("achicar.aviso.caliente"));   // la partición de Windows se cambia en caliente

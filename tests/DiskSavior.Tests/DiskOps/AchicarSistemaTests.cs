@@ -124,6 +124,8 @@ public class AchicarSistemaTests : IDisposable
         var d = DataDisk(parts: new[] { Part(1, 1, 10 * 1024, "E", "ReFS") });
         var pl = Planner(d, size: p => (1 * GiB, 20 * GiB)).Planner;
         Assert.StartsWith("discos.err.refs.achicar", Err(() => pl.Plan(new ResizePartition(Ref(d, 1), 6 * GiB))));
+        var plMin = Planner(d, size: p => (10 * GiB, 20 * GiB)).Planner;   // Windows da como mínimo el largo actual: el mensaje tiene que ser el de ReFS, no "menor que el mínimo"
+        Assert.StartsWith("discos.err.refs.achicar", Err(() => plMin.Plan(new ResizePartition(Ref(d, 1), 6 * GiB))));
         Assert.StartsWith("discos.paso.agrandar", pl.Plan(new ResizePartition(Ref(d, 1), 12 * GiB)).Steps[0]);
     }
 
