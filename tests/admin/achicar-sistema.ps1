@@ -89,7 +89,7 @@ if ($Fase -eq 'Achicar') {
     $libera = $actual - $objetivoMB * 1MB
     if ($libera -lt 1GB) { Write-Host "No hay espacio seguro para liberar (actual $actual, piso $piso)."; Salir }
 
-    @{ SizeOriginal = $actual; SizeNuevo = $objetivoMB * 1MB; Libera = $libera; Hostname = $env:COMPUTERNAME; Hashes = $antes; DiscoNumero = $part.DiskNumber } |
+    @{ SizeOriginal = $actual; SizeNuevo = $objetivoMB * 1MB; Libera = $libera; Hostname = $env:COMPUTERNAME; Hashes = $antes; DiscoNumber = $part.DiskNumber } |
         ConvertTo-Json | Set-Content -Path $Estado -Encoding ASCII   # antes de tocar: la fase Restaurar lo necesita aunque algo falle
 
     Write-Host "--- shrink-system a ${objetivoMB}M, libera $([int64]($libera / 1MB)) MB ---"
