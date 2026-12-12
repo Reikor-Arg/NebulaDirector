@@ -3,6 +3,8 @@
   Uso:  powershell -ExecutionPolicy Bypass -File tests\vm\correr-en-vm.ps1 [-SinPublicar] [-Restaurar] [-CrearSnapshot]
     -SinPublicar    no hace dotnet publish; usa el exe ya publicado.
     -Restaurar      vuelve al snapshot 'limpia' antes de correr.
+    -Vmx/-Resultados/-Cred  apuntan a otra VM (p. ej. la de Windows Server en vm-server, vmx tcc-ws2025.vmx).
+    -Exe            usa ese DiskSavior.exe en vez del publish del repo (con -SinPublicar).
     -CrearSnapshot  crea el snapshot 'limpia' (VM recien instalada) y sale.
   Credenciales: F:\tmp\DiskSavior\vm\credenciales.txt (usuario=..., contrasena=...). Nunca van al repo.
   La VM siempre arranca con 'nogui'. Los logs vuelven a F:\tmp\DiskSavior\vm\resultados\.
@@ -13,11 +15,12 @@ param(
     [string]$Cred = 'F:\tmp\DiskSavior\vm\credenciales.txt',
     [string]$Resultados = 'F:\tmp\DiskSavior\vm\resultados',
     [switch]$SinPublicar, [switch]$Restaurar, [switch]$CrearSnapshot,
+    [string]$Exe = '',      # exe ya publicado (p. ej. de un git archive); vacio = el publish del repo
     [string[]]$Solo = @()   # nombres de scripts de tests\admin (sin .ps1) a correr; vacio = todos
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$Exe  = Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'
+if (-not $Exe) { $Exe = Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe' }
 $VmRun = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'
 $kv = @{}; Get-Content $Cred | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $kv[$Matches[1]] = $Matches[2].Trim() } }
 $gu = $kv['usuario']; $gp = $kv['contrasena']
