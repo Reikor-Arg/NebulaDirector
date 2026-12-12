@@ -15,6 +15,7 @@ public static class Textos
         ["salud"] = "TextosSalud",
         ["zfs"] = "TextosZfs",
         ["raid"] = "TextosRaid",
+        ["superficie"] = "TextosSuperficie",
     };
 
     private static readonly Dictionary<string, ResourceManager> PorPrefijo = RecursosPorPrefijo.ToDictionary(

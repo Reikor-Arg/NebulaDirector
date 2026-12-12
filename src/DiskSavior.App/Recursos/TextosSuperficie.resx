@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="superficie.titulo" xml:space="preserve"><value>Prueba de superficie</value></data>
+  <data name="superficie.disco.noexiste" xml:space="preserve"><value>No existe el disco {0}.</value></data>
+  <data name="superficie.empezando" xml:space="preserve"><value>Prueba de superficie del disco {0} - {1} (solo lectura, no se escribe nada)...</value></data>
+  <data name="superficie.cancelada" xml:space="preserve"><value>Prueba cancelada: se leyeron {0} de {1} bloques.</value></data>
+  <data name="superficie.resumen" xml:space="preserve"><value>Bloques: {0}. Bien: {1}. Lentos: {2}. Ilegibles: {3}. Promedio {4} ms, máximo {5} ms por bloque.</value></data>
+  <data name="superficie.sector.malo" xml:space="preserve"><value>  Sector ilegible en el byte {0}</value></data>
+  <data name="superficie.sectores.mas" xml:space="preserve"><value>  ...y {0} más (ver el informe).</value></data>
+  <data name="superficie.informe" xml:space="preserve"><value>Informe: {0}</value></data>
+  <data name="superficie.informe.error" xml:space="preserve"><value>No pude escribir el informe: {0}</value></data>
+  <data name="superficie.chk.noletra" xml:space="preserve"><value>Letra de unidad no válida: {0}</value></data>
+  <data name="superficie.chk.novolumen" xml:space="preserve"><value>No encontré la unidad {0}:.</value></data>
+  <data name="superficie.chk.empezando" xml:space="preserve"><value>chkdsk {0} ({1})...</value></data>
+  <data name="superficie.chk.sistema" xml:space="preserve"><value>{0} es el volumen del sistema: /f /r queda programado para el próximo reinicio, no corre ahora.</value></data>
+  <data name="superficie.chk.Clean" xml:space="preserve"><value>chkdsk: sin problemas.</value></data>
+  <data name="superficie.chk.Repaired" xml:space="preserve"><value>chkdsk: encontró problemas y los corrigió.</value></data>
+  <data name="superficie.chk.ErrorsFound" xml:space="preserve"><value>chkdsk: hay errores sin corregir. Corré el chequeo con --fix.</value></data>
+  <data name="superficie.chk.ScheduledOnRestart" xml:space="preserve"><value>chkdsk: el chequeo quedó programado para el próximo reinicio.</value></data>
+  <data name="superficie.chk.CouldNotRun" xml:space="preserve"><value>chkdsk: no pudo terminar (código de salida {0}).</value></data>
+  <data name="superficie.chk.sectores" xml:space="preserve"><value>chkdsk informa {0} KB en sectores defectuosos.</value></data>
+</root>

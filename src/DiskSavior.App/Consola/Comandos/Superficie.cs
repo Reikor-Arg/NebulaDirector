@@ -1,0 +1,40 @@
+using DiskSavior.Core.Contracts;
+using DiskSavior.Core.Surface;
+
+namespace DiskSavior.App.Consola
+{
+    public sealed record ComandoSuperficie(int Disco) : ComandoConsola;
+}
+
+namespace DiskSavior.App.Consola.Comandos
+{
+    internal static class Superficie
+    {
+        private const int MaxSectoresEnPantalla = 20;
+
+        public static int Ejecutar(Servicios s, ComandoSuperficie c, CancellationToken ct)
+        {
+            var disco = s.Discos.GetDisks().FirstOrDefault(d => d.Number == c.Disco);
+            if (disco is null) { Console.Error.WriteLine(Textos.T("superficie.disco.noexiste", c.Disco)); return 2; }
+
+            Console.WriteLine(Textos.T("superficie.empezando", disco.Number, disco.Model));
+            var progreso = new ProgresoConsola();
+            var inicio = DateTime.UtcNow;
+            var (r, d) = new SurfaceTest().RunDetailedAsync(disco, progreso, ct).GetAwaiter().GetResult();
+            progreso.Terminar();
+
+            int total = r.Map.Blocks.Count;
+            int leidos = r.Map.Blocks.Count(b => b != SurfaceBlockState.Pending);
+            if (!r.Completed) Console.WriteLine(Textos.T("superficie.cancelada", leidos, total));
+            Console.WriteLine(Textos.T("superficie.resumen", total, leidos - r.BadBlocks - r.SlowBlocks, r.SlowBlocks, r.BadBlocks,
+                d.AverageMs.ToString("0.0"), d.MaxMs.ToString("0")));
+            foreach (var o in d.BadSectorOffsets.Take(MaxSectoresEnPantalla)) Console.WriteLine(Textos.T("superficie.sector.malo", o));
+            if (d.BadSectorOffsets.Count > MaxSectoresEnPantalla) Console.WriteLine(Textos.T("superficie.sectores.mas", d.BadSectorOffsets.Count - MaxSectoresEnPantalla));
+
+            var informe = SurfaceReports.FromSurface(disco, r, d, inicio);
+            try { Console.WriteLine(Textos.T("superficie.informe", s.Informes.WriteHtml(informe, Operaciones.DirInformes))); }
+            catch (Exception e) { Console.Error.WriteLine(Textos.T("superficie.informe.error", e.Message)); }
+            return !r.Completed ? 2 : r.BadBlocks > 0 ? 1 : 0;
+        }
+    }
+}

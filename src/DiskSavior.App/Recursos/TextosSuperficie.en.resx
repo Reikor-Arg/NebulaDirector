@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="superficie.titulo" xml:space="preserve"><value>Surface test</value></data>
+  <data name="superficie.disco.noexiste" xml:space="preserve"><value>Disk {0} does not exist.</value></data>
+  <data name="superficie.empezando" xml:space="preserve"><value>Surface test of disk {0} - {1} (read-only, nothing is written)...</value></data>
+  <data name="superficie.cancelada" xml:space="preserve"><value>Test cancelled: {0} of {1} blocks read.</value></data>
+  <data name="superficie.resumen" xml:space="preserve"><value>Blocks: {0}. OK: {1}. Slow: {2}. Unreadable: {3}. Average {4} ms, maximum {5} ms per block.</value></data>
+  <data name="superficie.sector.malo" xml:space="preserve"><value>  Unreadable sector at byte {0}</value></data>
+  <data name="superficie.sectores.mas" xml:space="preserve"><value>  ...and {0} more (see the report).</value></data>
+  <data name="superficie.informe" xml:space="preserve"><value>Report: {0}</value></data>
+  <data name="superficie.informe.error" xml:space="preserve"><value>Could not write the report: {0}</value></data>
+  <data name="superficie.chk.noletra" xml:space="preserve"><value>Invalid drive letter: {0}</value></data>
+  <data name="superficie.chk.novolumen" xml:space="preserve"><value>Drive {0}: not found.</value></data>
+  <data name="superficie.chk.empezando" xml:space="preserve"><value>chkdsk {0} ({1})...</value></data>
+  <data name="superficie.chk.sistema" xml:space="preserve"><value>{0} is the system volume: /f /r is scheduled for the next restart, it does not run now.</value></data>
+  <data name="superficie.chk.Clean" xml:space="preserve"><value>chkdsk: no problems found.</value></data>
+  <data name="superficie.chk.Repaired" xml:space="preserve"><value>chkdsk: found problems and fixed them.</value></data>
+  <data name="superficie.chk.ErrorsFound" xml:space="preserve"><value>chkdsk: errors remain. Run the check with --fix.</value></data>
+  <data name="superficie.chk.ScheduledOnRestart" xml:space="preserve"><value>chkdsk: the check is scheduled for the next restart.</value></data>
+  <data name="superficie.chk.CouldNotRun" xml:space="preserve"><value>chkdsk: could not finish (exit code {0}).</value></data>
+  <data name="superficie.chk.sectores" xml:space="preserve"><value>chkdsk reports {0} KB in bad sectors.</value></data>
+</root>
