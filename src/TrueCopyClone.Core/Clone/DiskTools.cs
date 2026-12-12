@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using System.Management;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
+using TrueCopyClone.Core.Contracts;
 
 namespace TrueCopyClone.Core.Clone;
 
@@ -9,8 +13,13 @@ internal static class DiskTools
 {
     private const string StorageScope = @"\\.\root\Microsoft\Windows\Storage";
 
+    /// <summary>Ruta absoluta de un programa de Windows (carpeta System32), para no depender del PATH ni del directorio actual.</summary>
+    internal static string SystemExe(string name) => Path.Combine(Environment.SystemDirectory, name);
+
+    /// <summary>Lanza un programa de System32 (nombre simple como "bcdboot.exe") con ruta absoluta.</summary>
     public static int Run(string exe, string args, out string output, int timeoutMs = 600_000)
     {
+        if (!Path.IsPathRooted(exe)) exe = SystemExe(exe);
         var psi = new ProcessStartInfo(exe, args)
         {
             UseShellExecute = false, CreateNoWindow = true,
@@ -25,10 +34,37 @@ internal static class DiskTools
     }
 
 
+    /// <summary>
+    /// Carpeta para los guiones de diskpart con ACL solo Administradores y SYSTEM (no %TEMP%, que escribe cualquier usuario).
+    /// Si ya existe con otro dueño no se confía en ella.
+    /// </summary>
+    private static string PrivateScriptDir()
+    {
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TrueCopyClone", "tmp");
+        var sec = new DirectorySecurity();
+        sec.SetAccessRuleProtection(true, false);
+        var inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+        foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
+            sec.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl,
+                                                       inherit, PropagationFlags.None, AccessControlType.Allow));
+        var di = new DirectoryInfo(dir);
+        if (!di.Exists) di.Create(sec);
+        else
+        {
+            var owner = di.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            using var me = WindowsIdentity.GetCurrent();
+            bool trusted = owner != null && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+                                             || owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner == me.User);
+            if (!trusted) throw new IOException($"La carpeta {dir} pertenece a otro usuario: no la uso para los guiones de diskpart.");
+            di.SetAccessControl(sec);
+        }
+        return dir;
+    }
+
     /// <summary>Corre un guion de diskpart. Lanza si diskpart devuelve error.</summary>
     public static string Diskpart(params string[] lines)
     {
-        var file = Path.Combine(Path.GetTempPath(), "tcc-diskpart-" + Guid.NewGuid().ToString("N") + ".txt");
+        var file = Path.Combine(PrivateScriptDir(), "diskpart-" + Guid.NewGuid().ToString("N") + ".txt");
         File.WriteAllLines(file, lines, Encoding.ASCII);
         try
         {
@@ -40,8 +76,11 @@ internal static class DiskTools
     }
 
     /// <summary>Pone el disco offline u online. Idempotente: mira el estado real (WMI) y solo llama a diskpart si hace falta.</summary>
-    public static void SetOffline(int disk, bool offline) =>
-        SetOffline(disk, offline, IsOffline, lines => Diskpart(lines), Thread.Sleep);
+    public static void SetOffline(DiskInfo expected, bool offline)
+    {
+        AssertDisk(expected);
+        SetOffline(expected.Number, offline, IsOffline, lines => Diskpart(lines), Thread.Sleep);
+    }
 
     /// <summary>Online y sin solo-lectura, sin mirar el estado (los comandos con noerr toleran "ya está online").</summary>
     private static void ForceOnline(int disk) =>
@@ -74,6 +113,61 @@ internal static class DiskTools
             sleep(1000);
             if (isOffline(disk) == offline) return;
             throw;
+        }
+    }
+
+    /// <summary>Identidad (modelo, serie, UniqueId, tamaño) del disco tal como lo ve WMI ahora.</summary>
+    internal static DiskInfo ReadIdentity(ManagementObject d) =>
+        new(Convert.ToInt32(d["Number"]),
+            ((d["Model"] as string) ?? (d["FriendlyName"] as string) ?? "").Trim(),
+            (d["SerialNumber"] as string)?.Trim(),
+            Convert.ToInt64(d["Size"]), 0, 0, PartitionStyleKind.Raw, false, false, Array.Empty<PartitionInfo>(),
+            (d["UniqueId"] as string)?.Trim());
+
+    private static void CheckIdentity(ManagementObject d, DiskInfo expected)
+    {
+        var now = ReadIdentity(d);
+        if (!CloneSafety.Same(now, expected))
+            throw new CloneAbortException($"El disco {expected.Number} ya no es el del plan (esperaba {CloneSafety.Describe(expected)}; " +
+                                          $"encontré {CloneSafety.Describe(now)}). No toqué nada.");
+    }
+
+    /// <summary>Comprueba por WMI, justo antes de una operación destructiva, que el número sigue siendo el disco del plan.</summary>
+    public static void AssertDisk(DiskInfo expected)
+    {
+        var scope = new ManagementScope(StorageScope);
+        scope.Connect();
+        WithDisk(scope, expected, _ => 0);
+    }
+
+    /// <summary>Además de la identidad del disco, que la partición número N siga empezando en el offset del plan.</summary>
+    private static void AssertPartition(DiskInfo expected, int partition, long offset)
+    {
+        AssertDisk(expected);
+        var scope = new ManagementScope(StorageScope);
+        scope.Connect();
+        using var s = new ManagementObjectSearcher(scope,
+            new ObjectQuery($"SELECT Offset FROM MSFT_Partition WHERE DiskNumber={expected.Number} AND PartitionNumber={partition}"));
+        foreach (ManagementObject p in s.Get())
+        {
+            long off = Convert.ToInt64(p["Offset"]);
+            if (off != offset)
+                throw new CloneAbortException($"La partición {partition} del disco {expected.Number} empieza en {off}, no en {offset} como en el plan. No toqué nada.");
+            return;
+        }
+        throw new CloneAbortException($"La partición {partition} del disco {expected.Number} no existe. No toqué nada.");
+    }
+
+    /// <summary>Tramos de disco de un volumen (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS). root: X:\ o \\?\Volume{guid}\.</summary>
+    internal static unsafe List<VolumeExtent> GetVolumeExtents(string root)
+    {
+        using var h = CloneNative.Open(CloneSafety.ToDevicePath(root), write: false, noBuffering: false, writeThrough: false);
+        var buf = new byte[4096];
+        fixed (byte* p = buf)
+        {
+            if (!CloneNative.DeviceIoControl(h, 0x00560000, null, 0, p, (uint)buf.Length, out var ret, IntPtr.Zero))
+                throw new IOException($"No pude leer los tramos de disco de {root}: error {Marshal.GetLastWin32Error()}.");
+            return CloneSafety.ParseExtents(buf, (int)ret);
         }
     }
 
@@ -117,6 +211,14 @@ internal static class DiskTools
         return f(d);
     }
 
+    /// <summary>Igual, pero verifica la identidad sobre el mismo objeto MSFT_Disk sobre el que después se opera.</summary>
+    private static T WithDisk<T>(ManagementScope scope, DiskInfo expected, Func<ManagementObject, T> f)
+    {
+        using var d = GetDisk(scope, expected.Number) ?? throw new IOException($"WMI no ve el disco {expected.Number}.");
+        CheckIdentity(d, expected);
+        return f(d);
+    }
+
     /// <summary>Reintenta una operación de Windows que es asincrónica (enumeración de discos y particiones).</summary>
     private static void Retry(int attempts, int waitMs, Action action)
     {
@@ -131,8 +233,9 @@ internal static class DiskTools
     /// Limpia el disco y lo inicializa con el estilo final (así Windows escribe su código de arranque MBR).
     /// Un disco RAW (recién creado) no se limpia: MSFT_Disk.Clear devuelve 41000 si no está inicializado.
     /// </summary>
-    public static void ClearAndInitialize(int disk, bool gpt)
+    public static void ClearAndInitialize(DiskInfo dst, bool gpt)
     {
+        int disk = dst.Number;
         var scope = new ManagementScope(StorageScope);
         scope.Connect();
         int wanted = gpt ? 2 : 1;
@@ -140,6 +243,7 @@ internal static class DiskTools
         // Online y de lectura/escritura antes de tocarlo.
         if (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
         {
+            AssertDisk(dst);
             ForceOnline(disk);
             var until = DateTime.UtcNow.AddSeconds(15);
             while (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
@@ -150,7 +254,7 @@ internal static class DiskTools
         }
 
         if (WithDisk(scope, disk, StyleOf) != 0)
-            Retry(3, 1000, () => WithDisk(scope, disk, d =>
+            Retry(3, 1000, () => WithDisk(scope, dst, d =>
             {
                 Invoke(d, "Clear", ("RemoveData", true), ("RemoveOEM", true), ("ZeroOutEntireDisk", false));
                 return 0;
@@ -164,7 +268,7 @@ internal static class DiskTools
             Thread.Sleep(500);
         }
 
-        Retry(3, 1000, () => WithDisk(scope, disk, d =>
+        Retry(3, 1000, () => WithDisk(scope, dst, d =>
         {
             Invoke(d, "Initialize", ("PartitionStyle", (ushort)wanted));
             return 0;
@@ -249,18 +353,47 @@ internal static class DiskTools
     }
 
     // Windows tarda en enumerar las particiones nuevas: diskpart puede no verlas todavía, se reintenta.
-    public static void AssignLetter(int disk, int partition, string letter) =>
-        Retry(4, 2000, () => Diskpart($"select disk {disk}", $"select partition {partition}", $"assign letter={letter}"));
-
-    public static void RemoveLetter(int disk, int partition, string letter) =>
-        Diskpart($"select disk {disk}", $"select partition {partition}", $"remove letter={letter} noerr");
-
-    public static void Format(int disk, int partition, string fs, string label)
+    // Antes de cada llamada se vuelve a comprobar el disco (identidad) y la partición (offset) por WMI.
+    public static void AssignLetter(DiskInfo dst, int partition, long offset, string letter)
     {
-        label = label.Replace("\"", "");
-        Retry(4, 2000, () => Diskpart($"select disk {disk}", $"select partition {partition}", $"format fs={fs} quick label=\"{label}\""));
+        CloneSafety.CheckLetter(letter);
+        Retry(4, 2000, () =>
+        {
+            AssertPartition(dst, partition, offset);
+            Diskpart($"select disk {dst.Number}", $"select partition {partition}", $"assign letter={letter}");
+        });
     }
 
-    public static void ExtendFileSystem(string letter) =>
-        Retry(4, 2000, () => Diskpart($"select volume {letter}", "extend filesystem"));
+    public static void RemoveLetter(DiskInfo dst, int partition, long offset, string letter)
+    {
+        CloneSafety.CheckLetter(letter);
+        AssertPartition(dst, partition, offset);
+        Diskpart($"select disk {dst.Number}", $"select partition {partition}", $"remove letter={letter} noerr");
+    }
+
+    /// <summary>Formatea la partición. La etiqueta (viene del Origen) se sanea a [A-Za-z0-9 _-], máximo 32.</summary>
+    public static void Format(DiskInfo dst, int partition, long offset, string fs, string label)
+    {
+        fs = CloneSafety.CheckFs(fs);
+        label = CloneSafety.SanitizeLabel(label);
+        Retry(4, 2000, () =>
+        {
+            AssertPartition(dst, partition, offset);
+            Diskpart($"select disk {dst.Number}", $"select partition {partition}", $"format fs={fs} quick label=\"{label}\"");
+        });
+    }
+
+    /// <summary>Extiende el sistema de archivos del volumen con esa letra, después de comprobar que está en el Destino.</summary>
+    public static void ExtendFileSystem(DiskInfo dst, string letter)
+    {
+        CloneSafety.CheckLetter(letter);
+        Retry(4, 2000, () =>
+        {
+            AssertDisk(dst);
+            var ext = GetVolumeExtents(letter + @":\");
+            if (ext.Count == 0 || ext.Any(e => e.DiskNumber != dst.Number))
+                throw new CloneAbortException($"El volumen {letter}: no está en el disco Destino {dst.Number}. No lo extiendo.");
+            Diskpart($"select volume {letter}", "extend filesystem");
+        });
+    }
 }

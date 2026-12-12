@@ -7,7 +7,26 @@ public sealed record ComandoAyuda : ComandoConsola;
 public sealed record ComandoDiscos : ComandoConsola;
 public sealed record ComandoSalud(int Disco) : ComandoConsola;
 public sealed record ComandoCopia(string Origen, string Destino, ConflictMode Conflictos, bool UsarInstantanea) : ComandoConsola;
-public sealed record ComandoClon(int DiscoOrigen, int DiscoDestino, PartitionStyleKind? Convertir) : ComandoConsola;
+public sealed record ComandoClon(int DiscoOrigen, int DiscoDestino, PartitionStyleKind? Convertir, string ConfirmarSerie) : ComandoConsola;
+
+/// <summary>Comparación de la serie confirmada con la del disco Destino.</summary>
+public static class SerieDestino
+{
+    /// <summary>Lo que se compara: la serie del disco o, si no tiene, su UniqueId.</summary>
+    public static string? Esperada(DiskInfo d) =>
+        !string.IsNullOrWhiteSpace(d.Serial) ? d.Serial!.Trim()
+        : !string.IsNullOrWhiteSpace(d.UniqueId) ? d.UniqueId!.Trim() : null;
+
+    public static bool UsaUniqueId(DiskInfo d) => string.IsNullOrWhiteSpace(d.Serial);
+
+    /// <summary>Sin distinguir mayúsculas y sin espacios al principio ni al final.</summary>
+    public static bool Coincide(DiskInfo d, string? dada)
+    {
+        var esperada = Esperada(d);
+        if (esperada is null || string.IsNullOrWhiteSpace(dada)) return false;
+        return string.Equals(esperada, dada.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+}
 
 /// <summary>Resultado: o hay Comando, o hay una clave de error (de los .resx) con sus argumentos.</summary>
 public sealed record ResultadoArgumentos(ComandoConsola? Comando, string? ClaveError = null, object[]? ArgsError = null);
@@ -84,7 +103,9 @@ public static class ArgumentosConsola
                 // El motor borra el Destino: la palabra tiene que ser exacta (BORRAR o ERASE, en mayúsculas).
                 if (!opciones.TryGetValue("--confirm", out var conf) || conf is not ("BORRAR" or "ERASE"))
                     return Error("cli.err.confirm");
-                return new(new ComandoClon(o, de, conv));
+                if (!opciones.TryGetValue("--confirm-serial", out var serie) || string.IsNullOrWhiteSpace(serie))
+                    return Error("cli.err.confirmserial");
+                return new(new ComandoClon(o, de, conv, serie.Trim()));
             }
         }
         return Error("cli.err.desconocido", args[0]);
@@ -94,7 +115,7 @@ public static class ArgumentosConsola
     private static Dictionary<string, bool>? OpcionesValidas(string comando) => comando switch
     {
         "copy" => new() { ["--conflicts"] = true, ["--no-snapshot"] = false },
-        "clone" => new() { ["--convert"] = true, ["--confirm"] = true },
+        "clone" => new() { ["--convert"] = true, ["--confirm"] = true, ["--confirm-serial"] = true },
         "disks" or "health" => new(),
         _ => null,
     };

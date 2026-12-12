@@ -74,7 +74,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
         public required IProgressSink Progress;
         public required CancellationToken Ct;
         public CloneJournal Journal = null!;
-        public readonly List<(int Part, string Letter)> TempLetters = new();
+        public readonly List<(int Part, long Offset, string Letter)> TempLetters = new();
         public bool Offline;
     }
 
@@ -96,10 +96,10 @@ public sealed unsafe class CloneEngine : ICloneEngine
             if (cx.Journal.Resumed) progress.Log(LogLevel.Info, "Retomo el Clon anterior: lo ya escrito y verificado se saltea.");
             else if (!cx.Journal.LayoutDone) PrepareDestination(cx);
 
-            DiskTools.SetOffline(plan.Destination.Number, true);
+            DiskTools.SetOffline(plan.Destination, true);
             cx.Offline = true;
             CopyPartitions(cx);
-            DiskTools.SetOffline(plan.Destination.Number, false);
+            DiskTools.SetOffline(plan.Destination, false);
             cx.Offline = false;
 
             FinishPartitions(cx);
@@ -122,10 +122,13 @@ public sealed unsafe class CloneEngine : ICloneEngine
         }
         finally
         {
-            if (cx.Offline) { try { DiskTools.SetOffline(plan.Destination.Number, false); } catch { } }
-            foreach (var (part, letter) in cx.TempLetters)
+            // Si se abortó con particiones a medio copiar, el Destino se deja OFFLINE a propósito: online, Windows montaría
+            // volúmenes incompletos. Al retomar el Clon se vuelve a poner offline (idempotente) y sigue.
+            if (cx.Offline)
+                progress.Log(LogLevel.Warning, $"El disco Destino {plan.Destination.Number} queda OFFLINE porque hay particiones a medio copiar. No lo pongas online: volvé a correr el mismo Clon para retomarlo.");
+            foreach (var (part, offset, letter) in cx.TempLetters)
             {
-                try { DiskTools.RemoveLetter(plan.Destination.Number, part, letter); } catch { }
+                try { DiskTools.RemoveLetter(plan.Destination, part, offset, letter); } catch { }
             }
             report.FinishedUtc = DateTime.UtcNow;
             if (complete && !report.Aborted) cx.Journal.Complete(); else cx.Journal?.Dispose();
@@ -148,18 +151,15 @@ public sealed unsafe class CloneEngine : ICloneEngine
             throw new CloneAbortException($"El disco {d.Number} es de arranque o de sistema: no se escribe. No escribí nada.");
         if (d.Number == plan.Source.Number)
             throw new CloneAbortException("Origen y Destino son el mismo disco. No escribí nada.");
-        if (!Same(d, plan.Destination))
-            throw new CloneAbortException($"El disco {d.Number} ya no es el del plan (esperaba {plan.Destination.Model} / {plan.Destination.Serial} / {plan.Destination.SizeBytes} bytes; " +
-                                          $"encontré {d.Model} / {d.Serial} / {d.SizeBytes} bytes). No escribí nada.");
+        if (!CloneSafety.HasIdentity(plan.Destination))
+            throw new CloneAbortException($"El disco Destino {plan.Destination.Number} no informa serie ni UniqueId: no se puede reconocer con seguridad. No escribí nada.");
+        if (!CloneSafety.Same(d, plan.Destination))
+            throw new CloneAbortException($"El disco {d.Number} ya no es el del plan (esperaba {CloneSafety.Describe(plan.Destination)}; " +
+                                          $"encontré {CloneSafety.Describe(d)}). No escribí nada.");
         var s = all.FirstOrDefault(x => x.Number == plan.Source.Number);
-        if (s == null || !Same(s, plan.Source))
-            throw new CloneAbortException($"El disco Origen {plan.Source.Number} cambió desde el plan. No escribí nada.");
+        if (s == null || !CloneSafety.Same(s, plan.Source) || !CloneSafety.SamePartitions(s.Partitions, plan.Source.Partitions))
+            throw new CloneAbortException($"El disco Origen {plan.Source.Number} cambió desde el plan (modelo, serie, tamaño o particiones). No escribí nada.");
     }
-
-    private static bool Same(DiskInfo a, DiskInfo b) =>
-        a.SizeBytes == b.SizeBytes
-        && string.Equals(a.Model?.Trim(), b.Model?.Trim(), StringComparison.OrdinalIgnoreCase)
-        && string.Equals(a.Serial?.Trim(), b.Serial?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     // ---------------------------------------------------------------- Preparar Destino
 
@@ -168,7 +168,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
         var plan = cx.Plan;
         cx.Progress.Report(new ProgressInfo("Preparando el Destino", null, 0, 0, 0, 0, 0));
         cx.Progress.Log(LogLevel.Info, $"Limpio e inicializo el disco {plan.Destination.Number} como {plan.TargetStyle}.");
-        DiskTools.ClearAndInitialize(plan.Destination.Number, plan.TargetStyle == PartitionStyleKind.Gpt);
+        DiskTools.ClearAndInitialize(plan.Destination, plan.TargetStyle == PartitionStyleKind.Gpt);
         Revalidate(plan);
         WriteLayout(plan);
         cx.Journal.MarkLayout();
@@ -225,29 +225,100 @@ public sealed unsafe class CloneEngine : ICloneEngine
             cx.Ct.ThrowIfCancellationRequested();
             var pp = plan.Partitions[i];
             if (pp.Method is ClonePlanner.MethodNew or ClonePlanner.MethodFiles) continue;
-            Revalidate(plan);
             string item = $"Partición {i + 1} ({pp.Method})";
             string phase = $"Copiando partición {i + 1} de {plan.Partitions.Count}";
-            if (pp.Method == ClonePlanner.MethodBlocks && TryCopyBlocks(cx, cloner, phys, pp, i, item, phase, ss)) { }
+            // Retomar es por partición entera: una partición terminada se saltea; una a medias se vuelve a copiar entera.
+            if (cx.Journal.HasFlag($"done{i}"))
+            {
+                cx.Progress.Log(LogLevel.Info, $"{item}: ya estaba copiada y verificada en el intento anterior.");
+                cx.Report.Add(new ReportEntry(item, ReportStatus.Ok, "Retomado: ya estaba completa."));
+                continue;
+            }
+            Revalidate(plan);
+            string method = pp.Method;
+            if (method == ClonePlanner.MethodBlocks)
+            {
+                // Cada intento usa otra Instantánea: los tramos de un intento anterior no se pueden mezclar con los de este.
+                cx.Journal.Discard(pp.NewOffset, pp.NewOffset + pp.NewLength);
+                if (IsBitLocker(phys, pp, ss))
+                {
+                    method = ClonePlanner.MethodRaw;
+                    cx.Journal.MarkFlag($"bl{i}");
+                    cx.Progress.Log(LogLevel.Warning, $"{item}: es un volumen BitLocker; copio los sectores cifrados tal cual (Raw). El Destino queda cifrado igual que el Origen.");
+                }
+            }
+            if (method == ClonePlanner.MethodBlocks && TryCopyBlocks(cx, cloner, phys, pp, i, item, phase, ss)) { }
             else
             {
                 var ext = new List<CloneExtent> { new(pp.Source.Offset, pp.NewOffset, pp.Source.Length) };
                 cloner.Copy(phys, ext, phase, item, i, plan.Partitions.Count);
             }
+            PatchHiddenSectors(cx, pp, ss);
+            cx.Journal.MarkFlag($"done{i}");
             cx.Report.Add(new ReportEntry(item, ReportStatus.Ok, null));
         }
     }
 
+    private static bool IsBitLocker(RawDevice phys, PlannedPartition pp, int ss)
+    {
+        try
+        {
+            using var buf = new AlignedBuffer(Math.Max(ss, 4096));
+            phys.ReadExact(pp.Source.Offset, buf.Ptr, ss);
+            return CloneSafety.IsBitLockerBoot(buf.Span(ss));
+        }
+        catch (IOException) { return false; }
+    }
+
+    /// <summary>
+    /// Clon MBR con la partición movida: el sector de arranque NTFS guarda HiddenSectors (sectores antes de la partición)
+    /// y el cargador de arranque lo usa. Se corrige en el sector de arranque y en su copia del final.
+    /// </summary>
+    private static void PatchHiddenSectors(Ctx cx, PlannedPartition pp, int ss)
+    {
+        var plan = cx.Plan;
+        if (plan.TargetStyle != PartitionStyleKind.Mbr || pp.NewOffset == pp.Source.Offset) return;
+        long hidden = pp.NewOffset / ss;
+        using var dev = RawDevice.Open(RawDevice.PhysicalPath(plan.Destination.Number), write: true, noBuffering: true, writeThrough: true);
+        using var buf = new AlignedBuffer(Math.Max(ss, 4096));
+        foreach (long pos in new[] { pp.NewOffset, pp.NewOffset + pp.NewLength - ss })
+        {
+            dev.ReadExact(pos, buf.Ptr, ss);
+            if (!CloneSafety.PatchHiddenSectors(buf.Span(ss), hidden)) continue;
+            dev.WriteExact(pos, buf.Ptr, ss);
+            dev.Flush();
+            cx.Progress.Log(LogLevel.Info, $"HiddenSectors del sector de arranque en {pos} puesto en {hidden}.");
+        }
+    }
+
+    /// <summary>
+    /// Raíz del volumen del Origen para esta partición, comprobada contra el disco: tiene que estar en el disco Origen
+    /// y empezar en el offset del plan (la letra guardada en el plan pudo haber cambiado de volumen).
+    /// </summary>
+    private static string? VerifiedSourceRoot(ClonePlan plan, PlannedPartition pp, int index, bool preferGuid)
+    {
+        string? root = preferGuid && !string.IsNullOrWhiteSpace(pp.Source.VolumePath) ? RootOfVolumePath(pp.Source) : RootOf(pp.Source);
+        if (root == null) return null;
+        string? bad;
+        try { bad = CloneSafety.CheckVolumeIsPartition(DiskTools.GetVolumeExtents(root), plan.Source.Number, pp.Source.Offset); }
+        catch (IOException ex) { throw new CloneAbortException($"Partición {index + 1}: no pude comprobar el volumen {root} del Origen: {ex.Message}", ex); }
+        if (bad != null)
+            throw new CloneAbortException($"Partición {index + 1}: el volumen {root} ya no es el de la partición del plan ({bad}). No copio.");
+        return root;
+    }
+
+    private static string RootOfVolumePath(PartitionInfo p) => p.VolumePath!.EndsWith('\\') ? p.VolumePath : p.VolumePath + @"\";
+
     private bool TryCopyBlocks(Ctx cx, BlockCloner cloner, RawDevice phys, PlannedPartition pp, int index, string item, string phase, int ss)
     {
-        var root = RootOf(pp.Source);
+        var root = VerifiedSourceRoot(cx.Plan, pp, index, preferGuid: true);
         if (root == null) return false;
         using var snap = _snapshots.Create(root);
         using var vol = RawDevice.Open(snap.DeviceObject);
         using var boot = new AlignedBuffer(Math.Max(ss, 4096));
         vol.ReadExact(0, boot.Ptr, ss);
         var b = boot.Span(ss);
-        if (!b.Slice(3, 8).SequenceEqual("NTFS    "u8))
+        if (!CloneSafety.IsNtfsBoot(b))
         {
             cx.Progress.Log(LogLevel.Warning, $"{item}: el volumen no tiene sector de arranque NTFS; lo copio en crudo.");
             return false;
@@ -259,12 +330,16 @@ public sealed unsafe class CloneEngine : ICloneEngine
         long cs = (long)bps * spc;
         long clusters = totalSectors / spc;
         if (cs <= 0 || clusters <= 0) return false;
+        if (!CloneSafety.FitsInPartition(clusters, cs, pp.NewLength))
+            throw new CloneAbortException($"{item}: el sistema de archivos del Origen ({clusters} clústeres de {cs} bytes) no entra en la partición del Destino ({pp.NewLength} bytes). No copio.");
 
         var bitmap = ReadBitmap(vol, clusters);
         var runs = BitmapRuns.FromBitmap(bitmap, clusters);
         var ext = BitmapRuns.ToExtents(runs, cs, pp.NewOffset);
-        ext.Insert(0, new CloneExtent(0, pp.NewOffset, ss));            // sector de arranque, siempre
-        cloner.Copy(vol, ext, phase, item, index, cx.Plan.Partitions.Count);
+        // Primero los datos SIN el sector de arranque; el sector de arranque se escribe al final, así una partición
+        // a medias nunca parece un NTFS válido.
+        cloner.Copy(vol, CloneSafety.WithoutFirstSector(ext, 0, ss), phase, item, index, cx.Plan.Partitions.Count);
+        cloner.Copy(vol, new List<CloneExtent> { new(0, pp.NewOffset, ss) }, phase, item + " (arranque)", index, cx.Plan.Partitions.Count);
 
         // Copia de respaldo del sector de arranque: último sector de la partición, leído del disco físico.
         var backup = new List<CloneExtent>
@@ -298,8 +373,8 @@ public sealed unsafe class CloneEngine : ICloneEngine
         if (letter == null)
         {
             letter = DiskTools.FreeLetter();
-            DiskTools.AssignLetter(cx.Plan.Destination.Number, num, letter);
-            cx.TempLetters.Add((num, letter));
+            DiskTools.AssignLetter(cx.Plan.Destination, num, offset, letter);
+            cx.TempLetters.Add((num, offset, letter));
         }
         var until = DateTime.UtcNow.AddSeconds(30);
         while (!Directory.Exists(letter + @":\") && DateTime.UtcNow < until)
@@ -327,7 +402,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
                     Revalidate(plan);
                     bool efi = plan.TargetStyle == PartitionStyleKind.Gpt;
                     var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset, log: m => cx.Progress.Log(LogLevel.Info, m));
-                    DiskTools.Format(plan.Destination.Number, num, efi ? "fat32" : "ntfs", efi ? "EFI" : "Sistema");
+                    DiskTools.Format(plan.Destination, num, pp.NewOffset, efi ? "fat32" : "ntfs", efi ? "EFI" : "Sistema");
                     cx.Journal.MarkFlag($"fmt{i}");
                 }
                 cx.Report.Add(new ReportEntry($"{item} (nueva)", ReportStatus.Ok, "Partición de arranque creada y formateada."));
@@ -336,12 +411,17 @@ public sealed unsafe class CloneEngine : ICloneEngine
             {
                 CopyByFiles(cx, pp, i);
             }
+            else if (pp.Grow && cx.Journal.HasFlag($"bl{i}"))
+            {
+                cx.Report.Add(new ReportEntry($"{item} (BitLocker)", ReportStatus.Skipped,
+                    "Volumen BitLocker copiado cifrado: no se extiende. Desbloquealo en el Destino y extendelo desde Administración de discos."));
+            }
             else if (pp.Grow && !cx.Journal.HasFlag($"ext{i}"))
             {
                 Revalidate(plan);
                 cx.Progress.Report(new ProgressInfo($"Extendiendo la partición {i + 1}", null, 0, 0, i, plan.Partitions.Count, 0));
                 var (_, letter) = EnsureLetter(cx, pp.NewOffset);
-                DiskTools.ExtendFileSystem(letter);
+                DiskTools.ExtendFileSystem(plan.Destination, letter);
                 cx.Journal.MarkFlag($"ext{i}");
                 cx.Report.Add(new ReportEntry($"{item} (extendida)", ReportStatus.Ok, $"Volumen extendido a {ClonePlanner.Fmt(pp.NewLength)}."));
             }
@@ -351,14 +431,15 @@ public sealed unsafe class CloneEngine : ICloneEngine
     private void CopyByFiles(Ctx cx, PlannedPartition pp, int i)
     {
         var plan = cx.Plan;
-        var srcRoot = RootOf(pp.Source) ?? throw new CloneAbortException($"La partición {i + 1} no tiene volumen en el Origen: no se puede copiar por archivos.");
+        var srcRoot = VerifiedSourceRoot(plan, pp, i, preferGuid: false)
+            ?? throw new CloneAbortException($"La partición {i + 1} no tiene volumen en el Origen: no se puede copiar por archivos.");
         Revalidate(plan);
         var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset, log: m => cx.Progress.Log(LogLevel.Info, m));
         if (!cx.Journal.HasFlag($"fmt{i}"))
         {
             string label = "";
             try { label = new DriveInfo(srcRoot.Substring(0, 1)).VolumeLabel; } catch { }
-            DiskTools.Format(plan.Destination.Number, num, "ntfs", label);
+            DiskTools.Format(plan.Destination, num, pp.NewOffset, "ntfs", label);
             cx.Journal.MarkFlag($"fmt{i}");
         }
         var (_, letter) = EnsureLetter(cx, pp.NewOffset);
@@ -369,6 +450,20 @@ public sealed unsafe class CloneEngine : ICloneEngine
         cx.Report.BytesCopied += rep.BytesCopied;
         cx.Report.BytesVerified += rep.BytesVerified;
         if (rep.Aborted) throw new CloneAbortException($"La copia por archivos de la partición {i + 1} abortó: {rep.AbortReason}");
+        // Los nombres cortos 8.3 no pasan por el motor de Copia: se aplican acá desde el Origen.
+        try
+        {
+            var sn = ShortNames.Apply(srcRoot, letter + @":\", cx.Ct, m => cx.Progress.Log(LogLevel.Warning, m), cx.Progress);
+            cx.Progress.Log(LogLevel.Info, $"Nombres cortos 8.3: {sn.Applied} aplicados, {sn.AlreadyOk} ya iguales, {sn.Failed} con error.");
+            if (sn.Failed > 0)
+                cx.Report.Add(new ReportEntry($"Partición {i + 1}: nombres cortos 8.3", ReportStatus.Failed, $"{sn.Failed} sin aplicar; el primero: {sn.FirstError}"));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            cx.Report.Add(new ReportEntry($"Partición {i + 1}: nombres cortos 8.3", ReportStatus.Failed, ex.Message));
+            cx.Progress.Log(LogLevel.Error, "No pude aplicar los nombres cortos 8.3: " + ex.Message);
+        }
         cx.Report.Add(new ReportEntry($"Partición {i + 1} (por archivos)", ReportStatus.Ok, null));
     }
 

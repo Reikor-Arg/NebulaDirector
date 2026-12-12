@@ -75,6 +75,8 @@ public static class ClonePlanner
             throw Err("El Origen y el Destino son el mismo disco (disco " + src.Number + ").");
         if (dst.IsBoot || dst.IsSystem)
             throw Err($"El disco {dst.Number} es el de arranque o el del sistema: no puede ser el Destino de un Clon.");
+        if (!CloneSafety.HasIdentity(dst))
+            throw Err($"El disco {dst.Number} no informa ni número de serie ni UniqueId: no hay forma segura de reconocerlo antes de borrarlo, así que no puede ser el Destino.");
         if (src.Style == PartitionStyleKind.Raw || src.Partitions.Count == 0)
             throw Err($"El disco {src.Number} no tiene tabla de particiones: no hay nada que clonar.");
         if (o.ConvertTo == PartitionStyleKind.Raw)

@@ -77,7 +77,8 @@ public sealed class DiskEnumerator : IDiskEnumerator
                 style,
                 d["IsBoot"] is bool ib && ib,
                 d["IsSystem"] is bool isy && isy,
-                parts));
+                parts,
+                (d["UniqueId"] as string)?.Trim()));
         }
         return result.OrderBy(x => x.Number).ToList();
     }

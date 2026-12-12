@@ -69,6 +69,15 @@ internal static class Operaciones
         return txt;
     }
 
+    /// <summary>Los ítems con falla (hasta <paramref name="max"/>) con el mismo motivo que va al informe, y "…y N más" si hay más.</summary>
+    public static IReadOnlyList<string> Fallas(Report r, int max = 20)
+    {
+        var fallas = r.Entries.Where(e => e.Status == ReportStatus.Failed).ToList();
+        var lineas = fallas.Take(max).Select(e => string.IsNullOrEmpty(e.Reason) ? e.Item : $"{e.Item}: {e.Reason}").ToList();
+        if (fallas.Count > max) lineas.Add(Textos.T("fin.fallas.mas", fallas.Count - max));
+        return lineas;
+    }
+
     public static string DescripcionDisco(DiskInfo d)
     {
         var letras = string.Join(", ", d.Partitions.Where(p => !string.IsNullOrEmpty(p.DriveLetter)).Select(p => p.DriveLetter + ":"));

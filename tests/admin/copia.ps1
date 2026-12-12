@@ -44,7 +44,7 @@ if (Test-Path $Exe) { Write-Host "1) Usando el exe publicado: $Exe" }
 else {
     Write-Host '1) Publicando el exe...'
     dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
-        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $Publish | Out-Null
+        -p:PublishSingleFile=true -o $Publish | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
     $Exe = Join-Path $Publish 'TrueCopyClone.exe'
 }

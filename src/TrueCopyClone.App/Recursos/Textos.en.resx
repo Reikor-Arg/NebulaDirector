@@ -70,6 +70,7 @@
   <data name="fin.cancelado" xml:space="preserve"><value>Operation cancelled.</value></data>
   <data name="fin.estado.listo" xml:space="preserve"><value>Finished</value></data>
   <data name="fin.estado.abortado" xml:space="preserve"><value>Aborted</value></data>
+  <data name="fin.fallas.mas" xml:space="preserve"><value>…and {0} more, see the report</value></data>
   <data name="fin.informe" xml:space="preserve"><value>Report: {0}</value></data>
   <data name="fin.informe.error" xml:space="preserve"><value>Could not write the Report: {0}</value></data>
   <data name="error.generico" xml:space="preserve"><value>Error: {0}</value></data>
@@ -87,7 +88,11 @@
   <data name="cli.err.sobran" xml:space="preserve"><value>Unexpected arguments: {0}</value></data>
   <data name="cli.err.valor" xml:space="preserve"><value>Invalid value for {0}: '{1}'</value></data>
   <data name="cli.err.disco" xml:space="preserve"><value>'{0}' is not a valid disk number.</value></data>
-  <data name="cli.err.confirm" xml:space="preserve"><value>The clone command requires --confirm BORRAR (or --confirm ERASE).</value></data>
+  <data name="cli.err.confirm" xml:space="preserve"><value>The clone command requires --confirm BORRAR (or --confirm ERASE) and --confirm-serial &lt;Destination serial&gt;.</value></data>
+  <data name="cli.err.confirmserial" xml:space="preserve"><value>The clone command also requires --confirm-serial &lt;serial of the Destination disk&gt; (if the disk has no serial, its UniqueId works). See the serial with: TrueCopyClone disks</value></data>
+  <data name="cli.err.serie" xml:space="preserve"><value>Nothing was erased: --confirm-serial does not match the Destination. Chosen disk: {0} - {1} - {2} - serial: {3}. To confirm pass: --confirm-serial "{3}" ({4}). Received: '{5}'</value></data>
+  <data name="cli.err.serie.serial" xml:space="preserve"><value>disk serial number</value></data>
+  <data name="cli.err.serie.uid" xml:space="preserve"><value>this disk has no serial: its UniqueId is used</value></data>
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelling...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No disks found.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(y/n):</value></data>
@@ -99,7 +104,7 @@
 Usage:
   TrueCopyClone                          opens the window
   TrueCopyClone copy &lt;source&gt; &lt;destination&gt; [--conflicts ask|auto] [--no-snapshot]
-  TrueCopyClone clone &lt;sourceDisk&gt; &lt;destinationDisk&gt; [--convert mbr|gpt] --confirm ERASE
+  TrueCopyClone clone &lt;sourceDisk&gt; &lt;destinationDisk&gt; [--convert mbr|gpt] --confirm ERASE --confirm-serial &lt;serial&gt;
   TrueCopyClone disks                    lists the disks
   TrueCopyClone health &lt;disk&gt;            Health check (SMART) of one disk
   TrueCopyClone --help
@@ -109,6 +114,7 @@ Options:
   --no-snapshot          do not read the Source from a Snapshot
   --convert mbr|gpt      convert the Destination partition table
   --confirm ERASE        required for clone: the whole Destination is erased (BORRAR also works)
+  --confirm-serial X     required for clone: serial of the Destination disk (case-insensitive); if it has none, its UniqueId
 
 Exit code: 0 = all OK, 1 = there were failures, 2 = aborted or usage error.</value></data>
 </root>

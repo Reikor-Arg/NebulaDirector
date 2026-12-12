@@ -371,7 +371,12 @@ internal sealed class VentanaPrincipal : Form
     private void AbrirInforme()
     {
         if (_rutaInforme is null) return;
-        try { Process.Start(new ProcessStartInfo(_rutaInforme) { UseShellExecute = true }); }
+        try
+        {
+            // Con explorer.exe (ruta absoluta) el informe lo abre el shell del usuario, no este proceso elevado.
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Process.Start(new ProcessStartInfo(explorer) { UseShellExecute = false, ArgumentList = { _rutaInforme } });
+        }
         catch (Exception ex) { Registrar(LogLevel.Error, Textos.T("error.generico", ex.Message)); }
     }
 

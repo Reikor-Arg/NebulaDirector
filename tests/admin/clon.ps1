@@ -2,7 +2,7 @@
  Prueba de punta a punta del motor de Clon con discos virtuales VHDX. REQUIERE ADMIN.
  - Windows 11 Home no tiene New-VHD: los VHDX se crean y montan con diskpart.
  - Solo toca discos con BusType "File Backed Virtual". Antes de CADA clon se comprueba en origen y destino; si no, aborta.
- - Usa el exe de la App en modo consola:  TrueCopyClone clone <origen> <destino> [--convert mbr|gpt] --confirm BORRAR
+ - Usa el exe de la App en modo consola:  TrueCopyClone clone <origen> <destino> [--convert mbr|gpt] --confirm BORRAR --confirm-serial <serie>
  Casos: (1) destino mas grande GPT->GPT, (2) destino mas chico (Archivos), (3) GPT->MBR, (4) MBR->GPT.
  Uso:   powershell -ExecutionPolicy Bypass -File tests\admin\clon.ps1 -Exe D:\ruta\TrueCopyClone.exe
 #>
@@ -117,7 +117,9 @@ function New-TestData([string]$Letter) {
 function Invoke-Clone([int]$Src, [int]$Dst, [string]$Convert) {
     Assert-Virtual $Src
     Assert-Virtual $Dst
-    $argsList = @('clone', "$Src", "$Dst", '--confirm', 'BORRAR')
+    $dd = Get-Disk -Number $Dst
+    $serie = if ($dd.SerialNumber -and $dd.SerialNumber.Trim()) { $dd.SerialNumber.Trim() } else { $dd.UniqueId }
+    $argsList = @('clone', "$Src", "$Dst", '--confirm', 'BORRAR', '--confirm-serial', $serie)
     if ($Convert) { $argsList += @('--convert', $Convert) }
     Write-Host ">> $Exe $($argsList -join ' ')"
     & $Exe @argsList

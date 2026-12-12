@@ -23,6 +23,7 @@ $gu = $kv['usuario']; $gp = $kv['contrasena']
 if (-not $gu -or -not $gp) { throw "Credenciales incompletas en $Cred" }
 
 function Vm([string[]]$a) { $o = & $VmRun -T ws @a 2>&1; if ($LASTEXITCODE -ne 0) { $m = for ($i = 0; $i -lt $a.Length; $i++) { if ($a[$i] -eq '-gp') { $i++; continue }; $a[$i] }; throw "vmrun $($m -join ' ') fallo: $o" }; $o }
+# La contrasena viaja con -gp en la linea de comandos: es la VM de prueba, sin datos reales.
 function VmG([string[]]$a) { Vm (@('-gu', $gu, '-gp', $gp) + $a) }
 function Corriendo { ((& $VmRun -T ws list) -join "`n") -like "*$Vmx*" }
 function EsperarTools { } # checkToolsState puede decir 'installed' con Tools andando: se confia en Esperar-Invitado
@@ -52,7 +53,7 @@ EsperarTools; Esperar-Invitado
 if (-not $SinPublicar) {
     Write-Host '=== dotnet publish ==='
     & dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
-        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true 2>&1 | Out-Host
+        -p:PublishSingleFile=true 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish fallo' }
 }
 if (-not (Test-Path $Exe)) { throw "No existe el exe: $Exe" }

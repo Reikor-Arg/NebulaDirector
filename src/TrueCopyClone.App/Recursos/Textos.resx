@@ -70,6 +70,7 @@
   <data name="fin.cancelado" xml:space="preserve"><value>Operación cancelada.</value></data>
   <data name="fin.estado.listo" xml:space="preserve"><value>Terminado</value></data>
   <data name="fin.estado.abortado" xml:space="preserve"><value>Abortado</value></data>
+  <data name="fin.fallas.mas" xml:space="preserve"><value>…y {0} más, ver informe</value></data>
   <data name="fin.informe" xml:space="preserve"><value>Informe: {0}</value></data>
   <data name="fin.informe.error" xml:space="preserve"><value>No se pudo escribir el Informe: {0}</value></data>
   <data name="error.generico" xml:space="preserve"><value>Error: {0}</value></data>
@@ -87,7 +88,11 @@
   <data name="cli.err.sobran" xml:space="preserve"><value>Sobran argumentos: {0}</value></data>
   <data name="cli.err.valor" xml:space="preserve"><value>Valor inválido para {0}: '{1}'</value></data>
   <data name="cli.err.disco" xml:space="preserve"><value>'{0}' no es un número de disco válido.</value></data>
-  <data name="cli.err.confirm" xml:space="preserve"><value>El comando clone exige --confirm BORRAR (o --confirm ERASE).</value></data>
+  <data name="cli.err.confirm" xml:space="preserve"><value>El comando clone exige --confirm BORRAR (o --confirm ERASE) y --confirm-serial &lt;serie del Destino&gt;.</value></data>
+  <data name="cli.err.confirmserial" xml:space="preserve"><value>El comando clone también exige --confirm-serial &lt;serie del disco Destino&gt; (si el disco no tiene serie, vale su UniqueId). Mirá la serie con: TrueCopyClone disks</value></data>
+  <data name="cli.err.serie" xml:space="preserve"><value>No se borró nada: --confirm-serial no coincide con el Destino. Disco elegido: {0} - {1} - {2} - serie: {3}. Para confirmar pasá: --confirm-serial "{3}" ({4}). Recibido: '{5}'</value></data>
+  <data name="cli.err.serie.serial" xml:space="preserve"><value>número de serie del disco</value></data>
+  <data name="cli.err.serie.uid" xml:space="preserve"><value>este disco no tiene serie: se usa su UniqueId</value></data>
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelando...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No se encontraron discos.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(s/n):</value></data>
@@ -99,8 +104,8 @@
 Uso:
   TrueCopyClone                          abre la ventana
   TrueCopyClone copy &lt;origen&gt; &lt;destino&gt; [--conflicts ask|auto] [--no-snapshot]
-  TrueCopyClone clone &lt;discoOrigen&gt; &lt;discoDestino&gt; [--convert mbr|gpt] --confirm BORRAR
-  TrueCopyClone disks                    lista los discos
+  TrueCopyClone clone &lt;discoOrigen&gt; &lt;discoDestino&gt; [--convert mbr|gpt] --confirm BORRAR --confirm-serial &lt;serie&gt;
+  TrueCopyClone disks                   lista los discos
   TrueCopyClone health &lt;disco&gt;           Chequeo de salud (SMART) de un disco
   TrueCopyClone --help
 
@@ -109,6 +114,7 @@ Opciones:
   --no-snapshot          no leer el Origen desde una Instantánea
   --convert mbr|gpt      convertir la tabla de particiones del Destino
   --confirm BORRAR       obligatorio en clone: se borra todo el Destino (también vale ERASE)
+  --confirm-serial X     obligatorio en clone: serie del disco Destino (sin distinguir mayúsculas); si no tiene serie, su UniqueId
 
 Código de salida: 0 = todo OK, 1 = hubo fallas, 2 = abortado o error de uso.</value></data>
 </root>

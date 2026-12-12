@@ -28,6 +28,8 @@ internal sealed class CopyRun
     private ConflictDecision? _applyToAll;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<string?>> _links = new();
     private readonly List<string> _skippedDirs = new();
+    private DestGuard _guard = null!;
+    private ProtectedDacl? _protect;
 
     public CopyRun(CopyEngine engine, CopyOptions o, IConflictResolver resolver, IProgressSink progress, CancellationToken ct)
     {
@@ -55,6 +57,9 @@ internal sealed class CopyRun
 
             try { EnsureDirectory(_dstRoot); }
             catch (IOException e) { throw new AbortException($"No se pudo crear el Destino: {e.Message}"); }
+            try { _guard = DestGuard.For(_dstRoot); }
+            catch (IOException e) { throw new AbortException($"No se pudo resolver el Destino: {e.Message}"); }
+            _protect = ProtectedDacl.CreateIfAdministrator();   // las carpetas nuevas nacen solo para admin+SYSTEM hasta la fase "Carpetas"
 
             _srcRoot = _origRoot;
             if (_o.UseSnapshot)
@@ -125,6 +130,7 @@ internal sealed class CopyRun
         }
         finally
         {
+            _protect?.Dispose();
             try { snap?.Dispose(); } catch (Exception e) { _progress.Log(LogLevel.Warning, $"No se pudo borrar la Instantánea: {e.Message}"); }
         }
 
@@ -241,7 +247,7 @@ internal sealed class CopyRun
 
     // ---- Carpetas ----
 
-    public static void EnsureDirectory(string path)
+    public static void EnsureDirectory(string path, IntPtr security = default)
     {
         if (LongPath.IsVolumeRoot(path))
         {
@@ -255,8 +261,8 @@ internal sealed class CopyRun
             throw new IOException($"Existe un archivo con el nombre de la carpeta {path}");
         }
         int cut = path.LastIndexOf('\\');
-        if (cut > 6) EnsureDirectory(path[..cut]);
-        if (!Win32.CreateDirectoryW(path, IntPtr.Zero))
+        if (cut > 6) EnsureDirectory(path[..cut], security);
+        if (!Win32.CreateDirectoryW(path, security))
         {
             int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
             if (err != Win32.ERROR_ALREADY_EXISTS) throw Win32.Error(err, $"No se pudo crear la carpeta {path}");
@@ -268,17 +274,29 @@ internal sealed class CopyRun
         string src = Win32.Combine(_srcRoot, it.Rel), dst = Win32.Combine(_dstRoot, it.Rel);
         try
         {
-            if (Win32.TryGetAttributes(dst) is { } a && (a.dwFileAttributes & Win32.ATTR_DIRECTORY) == 0)
+            if (Win32.TryGetAttributes(dst) is { } a)
             {
-                lock (_skippedDirs) _skippedDirs.Add(it.Rel);
-                _report.Add(new ReportEntry(it.Rel, ReportStatus.Failed, "En el Destino hay un archivo con el nombre de esta carpeta; no se copia su contenido"));
-                return;
+                if ((a.dwFileAttributes & Win32.ATTR_DIRECTORY) == 0)
+                {
+                    lock (_skippedDirs) _skippedDirs.Add(it.Rel);
+                    _report.Add(new ReportEntry(it.Rel, ReportStatus.Failed, "En el Destino hay un archivo con el nombre de esta carpeta; no se copia su contenido"));
+                    return;
+                }
+                if ((a.dwFileAttributes & Win32.ATTR_REPARSE) != 0)
+                {
+                    // Una carpeta de reanálisis (junction/symlink) que ya estaba: no se entra ni se escribe a través de ella.
+                    lock (_skippedDirs) _skippedDirs.Add(it.Rel);
+                    _report.Add(new ReportEntry(it.Rel, ReportStatus.Failed, "Conflicto: en el Destino hay un enlace (junction o symlink) con el nombre de esta carpeta; no se entra ni se copia su contenido"));
+                    return;
+                }
             }
             if (!WithRetries(it.Rel, () =>
                 {
-                    try { EnsureDirectory(dst); }
+                    try { EnsureDirectory(dst, _protect?.Attributes ?? IntPtr.Zero); }
                     catch (IOException e) { throw new DestWriteException(e.Message, e); }
                 }, ct, out _)) return;
+            try { _guard.VerifyPath(dst); }
+            catch (UnsafeDestinationException) { lock (_skippedDirs) _skippedDirs.Add(it.Rel); throw; }
             if ((it.Attributes & Win32.ATTR_ENCRYPTED) != 0 && !Win32.EncryptFileW(dst))
                 Warn($"No se pudo cifrar la carpeta {it.Rel} en el Destino.");
             CopyAds(it.Rel, src, dst, ct);
@@ -294,7 +312,7 @@ internal sealed class CopyRun
         foreach (var s in streams)
         {
             bool ok = WithRetries(rel + ":" + s, () =>
-                FileCopier.CopyStreamAds(src, dst, s, n => { }, n => Interlocked.Add(ref _verified, n), _engine.AfterWrite, Warn, ct),
+                FileCopier.CopyStreamAds(src, dst, s, n => { }, n => Interlocked.Add(ref _verified, n), _engine.AfterWrite, Warn, _guard, ct),
                 ct, out string? reason);
             if (!ok)
             {
@@ -310,7 +328,7 @@ internal sealed class CopyRun
         try
         {
             var meta = Win32.QueryMetaPath(src, false);
-            string? note = Metadata.Apply(src, dst, false, meta);
+            string? note = Metadata.Apply(src, dst, false, meta, _guard);
             if (note is not null) Warn($"{it.Rel}: {note}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -355,7 +373,8 @@ internal sealed class CopyRun
         string rel = it.Rel, src = Win32.Combine(_srcRoot, rel), dst = Win32.Combine(_dstRoot, rel);
         long counted = 0;
         void OnBytes(long n) { counted += n; Interlocked.Add(ref _bytesDone, n); Tick(rel); }
-        void OnVerified(long n) => Interlocked.Add(ref _verified, n);
+        long pendingVerified = 0;   // lo verificado en el intento en curso: se suma recién cuando el archivo entero salió bien
+        void OnVerified(long n) => pendingVerified += n;
         TaskCompletionSource<string?>? claim = null;
         string? claimResult = null;
         bool started = false;
@@ -383,13 +402,16 @@ internal sealed class CopyRun
             }
 
             bool replace = false;
-            bool ours = _journal.Last.TryGetValue(rel, out var last) && string.Equals(last.DestRel, rel, StringComparison.OrdinalIgnoreCase);
-            if (Win32.TryGetAttributes(dst) is { } d1 && ours && (d1.dwFileAttributes & Win32.ATTR_DIRECTORY) == 0)
+            bool ours = _journal.Last.TryGetValue(rel, out var last) && last.State != "CONFLICTO"
+                        && string.Equals(last.DestRel, rel, StringComparison.OrdinalIgnoreCase);
+            if (Win32.TryGetAttributes(dst) is { } d1 && ours
+                && (d1.dwFileAttributes & (Win32.ATTR_DIRECTORY | Win32.ATTR_REPARSE)) == 0)
                 replace = true;   // lo escribió una corrida anterior nuestra (cambió el Origen o quedó a medias): se vuelve a copiar
             else if (Win32.TryGetAttributes(dst) is { } da)
             {
                 bool dstIsDir = (da.dwFileAttributes & Win32.ATTR_DIRECTORY) != 0;
-                if (!dstIsDir && Win32.Size(da) == it.Size && SameContent(src, dst, ct))
+                bool dstIsLink = (da.dwFileAttributes & Win32.ATTR_REPARSE) != 0;   // un enlace del Destino nunca es "idéntico" ni se lee a través
+                if (!dstIsDir && !dstIsLink && Win32.Size(da) == it.Size && SameContent(src, dst, ct))
                 {
                     claimResult = dst;
                     _report.Add(new ReportEntry(rel, ReportStatus.Identical, "Ya existe en el Destino con el mismo contenido"));
@@ -427,28 +449,47 @@ internal sealed class CopyRun
             started = true;
             FileMeta meta = default;
             string hash = "";
-            if (!WithRetries(rel, () =>
+            bool deleteFirst = replace;   // reemplazar y reintentar = borrar lo que haya y crear de nuevo, nunca truncar
+            bool copied;
+            try
+            {
+                copied = WithRetries(rel, () =>
                 {
+                    pendingVerified = 0;
                     try { meta = Win32.QueryMetaPath(src, false); }
                     catch (IOException e) { throw new SourceReadException(e.Message, e); }
                     if (encrypted)
-                        hash = FileCopier.CopyEncrypted(src, dst, _journal.Directory, OnBytes, OnVerified, _engine.AfterWrite, ct);
+                        hash = FileCopier.CopyEncrypted(src, dst, _journal.Directory, OnBytes, OnVerified, _engine.AfterWrite, _guard, ct);
                     else
                     {
-                        hash = FileCopier.CopyData(src, dst, meta, replace, OnBytes, OnVerified, _engine.AfterWrite, Warn, ct);
+                        bool del = deleteFirst;
+                        deleteFirst = true;
+                        hash = FileCopier.CopyData(src, dst, meta, del, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
                         foreach (var s in FileCopier.ListStreams(src))
-                            FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, ct);
+                            FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
                     }
-                }, ct, out string? failReason))
+                }, ct, out string? failReason0);
+                if (!copied)
+                {
+                    DeleteBestEffort(dst);
+                    _report.Add(new ReportEntry(rel, ReportStatus.Failed, $"Error de lectura del Origen: {failReason0}"));
+                    _progress.Log(LogLevel.Error, $"{rel}: {failReason0}");
+                    return;
+                }
+            }
+            catch (DestExistsException)
             {
-                DeleteBestEffort(dst);
-                _report.Add(new ReportEntry(rel, ReportStatus.Failed, $"Error de lectura del Origen: {failReason}"));
-                _progress.Log(LogLevel.Error, $"{rel}: {failReason}");
+                // Otro ítem del Origen (nombres que solo difieren en mayúsculas) ya escribió este mismo nombre en el Destino: Conflicto, no se pisa.
+                started = false;
+                _journal.Append(new JournalEntry(rel, it.Size, it.Write, "", "CONFLICTO", ""));
+                _report.Add(new ReportEntry(rel, ReportStatus.Failed, "Conflicto: ya existe en el Destino un archivo con ese nombre (otro ítem del Origen difiere solo en mayúsculas); no se copió"));
                 return;
             }
+            Interlocked.Add(ref _verified, pendingVerified);
 
             string? note;
-            try { note = Metadata.Apply(src, dst, false, meta); }
+            try { note = Metadata.Apply(src, dst, false, meta, _guard); }
+            catch (UnsafeDestinationException) { DeleteBestEffort(dst); throw; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 claimResult = dst;
@@ -462,6 +503,7 @@ internal sealed class CopyRun
             string? reason = string.Join("; ", new[] { reasonSuffix, note ?? "" }.Where(x => x.Length > 0));
             _report.Add(new ReportEntry(rel, ReportStatus.Ok, reason.Length == 0 ? null : reason));
         }
+        catch (UnsafeDestinationException) { if (started) DeleteBestEffort(dst); throw; }
         catch (Exception e) when (e is AbortException or OperationCanceledException) { if (started) DeleteBestEffort(dst); throw; }
         finally
         {
@@ -486,7 +528,12 @@ internal sealed class CopyRun
     private bool TryHardLink(string dst, string first, bool replace)
     {
         if (replace) { Win32.SetFileAttributesW(dst, Win32.ATTR_NORMAL); Win32.DeleteFileW(dst); }
-        if (Win32.CreateHardLinkW(dst, first, IntPtr.Zero)) return true;
+        if (Win32.CreateHardLinkW(dst, first, IntPtr.Zero))
+        {
+            try { _guard.VerifyPath(dst); }
+            catch (UnsafeDestinationException) { DeleteBestEffort(dst); throw; }
+            return true;
+        }
         Warn($"No se pudo crear el enlace duro {RelOf(dst)} ({new Win32Exception().Message}); se copia como archivo aparte.");
         return false;
     }
@@ -554,13 +601,14 @@ internal sealed class CopyRun
             string finalDst = dst;
             WithRetries(rel, () =>
             {
-                try { CreateReparse(finalDst, rp, isDir); }
+                try { CreateReparse(finalDst, rp, isDir); _guard.VerifyPath(finalDst); }
+                catch (UnsafeDestinationException) { DeleteReparseBestEffort(finalDst, isDir); throw; }
                 catch (IOException e) { DeleteReparseBestEffort(finalDst, isDir); throw new DestWriteException(e.Message, e); }
             }, ct, out _);
 
             try
             {
-                string? note = Metadata.Apply(src, dst, true, meta);
+                string? note = Metadata.Apply(src, dst, true, meta, _guard);
                 _report.Add(new ReportEntry(rel, ReportStatus.Ok, note is null ? reason : reason + "; " + note));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -588,8 +636,14 @@ internal sealed class CopyRun
             Metadata.CreateSymlinkFromReparse(dst, rp, isDir);
             fallback = true;
         }
-        if (fallback) return;
         var back = Metadata.ReadReparse(dst);
+        if (fallback)
+        {
+            // El enlace recreado por la vía de respaldo se relee y se compara el destino del enlace.
+            if (Metadata.Tag(back) != Win32.IO_REPARSE_TAG_SYMLINK || !Metadata.SameSymlinkTarget(rp, back))
+                throw new IOException($"Verificación distinta del enlace simbólico recreado en {dst}");
+            return;
+        }
         if (!back.AsSpan().SequenceEqual(rp)) throw new IOException($"Verificación distinta del punto de reanálisis en {dst}");
     }
 

@@ -15,20 +15,31 @@ internal static unsafe class FileCopier
 
     /// <summary>Datos principales de un archivo común. Devuelve el hash (hex) verificado.</summary>
     public static string CopyData(string src, string dst, FileMeta m, bool replaceExisting, Action<long> onBytes,
-                                  Action<long> onVerified, Action<string>? afterWrite, Action<string> warn, CancellationToken ct)
+                                  Action<long> onVerified, Action<string>? afterWrite, Action<string> warn, DestGuard guard, CancellationToken ct)
     {
         SafeFileHandle s = OpenSource(src);
         using (s)
         {
-            if (replaceExisting) Win32.SetFileAttributesW(dst, Win32.ATTR_NORMAL);
+            // Reemplazar = borrar el nombre y crear de nuevo (truncar corrompería los otros enlaces duros del mismo archivo).
+            if (replaceExisting) DeleteExisting(dst);
             return CopyStream(s, dst, m.Size, (m.Attributes & Win32.ATTR_SPARSE) != 0, (m.Attributes & Win32.ATTR_COMPRESSED) != 0,
-                              onBytes, onVerified, afterWrite, warn, ct, stream: null);
+                              onBytes, onVerified, afterWrite, warn, guard, ct, stream: null);
         }
+    }
+
+    /// <summary>Borra el nombre del Destino (si es un enlace, el enlace mismo). No existir no es un error.</summary>
+    private static void DeleteExisting(string dst)
+    {
+        Win32.SetFileAttributesW(dst, Win32.ATTR_NORMAL);
+        if (Win32.DeleteFileW(dst)) return;
+        int err = Marshal.GetLastWin32Error();
+        if (err is Win32.ERROR_FILE_NOT_FOUND or Win32.ERROR_PATH_NOT_FOUND) return;
+        throw new DestWriteException(Win32.Error(err, $"No se pudo reemplazar {dst}").Message);
     }
 
     /// <summary>Un stream ADS (nombre sin los ':' ni '$DATA'): se copia y se verifica igual que un archivo.</summary>
     public static string CopyStreamAds(string src, string dst, string stream, Action<long> onBytes, Action<long> onVerified,
-                                       Action<string>? afterWrite, Action<string> warn, CancellationToken ct)
+                                       Action<string>? afterWrite, Action<string> warn, DestGuard guard, CancellationToken ct)
     {
         SafeFileHandle s = OpenSource(src + ":" + stream);
         using (s)
@@ -36,7 +47,7 @@ internal static unsafe class FileCopier
             long size;
             try { size = RandomAccess.GetLength(s); }
             catch (Exception e) { throw new SourceReadException($"No se pudo leer el tamaño del stream {stream}: {e.Message}", e); }
-            return CopyStream(s, dst + ":" + stream, size, false, false, onBytes, onVerified, afterWrite, warn, ct, stream);
+            return CopyStream(s, dst + ":" + stream, size, false, false, onBytes, onVerified, afterWrite, warn, guard, ct, stream);
         }
     }
 
@@ -51,19 +62,24 @@ internal static unsafe class FileCopier
     }
 
     private static string CopyStream(SafeFileHandle s, string dst, long size, bool sparse, bool compressed, Action<long> onBytes,
-                                     Action<long> onVerified, Action<string>? afterWrite, Action<string> warn, CancellationToken ct, string? stream)
+                                     Action<long> onVerified, Action<string>? afterWrite, Action<string> warn, DestGuard guard, CancellationToken ct, string? stream)
     {
         var hasher = new XxHash128();
         SafeFileHandle d;
         try
         {
-            d = Win32.Open(dst, Win32.GENERIC_READ | Win32.GENERIC_WRITE, Win32.CREATE_ALWAYS, Win32.FLAG_BACKUP_SEMANTICS,
-                           $"No se pudo crear el Destino {dst}");
+            // Archivo principal: CREATE_NEW (nunca se pisa ni se trunca algo ajeno); stream ADS: el archivo ya es nuestro.
+            // FILE_FLAG_OPEN_REPARSE_POINT: si el nombre es un enlace no se lo sigue.
+            d = Win32.Open(dst, Win32.GENERIC_READ | Win32.GENERIC_WRITE, stream is null ? Win32.CREATE_NEW : Win32.CREATE_ALWAYS,
+                           Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT, $"No se pudo crear el Destino {dst}");
         }
+        catch (IOException e) when (stream is null && e.InnerException is System.ComponentModel.Win32Exception { NativeErrorCode: Win32.ERROR_FILE_EXISTS })
+        { throw new DestExistsException(e.Message); }
         catch (IOException e) { throw new DestWriteException(e.Message, e); }
 
         using (d)
         {
+            guard.Verify(d, dst);
             if (stream is null && compressed) TryIoctlU16(d, Win32.FSCTL_SET_COMPRESSION, 1, "compresión NTFS", dst, warn);
             if (stream is null && sparse) TryIoctl(d, Win32.FSCTL_SET_SPARSE, "archivo disperso (sparse)", dst, warn);
 
@@ -87,9 +103,9 @@ internal static unsafe class FileCopier
         try { actual = FileHasher.HashFile(dst, null, ct); }
         catch (OperationCanceledException) { throw; }
         catch (Exception e) { throw new DestWriteException($"No se pudo releer el Destino para la Verificación: {e.Message}", e); }
-        onVerified(size);
         if (actual != expected)
             throw new DestWriteException($"Verificación distinta en {dst}: Origen {expected}, Destino {actual}");
+        onVerified(size);   // solo lo ya comparado y bien
         return expected;
     }
 
@@ -182,31 +198,70 @@ internal static unsafe class FileCopier
             warn($"No se pudo activar {what} en {dst}: {Win32.Error(Marshal.GetLastWin32Error(), "DeviceIoControl").Message}");
     }
 
-    /// <summary>Nombres de los streams ADS (sin el principal), por FindFirstStreamW.</summary>
+    /// <summary>
+    /// Nombres de los streams ADS (sin el principal). Se listan sobre un handle abierto con FILE_FLAG_BACKUP_SEMANTICS
+    /// (NtQueryInformationFile, FileStreamInformation), así respeta SeBackupPrivilege; FindFirstStreamW abre por ruta y no.
+    /// </summary>
     public static List<string> ListStreams(string path)
     {
         var names = new List<string>();
-        IntPtr h = Win32.FindFirstStreamW(path, 0, out var data, 0);
-        if (h == new IntPtr(-1)) return names;   // sin streams o no soportado (FAT): no hay nada que copiar
-        try
+        using var h = Win32.CreateFileW(path, Win32.FILE_READ_ATTRIBUTES, Win32.SHARE_ALL, IntPtr.Zero, Win32.OPEN_EXISTING,
+                                        Win32.FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
+        if (h.IsInvalid)
+            throw new SourceReadException(Win32.Error(Marshal.GetLastWin32Error(), $"No se pudieron listar los streams de {path}").Message);
+        var buf = new byte[16 * 1024];
+        while (true)
         {
-            do
+            int status;
+            Win32.IO_STATUS_BLOCK io;
+            fixed (byte* p = buf) status = Win32.NtQueryInformationFile(h, out io, p, (uint)buf.Length, 22);   // FileStreamInformation
+            if (status == STATUS_BUFFER_OVERFLOW || status == STATUS_BUFFER_TOO_SMALL || status == STATUS_INFO_LENGTH_MISMATCH)
             {
-                // ":nombre:$DATA"; el principal es "::$DATA"
-                string n = data.cStreamName;
-                if (n.EndsWith(":$DATA", StringComparison.Ordinal) && n.Length > 7 && n[0] == ':')
-                    names.Add(n[1..^6]);
-            } while (Win32.FindNextStreamW(h, out data));
+                if (buf.Length >= 64 * 1024 * 1024) throw new SourceReadException($"Demasiados streams en {path}");
+                buf = new byte[buf.Length * 4];
+                continue;
+            }
+            if (status < 0)
+            {
+                int err = (int)Win32.RtlNtStatusToDosError(status);
+                if (NoStreams(err)) return names;
+                throw new SourceReadException(Win32.Error(err, $"No se pudieron listar los streams de {path}").Message);
+            }
+            ParseStreams(buf, (int)io.Information, names);
+            return names;
         }
-        finally { Win32.FindClose(h); }
-        return names;
     }
+
+    private const int STATUS_BUFFER_OVERFLOW = unchecked((int)0x80000005), STATUS_BUFFER_TOO_SMALL = unchecked((int)0xC0000023),
+                      STATUS_INFO_LENGTH_MISMATCH = unchecked((int)0xC0000004);
+
+    /// <summary>Recorre la lista FILE_STREAM_INFORMATION y agrega los nombres de los streams con nombre (":nombre:$DATA").</summary>
+    internal static void ParseStreams(byte[] buf, int length, List<string> names)
+    {
+        if (length < 24) return;
+        int off = 0;
+        while (true)
+        {
+            uint next = BitConverter.ToUInt32(buf, off);
+            int nameLen = (int)BitConverter.ToUInt32(buf, off + 4);
+            if (off + 24 + nameLen > length || nameLen < 0) throw new SourceReadException("El listado de streams está dañado");
+            string n = System.Text.Encoding.Unicode.GetString(buf, off + 24, nameLen);
+            if (n.EndsWith(":$DATA", StringComparison.Ordinal) && n.Length > 7 && n[0] == ':')
+                names.Add(n[1..^6]);
+            if (next == 0) break;
+            off += (int)next;
+            if (off + 24 > length) throw new SourceReadException("El listado de streams está dañado");
+        }
+    }
+
+    /// <summary>Errores que significan "no hay streams": sin streams (EOF) y sistemas de archivos sin ADS (FAT).</summary>
+    public static bool NoStreams(int err) => err is Win32.ERROR_HANDLE_EOF or Win32.ERROR_INVALID_PARAMETER or Win32.ERROR_NOT_SUPPORTED;
 
     // ---- EFS ----
 
     /// <summary>Copia cruda de un archivo cifrado. Devuelve el hash del volcado crudo, verificado releyendo el Destino.</summary>
     public static string CopyEncrypted(string src, string dst, string tempDir, Action<long> onBytes, Action<long> onVerified,
-                                       Action<string>? afterWrite, CancellationToken ct)
+                                       Action<string>? afterWrite, DestGuard guard, CancellationToken ct)
     {
         string tmp = tempDir + "\\efs-" + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -216,8 +271,15 @@ internal static unsafe class FileCopier
             catch (OperationCanceledException) { throw; }
             catch (Exception e) { throw new SourceReadException($"No se pudo exportar el archivo cifrado {src}: {e.Message}", e); }
 
-            try { ImportRaw(dst, tmp); }
+            try
+            {
+                // Lo que haya se borra antes (un nombre existente puede ser un enlace o compartir datos con otros enlaces duros).
+                if (Win32.TryGetAttributes(dst).HasValue) DeleteExisting(dst);
+                ImportRaw(dst, tmp);
+                FlushEncrypted(dst, guard);
+            }
             catch (OperationCanceledException) { throw; }
+            catch (UnsafeDestinationException) { throw; }
             catch (Exception e) { throw new DestWriteException($"No se pudo escribir el archivo cifrado {dst}: {e.Message}", e); }
 
             afterWrite?.Invoke(dst);
@@ -225,11 +287,21 @@ internal static unsafe class FileCopier
             try { actual = ExportRaw(dst, null, _ => { }, ct); }
             catch (OperationCanceledException) { throw; }
             catch (Exception e) { throw new DestWriteException($"No se pudo releer el archivo cifrado {dst}: {e.Message}", e); }
-            onVerified(new FileInfo(tmp).Length);
             if (actual != expected) throw new DestWriteException($"Verificación distinta en el archivo cifrado {dst}");
+            onVerified(new FileInfo(tmp).Length);
             return expected;
         }
         finally { try { File.Delete(tmp); } catch (IOException) { } }
+    }
+
+    /// <summary>WriteEncryptedFileRaw no expone el handle: se reabre el archivo recién escrito para FlushFileBuffers y se comprueba que está dentro del Destino.</summary>
+    private static void FlushEncrypted(string dst, DestGuard guard)
+    {
+        using var h = Win32.Open(dst, Win32.GENERIC_WRITE, Win32.OPEN_EXISTING,
+                                 Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT, $"No se pudo reabrir {dst} para el flush");
+        guard.Verify(h, dst);
+        if (!Win32.FlushFileBuffers(h))
+            throw new DestWriteException(Win32.Error(Marshal.GetLastWin32Error(), $"FlushFileBuffers de {dst}").Message);
     }
 
     private static string ExportRaw(string path, string? tmpPath, Action<long> onBytes, CancellationToken ct)

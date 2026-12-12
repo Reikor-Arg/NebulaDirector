@@ -56,6 +56,15 @@ internal sealed class Journal : IDisposable
         _writer = new StreamWriter(new FileStream(FilePath, reuse ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read),
                                    new UTF8Encoding(false)) { AutoFlush = true };
         if (!reuse) _writer.WriteLine(Header + "\t" + sourceKey);
+        Sync();
+    }
+
+    /// <summary>fsync del diario (igual que CloneJournal): lo que se anotó sobrevive a un corte de luz.</summary>
+    private void Sync()
+    {
+        if (_writer is null) return;
+        _writer.Flush();
+        ((FileStream)_writer.BaseStream).Flush(true);
     }
 
     private void EnsureDir()
@@ -70,7 +79,10 @@ internal sealed class Journal : IDisposable
     public void Append(JournalEntry e)
     {
         lock (_lock)
+        {
             _writer?.WriteLine($"{e.Rel}\t{e.Size}\t{e.SourceWrite}\t{e.Hash}\t{e.State}\t{e.DestRel}");
+            if (e.State == "INICIO") Sync();   // esta línea decide qué es nuestro al retomar: tiene que estar en disco antes de escribir el archivo
+        }
     }
 
     public void Dispose() { lock (_lock) { _writer?.Dispose(); _writer = null; } }

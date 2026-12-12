@@ -36,12 +36,30 @@ internal static unsafe class Win32
                       ATTR_COMPRESSED = 0x800, ATTR_OFFLINE = 0x1000, ATTR_NOT_INDEXED = 0x2000, ATTR_ENCRYPTED = 0x4000;
 
     public const int ERROR_FILE_NOT_FOUND = 2, ERROR_PATH_NOT_FOUND = 3, ERROR_PRIVILEGE_NOT_HELD = 1314,
-                     ERROR_ALREADY_EXISTS = 183, ERROR_MORE_DATA = 234, ERROR_HANDLE_EOF = 38, ERROR_NO_MORE_FILES = 18;
+                     ERROR_ALREADY_EXISTS = 183, ERROR_MORE_DATA = 234, ERROR_HANDLE_EOF = 38, ERROR_NO_MORE_FILES = 18,
+                     ERROR_FILE_EXISTS = 80, ERROR_INVALID_PARAMETER = 87, ERROR_NOT_SUPPORTED = 50;
 
     public const uint FSCTL_SET_COMPRESSION = 0x9C040, FSCTL_SET_SPARSE = 0x900C4, FSCTL_QUERY_ALLOCATED_RANGES = 0x940CF,
                       FSCTL_GET_REPARSE_POINT = 0x900A8, FSCTL_SET_REPARSE_POINT = 0x900A4;
 
     public const uint IO_REPARSE_TAG_SYMLINK = 0xA000000C;
+
+    /// <summary>
+    /// Tags de reanálisis cuyo elemento lleva datos propios y se copia como archivo o carpeta común (el sistema los resuelve al leer).
+    /// Fuente: winnt.h y [MS-FSCC] 2.1.2.1 (Reparse Tags). Cualquier otro tag (symlink, junction, alias de ejecución de apps,
+    /// OneDrive de archivo "link", etc.) se copia tal cual como punto de reanálisis, sin abrirlo siguiendo el enlace.
+    /// </summary>
+    public static bool IsDataReparse(uint tag) =>
+        tag is 0x80000017u          // IO_REPARSE_TAG_WOF: archivo comprimido por Windows (Compact OS / LZX)
+            or 0x80000013u          // IO_REPARSE_TAG_DEDUP: archivo deduplicado
+            or 0x80000007u          // IO_REPARSE_TAG_SIS: Single Instance Storage (herencia de Windows Server)
+            or 0x80000006u          // IO_REPARSE_TAG_HSM2: almacenamiento jerárquico (datos fuera de línea)
+            or 0xC0000004u          // IO_REPARSE_TAG_HSM: almacenamiento jerárquico
+            or 0x80000015u          // IO_REPARSE_TAG_FILE_PLACEHOLDER: marcador de OneDrive viejo
+            or 0x9000001Cu          // IO_REPARSE_TAG_PROJFS: Projected File System
+        || IsCloud(tag);            // IO_REPARSE_TAG_CLOUD (0x9000001A) y CLOUD_1..CLOUD_F (0x9000X01A)
+
+    private static bool IsCloud(uint tag) => (tag & 0xFFFF0FFFu) == 0x9000001Au;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct FILETIME { public uint Low, High; public readonly long ToLong() => ((long)High << 32) | Low; }
@@ -132,10 +150,22 @@ internal static unsafe class Win32
     public static extern bool CreateDirectoryW(string name, IntPtr security);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern uint GetFinalPathNameByHandleW(SafeFileHandle h, char* buf, uint len, uint flags);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern bool CreateHardLinkW(string newName, string existing, IntPtr security);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern bool CreateSymbolicLinkW(string link, string target, uint flags);
+
+    [DllImport("ntdll.dll")]
+    public static extern int NtQueryInformationFile(SafeFileHandle h, out IO_STATUS_BLOCK io, byte* buf, uint len, int fileInformationClass);
+
+    [DllImport("ntdll.dll")]
+    public static extern uint RtlNtStatusToDosError(int status);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IO_STATUS_BLOCK { public IntPtr Status; public IntPtr Information; }
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern uint GetCompressedFileSizeW(string name, out uint high);

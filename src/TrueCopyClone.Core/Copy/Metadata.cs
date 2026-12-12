@@ -17,13 +17,15 @@ internal static unsafe class Metadata
     private static uint ReparseFlag(bool reparse) => reparse ? Win32.FLAG_OPEN_REPARSE_POINT : 0;
 
     /// <summary>Copia seguridad (owner, grupo, DACL, SACL), atributos y las cuatro fechas. Devuelve una nota si algo quedó incompleto.</summary>
-    public static string? Apply(string src, string dst, bool reparse, FileMeta m)
+    public static string? Apply(string src, string dst, bool reparse, FileMeta m, DestGuard guard)
     {
-        uint flags = Win32.FLAG_BACKUP_SEMANTICS | ReparseFlag(reparse);
+        // El Destino siempre se abre sin seguir el último componente y se comprueba que quedó dentro del Destino.
+        uint flags = Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT;
         // El handle de atributos se abre antes de tocar la DACL, así una DACL restrictiva no nos deja afuera.
         using var h = Win32.Open(dst, Win32.FILE_WRITE_ATTRIBUTES | Win32.FILE_READ_ATTRIBUTES, Win32.OPEN_EXISTING, flags,
                                  $"No se pudo abrir {dst} para escribir metadatos");
-        string? note = CopySecurity(src, dst, reparse);
+        guard.Verify(h, dst);
+        string? note = CopySecurity(src, dst, reparse, guard);
 
         uint attrs = m.Attributes & CopiedAttributes;
         if (attrs == 0) attrs = Win32.ATTR_NORMAL;
@@ -36,13 +38,13 @@ internal static unsafe class Metadata
         return note;
     }
 
-    private static string? CopySecurity(string src, string dst, bool reparse)
+    private static string? CopySecurity(string src, string dst, bool reparse, DestGuard guard)
     {
         var (sd, info) = ReadSecurity(src, reparse);
         var notes = new List<string>();
         if ((info & SACL) == 0) notes.Add("SACL no leída (falta SeSecurityPrivilege)");
         if ((info & (OWNER | GROUP)) == 0) notes.Add("owner/grupo no leídos");
-        uint used = WriteSecurity(dst, sd, info, reparse);
+        uint used = WriteSecurity(dst, sd, info, guard);
         if ((info & SACL) != 0 && (used & SACL) == 0) notes.Add("SACL no escrita");
         if ((info & (OWNER | GROUP)) != 0 && (used & (OWNER | GROUP)) == 0) notes.Add("owner/grupo no escritos");
         return notes.Count == 0 ? null : "seguridad incompleta: " + string.Join(", ", notes);
@@ -71,7 +73,7 @@ internal static unsafe class Metadata
         throw Win32.Error(lastErr, $"No se pudo leer la seguridad de {path}");
     }
 
-    private static uint WriteSecurity(string path, byte[] sd, uint srcInfo, bool reparse)
+    private static uint WriteSecurity(string path, byte[] sd, uint srcInfo, DestGuard guard)
     {
         Win32.GetSecurityDescriptorControl(sd, out ushort control, out _);
         // Para que el kernel conserve el "AI" (auto-heredado) hay que pedirlo explícitamente.
@@ -89,8 +91,9 @@ internal static unsafe class Metadata
             if ((info & (OWNER | GROUP)) != 0) access |= Win32.WRITE_OWNER;
             if ((info & SACL) != 0) access |= Win32.ACCESS_SYSTEM_SECURITY;
             using var h = Win32.CreateFileW(path, access, Win32.SHARE_ALL, IntPtr.Zero, Win32.OPEN_EXISTING,
-                                            Win32.FLAG_BACKUP_SEMANTICS | ReparseFlag(reparse), IntPtr.Zero);
+                                            Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
             if (h.IsInvalid) { lastErr = Marshal.GetLastWin32Error(); continue; }
+            guard.Verify(h, path);
             uint flags = info;
             if ((info & DACL) != 0) flags |= (control & SE_DACL_PROTECTED) != 0 ? PROTECTED_DACL : UNPROTECTED_DACL;
             if ((info & SACL) != 0) flags |= (control & SE_SACL_PROTECTED) != 0 ? PROTECTED_SACL : UNPROTECTED_SACL;
@@ -129,16 +132,33 @@ internal static unsafe class Metadata
         }
     }
 
-    /// <summary>Respaldo si falta el privilegio de crear symlinks: se recrea con CreateSymbolicLinkW (permitido en modo desarrollador).</summary>
-    public static void CreateSymlinkFromReparse(string dst, byte[] reparse, bool isDirectory)
+    /// <summary>Destino de un symlink según su buffer de reanálisis: relativo = PrintName; absoluto = SubstituteName sin el prefijo \??\.</summary>
+    public static string SymlinkTarget(byte[] reparse)
     {
+        const int pathBase = 20;
+        if (reparse.Length < pathBase || Tag(reparse) != Win32.IO_REPARSE_TAG_SYMLINK)
+            throw new IOException("El punto de reanálisis no es un enlace simbólico.");
         ushort subOff = BitConverter.ToUInt16(reparse, 8), subLen = BitConverter.ToUInt16(reparse, 10);
         ushort prtOff = BitConverter.ToUInt16(reparse, 12), prtLen = BitConverter.ToUInt16(reparse, 14);
         uint flags = BitConverter.ToUInt32(reparse, 16);
-        const int pathBase = 20;
-        string Name(ushort off, ushort len) => System.Text.Encoding.Unicode.GetString(reparse, pathBase + off, len);
+        string Name(ushort off, ushort len)
+        {
+            if (pathBase + off + len > reparse.Length) throw new IOException("Buffer de enlace simbólico inválido.");
+            return System.Text.Encoding.Unicode.GetString(reparse, pathBase + off, len);
+        }
         string target = (flags & 1) != 0 ? Name(prtOff, prtLen) : Name(subOff, subLen);
         if (target.StartsWith(@"\??\", StringComparison.Ordinal)) target = target[4..];
+        return target;
+    }
+
+    /// <summary>Dos symlinks apuntan al mismo lugar (para verificar el enlace creado por la vía de respaldo).</summary>
+    public static bool SameSymlinkTarget(byte[] a, byte[] b) =>
+        string.Equals(SymlinkTarget(a), SymlinkTarget(b), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Respaldo si falta el privilegio de crear symlinks: se recrea con CreateSymbolicLinkW (permitido en modo desarrollador).</summary>
+    public static void CreateSymlinkFromReparse(string dst, byte[] reparse, bool isDirectory)
+    {
+        string target = SymlinkTarget(reparse);
         uint f = 0x2 | (isDirectory ? 1u : 0u);   // SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE
         if (!Win32.CreateSymbolicLinkW(dst, target, f))
             throw Win32.Error(Marshal.GetLastWin32Error(), $"No se pudo crear el enlace simbólico {dst}");

@@ -89,7 +89,8 @@ public class ArgumentosConsolaTests
     [InlineData("ERASE")]
     public void CloneConConfirmacion(string palabra)
     {
-        var c = Cmd<ComandoClon>("clone", "1", "2", "--confirm", palabra);
+        var c = Cmd<ComandoClon>("clone", "1", "2", "--confirm", palabra, "--confirm-serial", " ab12 ");
+        Assert.Equal("ab12", c.ConfirmarSerie);
         Assert.Equal(1, c.DiscoOrigen);
         Assert.Equal(2, c.DiscoDestino);
         Assert.Null(c.Convertir);
@@ -98,9 +99,51 @@ public class ArgumentosConsolaTests
     [Fact]
     public void CloneConvertir()
     {
-        Assert.Equal(PartitionStyleKind.Mbr, Cmd<ComandoClon>("clone", "1", "2", "--convert", "mbr", "--confirm", "BORRAR").Convertir);
-        Assert.Equal(PartitionStyleKind.Gpt, Cmd<ComandoClon>("clone", "1", "2", "--convert=GPT", "--confirm=BORRAR").Convertir);
+        Assert.Equal(PartitionStyleKind.Mbr, Cmd<ComandoClon>("clone", "1", "2", "--convert", "mbr", "--confirm", "BORRAR", "--confirm-serial", "S").Convertir);
+        Assert.Equal(PartitionStyleKind.Gpt, Cmd<ComandoClon>("clone", "1", "2", "--convert=GPT", "--confirm=BORRAR", "--confirm-serial=S").Convertir);
     }
+
+    [Theory]
+    [InlineData]                                   // sin --confirm-serial
+    [InlineData("--confirm-serial", "   ")]
+    [InlineData("--confirm-serial=")]
+    public void CloneSinSerieSeRechaza(params string[] extra) =>
+        Assert.Equal("cli.err.confirmserial", Error(new[] { "clone", "1", "2", "--confirm", "BORRAR" }.Concat(extra).ToArray()));
+
+    [Fact]
+    public void CloneSerieSinValor() => Assert.Equal("cli.err.valor", Error("clone", "1", "2", "--confirm", "BORRAR", "--confirm-serial"));
+
+    [Fact]
+    public void CloneSoloSerieSinConfirmSeRechaza() =>
+        Assert.Equal("cli.err.confirm", Error("clone", "1", "2", "--confirm-serial", "S"));
+
+    private static DiskInfo Disco(string? serial, string? uid) =>
+        new(2, "Modelo", serial, 1000, 512, 512, PartitionStyleKind.Gpt, false, false, Array.Empty<PartitionInfo>(), uid);
+
+    [Theory]
+    [InlineData("S123ABC", "s123abc", true)]
+    [InlineData("S123ABC", "  S123ABC  ", true)]
+    [InlineData(" S123ABC ", "S123ABC", true)]
+    [InlineData("S123ABC", "S123ABD", false)]
+    [InlineData("S123ABC", "", false)]
+    [InlineData("S123ABC", null, false)]
+    public void SerieCoincide(string serial, string? dada, bool esperado) =>
+        Assert.Equal(esperado, SerieDestino.Coincide(Disco(serial, "UID-1"), dada));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void SinSerieSeUsaUniqueId(string? serial)
+    {
+        var d = Disco(serial, "Ab-Cd");
+        Assert.True(SerieDestino.UsaUniqueId(d));
+        Assert.True(SerieDestino.Coincide(d, "ab-cd"));
+        Assert.False(SerieDestino.Coincide(d, "S123"));
+    }
+
+    [Fact]
+    public void SinSerieNiUniqueIdNuncaCoincide() => Assert.False(SerieDestino.Coincide(Disco(null, null), "x"));
 
     [Theory]
     [InlineData]                                   // sin --confirm
@@ -122,4 +165,17 @@ public class ArgumentosConsolaTests
 
     [Fact]
     public void ComandoDesconocido() => Assert.Equal("cli.err.desconocido", Error("hacer"));
+
+    [Fact]
+    public void Las_fallas_se_listan_con_su_motivo_hasta_20_y_se_avisa_cuantas_faltan()
+    {
+        var r = new Report { Operation = "Copia", Source = "a", Destination = "b" };
+        r.Add(new ReportEntry("ok.txt", ReportStatus.Ok, null));
+        for (int i = 0; i < 23; i++) r.Add(new ReportEntry($"f{i}.txt", ReportStatus.Failed, "Conflicto: en el Destino hay un enlace"));
+        var l = TrueCopyClone.App.Operaciones.Fallas(r);
+        Assert.Equal(21, l.Count);
+        Assert.Equal("f0.txt: Conflicto: en el Destino hay un enlace", l[0]);
+        Assert.Contains("3", l[20]);
+        Assert.Empty(TrueCopyClone.App.Operaciones.Fallas(new Report { Operation = "Copia", Source = "a", Destination = "b" }));
+    }
 }

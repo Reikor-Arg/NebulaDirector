@@ -24,7 +24,7 @@ $resultado = New-Object System.Collections.Generic.List[string]
 try {
     Write-Host '=== dotnet publish (single-file, self-contained, Release, win-x64) ==='
     & dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
-        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true 2>&1 | Out-Host
+        -p:PublishSingleFile=true 2>&1 | Out-Host
     $okPublish = ($LASTEXITCODE -eq 0)
     $resultado.Add($(if ($okPublish) { 'publish: OK' } else { 'publish: FALLÓ' }))
 

@@ -23,4 +23,7 @@
     <ProjectReference Include="..\TrueCopyClone.Core\TrueCopyClone.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TrueCopyClone.Tests" />
+  </ItemGroup>
 </Project>

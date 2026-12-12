@@ -92,6 +92,13 @@ internal static class ModoConsola
     {
         var plan = s.Clon.Plan(new CloneOptions(c.DiscoOrigen, c.DiscoDestino, c.Convertir));
         Console.WriteLine(Operaciones.TextoPlan(plan));
+        if (!SerieDestino.Coincide(plan.Destination, c.ConfirmarSerie))
+        {
+            var d = plan.Destination;
+            Console.Error.WriteLine(Textos.T("cli.err.serie", d.Number, d.Model, Formato.Bytes(d.SizeBytes),
+                SerieDestino.Esperada(d) ?? "-", Textos.T(SerieDestino.UsaUniqueId(d) ? "cli.err.serie.uid" : "cli.err.serie.serial"), c.ConfirmarSerie));
+            return 2;
+        }
         var (seguir, salud) = ChequeoPrevio(s, new[] { c.DiscoOrigen, c.DiscoDestino });
         if (!seguir) { Console.WriteLine(Textos.T("fin.cancelado")); return 2; }
 
@@ -104,6 +111,7 @@ internal static class ModoConsola
     private static int Cerrar(Servicios s, Report informe, IReadOnlyList<DiskHealth> salud)
     {
         Console.WriteLine(Operaciones.Resumen(informe));
+        foreach (var l in Operaciones.Fallas(informe)) Console.Error.WriteLine("  " + l);
         try { Console.WriteLine(Textos.T("fin.informe", Operaciones.EscribirInforme(s, informe, salud))); }
         catch (Exception e) { Console.Error.WriteLine(Textos.T("fin.informe.error", e.Message)); }
         return Operaciones.CodigoSalida(informe);

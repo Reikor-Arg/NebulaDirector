@@ -7,6 +7,13 @@ namespace TrueCopyClone.Core.Snapshots;
 /// <summary>Crea Instantáneas VSS con Win32_ShadowCopy.Create (clase ClientAccessible).</summary>
 public sealed class VssSnapshotProvider : ISnapshotProvider
 {
+    private readonly ShadowRegistry _registry;
+
+    public VssSnapshotProvider() : this(null) { }
+
+    /// <summary>stateDir: dónde se anotan las Instantáneas propias (por defecto %LOCALAPPDATA%\TrueCopyClone).</summary>
+    internal VssSnapshotProvider(string? stateDir) { _registry = new ShadowRegistry(stateDir); }
+
     public ISnapshot Create(string volumeRoot)
     {
         if (string.IsNullOrWhiteSpace(volumeRoot))
@@ -14,6 +21,10 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
         using (var id = WindowsIdentity.GetCurrent())
             if (!new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator))
                 throw new UnauthorizedAccessException("Para crear una Instantánea hace falta ejecutar como administrador.");
+
+        // Win32_ShadowCopy.Create solo admite contextos persistentes: si matan el proceso la Instantánea queda viva.
+        // Por eso se anota cada una que creamos y acá se borran las anotadas cuyo proceso dueño ya no existe (nunca las ajenas).
+        try { _registry.CleanOrphans(Delete); } catch { /* mejor esfuerzo */ }
 
         string vol = volumeRoot.Length >= 2 && volumeRoot[1] == ':'
             ? char.ToUpperInvariant(volumeRoot[0]) + @":\"
@@ -38,6 +49,7 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
         if (rc != 0 || string.IsNullOrEmpty(shadowId))
             throw new InvalidOperationException($"VSS falló al crear la Instantánea de {vol}: {Describe(rc)}.");
 
+        _registry.Add(shadowId);
         string? device = null;
         try
         {
@@ -47,17 +59,17 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
         }
         catch (ManagementException ex)
         {
-            Delete(shadowId);
+            Delete(shadowId); _registry.Remove(shadowId);
             throw new InvalidOperationException($"VSS creó la Instantánea pero no pude leer su dispositivo: {ex.Message}", ex);
         }
         if (string.IsNullOrEmpty(device))
         {
-            Delete(shadowId);
+            Delete(shadowId); _registry.Remove(shadowId);
             throw new InvalidOperationException("VSS creó la Instantánea pero no devolvió el DeviceObject.");
         }
         device = device.TrimEnd('\\');
         if (device.StartsWith(@"\Device\", StringComparison.OrdinalIgnoreCase)) device = @"\\?\GLOBALROOT" + device;
-        return new VssSnapshot(vol, device, shadowId);
+        return new VssSnapshot(vol, device, shadowId, _registry);
     }
 
     internal static string Describe(uint rc) => rc switch
@@ -89,11 +101,12 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
     private sealed class VssSnapshot : ISnapshot
     {
         private readonly string _shadowId;
+        private readonly ShadowRegistry _registry;
         private int _disposed;
 
-        public VssSnapshot(string volume, string device, string shadowId)
+        public VssSnapshot(string volume, string device, string shadowId, ShadowRegistry registry)
         {
-            OriginalVolume = volume; DeviceObject = device; _shadowId = shadowId;
+            OriginalVolume = volume; DeviceObject = device; _shadowId = shadowId; _registry = registry;
         }
 
         public string OriginalVolume { get; }
@@ -115,13 +128,13 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
             GC.SuppressFinalize(this);
-            try { Delete(_shadowId); } catch { /* ya no existe o sin permisos: no se puede hacer más */ }
+            try { Delete(_shadowId); _registry.Remove(_shadowId); } catch { /* sigue anotada: se borra en la próxima corrida */ }
         }
 
         ~VssSnapshot()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
-            try { Delete(_shadowId); } catch { }
+            try { Delete(_shadowId); _registry.Remove(_shadowId); } catch { }
         }
     }
 }

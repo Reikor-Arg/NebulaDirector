@@ -6,7 +6,8 @@ namespace TrueCopyClone.Core.Clone;
 
 /// <summary>
 /// Diario para retomar un Clon: %LOCALAPPDATA%\TrueCopyClone\clon-&lt;serieDestino&gt;.tsv.
-/// Línea 1: PLAN huella. Después: LAYOUT, V destOffset largo (rango escrito y verificado), F marca.
+/// Línea 1: PLAN huella. Después: LAYOUT, V destOffset largo (rango escrito y verificado), F marca,
+/// X desde hasta (descarta los V que caen dentro de [desde, hasta): partición que se vuelve a copiar entera).
 /// Solo vale si la huella del plan es la misma; si no, se descarta y se empieza de cero.
 /// </summary>
 public sealed class CloneJournal : IDisposable
@@ -64,6 +65,7 @@ public sealed class CloneJournal : IDisposable
                 if (f[0] == "LAYOUT") LayoutDone = true;
                 else if (f[0] == "V" && f.Length == 3) _verified.Add((long.Parse(f[1]), long.Parse(f[2])));
                 else if (f[0] == "F" && f.Length == 2) _flags.Add(f[1]);
+                else if (f[0] == "X" && f.Length == 3) _verified.RemoveWhere(v => InRange(v, long.Parse(f[1]), long.Parse(f[2])));
             }
             Resumed = LayoutDone;
             return true;
@@ -79,6 +81,17 @@ public sealed class CloneJournal : IDisposable
     public void MarkLayout() { LayoutDone = true; Append("LAYOUT"); }
     public bool IsVerified(long destOffset, long length) => _verified.Contains((destOffset, length));
     public void MarkVerified(long destOffset, long length) { if (_verified.Add((destOffset, length))) Append($"V\t{destOffset}\t{length}"); }
+    private static bool InRange((long Offset, long Length) v, long from, long to) => v.Offset >= from && v.Offset < to;
+
+    /// <summary>
+    /// Olvida lo verificado dentro de [from, to): se usa cuando una partición copiada por Bloques quedó a medias
+    /// (cada intento usa otra Instantánea, así que no se pueden mezclar tramos de dos intentos). Queda escrito en el diario.
+    /// </summary>
+    public void Discard(long from, long to)
+    {
+        if (_verified.RemoveWhere(v => InRange(v, from, to)) > 0) Append($"X	{from}	{to}");
+    }
+
     public bool HasFlag(string f) => _flags.Contains(f);
     public void MarkFlag(string f) { if (_flags.Add(f)) Append("F\t" + f); }
 

@@ -7,7 +7,7 @@ public sealed record PartitionInfo(int Number, long Offset, long Length, Guid? G
 
 public sealed record DiskInfo(int Number, string Model, string? Serial, long SizeBytes, int LogicalSectorSize,
                               int PhysicalSectorSize, PartitionStyleKind Style, bool IsBoot, bool IsSystem,
-                              IReadOnlyList<PartitionInfo> Partitions);
+                              IReadOnlyList<PartitionInfo> Partitions, string? UniqueId = null);
 
 public interface IDiskEnumerator
 {
