@@ -51,7 +51,7 @@ public class AchicarSistemaTests : IDisposable
         public PartitionRef Sys;
         public const long UsadoGiB = 100;
 
-        public Escenario(string dir, bool mutarAlAchicar = true, WindowsEditionKind ed = WindowsEditionKind.Professional)
+        public Escenario(string dir, bool mutarAlAchicar = true, WindowsEditionKind ed = WindowsEditionKind.Professional, Func<IReadOnlySet<char>>? letras = null)
         {
             Disk = CloneFakes.SystemGpt(0, 512);
             var win = Disk.Partitions.First(p => p.Number == 3);
@@ -63,7 +63,7 @@ public class AchicarSistemaTests : IDisposable
             var planner = new DiskOpsPlanner(Layout, DiskTexts.Keys, ed, p => Storage.Supported);
             var ops = new DiskOpsService(planner, new DiskOpsExecutor(Storage, planner, Layout, new FakeRunner(), DiskTexts.Keys));
             Store = new ShrinkStateStore(dir);
-            Svc = new ShrinkSystemService(ops, Layout, p => Storage.Supported, Tweaks, Store, DiskTexts.Keys, ed, 'C', TimeSpan.Zero);
+            Svc = new ShrinkSystemService(ops, Layout, p => Storage.Supported, Tweaks, Store, DiskTexts.Keys, ed, 'C', TimeSpan.Zero, letras);
             if (mutarAlAchicar)
                 Storage.OnCall = call =>
                 {
@@ -79,6 +79,16 @@ public class AchicarSistemaTests : IDisposable
             Nuevo = nuevoGiB * GiB;
             return new ShrinkSystemRequest(Sys, Nuevo, crear);
         }
+    }
+
+    [Fact]
+    public void UnaLetraQueOcupaUnaLectoraDeCdSeRechazaAntesDeAchicar()
+    {
+        var e = new Escenario(_dir, letras: () => new HashSet<char> { 'Z' });
+        e.Storage.Supported = (120 * GiB, e.Disk.Partitions.First(p => p.Number == 3).Length);
+        e.Nuevo = 128 * GiB;
+        Assert.StartsWith("discos.err.letra.usada|Z", Err(() => e.Svc.Plan(new ShrinkSystemRequest(e.Sys, e.Nuevo, new NewPartitionSpec(VolumeFileSystem.Ntfs, null, 'z')))));
+        Assert.DoesNotContain(e.Storage.Calls, c => c.StartsWith("ResizePartition"));
     }
 
     private static string Err(Action a) => Assert.Throws<InvalidOperationException>(a).Message;

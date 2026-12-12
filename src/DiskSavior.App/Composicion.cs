@@ -42,7 +42,8 @@ internal static class Composicion
         var zpool = ZpoolCli.CreateDefault(t);
         var ops = DiskOpsService.CreateDefault(t);
         var achicar = new ShrinkSystemService(ops, new LayoutReader(), api.GetSupportedSize, new WindowsSystemTweaks(ProcessRunner.Default),
-            new ShrinkStateStore(), t, WindowsEdition.Current());
+            new ShrinkStateStore(), t, WindowsEdition.Current(),
+            lettersInUse: () => DriveInfo.GetDrives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet());
         return new Servicios(copia, clon, new SmartHealthChecker(), discos, new HtmlReportWriter(Operaciones.TextoHallazgo),
             ops, new InspectorConIdioma(), new SurfaceTest(), new VolumeCheck(), api.GetSupportedSize,
             zpool, ZfsInstaller.CreateDefault(t), zpool.DiscoverImportable,

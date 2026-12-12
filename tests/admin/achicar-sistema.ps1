@@ -18,7 +18,7 @@ param(
     [Parameter(Mandatory)][string]$Exe,
     [Parameter(Mandatory)][ValidateSet('Achicar', 'Verificar', 'Restaurar')][string]$Fase,
     [int]$LiberarGB = 4,
-    [char]$LetraNueva = 'Z'
+    [char]$LetraNueva = 'Y'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2

@@ -58,10 +58,14 @@ public sealed class ShrinkSystemService
     private readonly WindowsEditionKind _edition;
     private readonly char _systemLetter;
     private readonly TimeSpan _holeWait;
+    /// <summary>Letras ocupadas por cualquier unidad (también lectoras de CD, de red): una letra que ocupa un CD no se ve en las particiones.</summary>
+    private readonly Func<IReadOnlySet<char>>? _lettersInUse;
 
     public ShrinkSystemService(IDiskOps ops, IDiskLayout layout, Func<PartitionRef, (long Min, long Max)> supportedSize, ISystemTweaks tweaks,
-                               ShrinkStateStore store, DiskText t, WindowsEditionKind edition, char? systemLetter = null, TimeSpan? holeWait = null)
+                               ShrinkStateStore store, DiskText t, WindowsEditionKind edition, char? systemLetter = null, TimeSpan? holeWait = null,
+                               Func<IReadOnlySet<char>>? lettersInUse = null)
     {
+        _lettersInUse = lettersInUse;
         _ops = ops; _layout = layout; _supported = supportedSize; _tweaks = tweaks; _store = store; _t = t; _edition = edition;
         _systemLetter = char.ToUpperInvariant(systemLetter ?? Environment.SystemDirectory[0]);
         _holeWait = holeWait ?? TimeSpan.FromSeconds(15);
@@ -192,7 +196,8 @@ public sealed class ShrinkSystemService
         {
             char u = char.ToUpperInvariant(k);
             if (u is < 'A' or > 'Z') throw Err("discos.err.letra.invalida", k);
-            if (_layout.Read().SelectMany(d => d.Partitions).Any(p => p.Info.DriveLetter is { Length: 1 } x && char.ToUpperInvariant(x[0]) == u))
+            if (_layout.Read().SelectMany(d => d.Partitions).Any(p => p.Info.DriveLetter is { Length: 1 } x && char.ToUpperInvariant(x[0]) == u)
+                || (_lettersInUse?.Invoke().Contains(u) ?? false))
                 throw Err("discos.err.letra.usada", u);
         }
         if (dv.Disk.Style == PartitionStyleKind.Mbr && dv.Partitions.Count >= DiskOpsPlanner.MbrMaxPrimary) throw Err("discos.err.mbr.cuatro");
