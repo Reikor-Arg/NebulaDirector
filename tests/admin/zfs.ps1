@@ -178,6 +178,8 @@ try {
     if ((Invoke-Zpool @('list', '-H', '-o', 'name')).Out.Trim()) { throw "Ya hay pools importados: exportalos antes de correr esta prueba." }
 
     # --- 2. Pool sobre una particion ---
+    # Tras un snapshot VSS con OpenZFS instalado (copia.ps1), el servicio VSS y el proveedor ZfsVssProvider quedan cargados y la letra ZFS nueva queda ocupada (zunmount: busy, Directory.Exists falso).
+    Stop-Service -Name ZfsVssProvider, VSS -Force -ErrorAction SilentlyContinue
     Write-Host '=== crear ==='
     $dA = New-TestDisk 'zfsA.vhdx' 1024
     Initialize-Disk -Number $dA -PartitionStyle GPT
