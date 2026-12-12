@@ -46,7 +46,7 @@
   <data name="discos.aviso.letra.sistema" xml:space="preserve"><value>It belongs to the boot or system disk: changing the letter can break programs and shortcuts.</value></data>
   <data name="discos.aviso.achicar" xml:space="preserve"><value>Shrinking moves data: have a verified copy first.</value></data>
   <data name="discos.aviso.tamano.sistema" xml:space="preserve"><value>It is the boot or system disk.</value></data>
-  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR only uses the first 2 TiB of the disk.</value></data>
+  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR only uses the first 2 TB of the disk.</value></data>
   <data name="discos.aviso.limpiar.todo" xml:space="preserve"><value>All {0} partitions of the disk and everything in them are erased. This cannot be undone.</value></data>
   <data name="discos.aviso.convertir.vacio" xml:space="preserve"><value>The disk has no partitions: it is cleaned and initialized again.</value></data>
   <data name="discos.aviso.mbr2gpt.uefi" xml:space="preserve"><value>After converting you must switch the firmware to UEFI or the computer will not boot.</value></data>
@@ -70,15 +70,15 @@
   <data name="discos.err.letra.usada" xml:space="preserve"><value>Letter {0}: is already in use.</value></data>
   <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive only exists with ReFS.</value></data>
   <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive needs at least {0} and the partition has {1}.</value></data>
-  <data name="discos.err.refs.home" xml:space="preserve"><value>This Windows edition (Home) does not format ReFS. Only as Dev Drive.</value></data>
+  <data name="discos.err.refs.cliente" xml:space="preserve"><value>This Windows edition does not format plain ReFS (Windows answers "ReFS file system is not supported on this device"). Use Dev Drive instead.</value></data>
   <data name="discos.err.integridad.refs" xml:space="preserve"><value>Integrity streams are ReFS only.</value></data>
   <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows does not format FAT32 larger than {0} and the partition has {1}. Use NTFS or exFAT.</value></data>
   <data name="discos.err.sinestilo" xml:space="preserve"><value>Disk {0} is not initialized: initialize it first as MBR or GPT.</value></data>
-  <data name="discos.err.largo.minimo" xml:space="preserve"><value>The minimum size is 1 MiB.</value></data>
-  <data name="discos.err.alineacion" xml:space="preserve"><value>Offset and size must be multiples of 1 MiB.</value></data>
+  <data name="discos.err.largo.minimo" xml:space="preserve"><value>The minimum size is 1 MB.</value></data>
+  <data name="discos.err.alineacion" xml:space="preserve"><value>Offset and size must be multiples of 1 MB.</value></data>
   <data name="discos.err.sinhueco" xml:space="preserve"><value>There is no {0} of unallocated space at that offset of disk {1}.</value></data>
   <data name="discos.err.mbr.cuatro" xml:space="preserve"><value>An MBR disk allows at most 4 primary partitions.</value></data>
-  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR cannot address beyond 2 TiB.</value></data>
+  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR cannot address beyond 2 TB.</value></data>
   <data name="discos.err.letra.sinformato" xml:space="preserve"><value>To give the new partition a letter it must be formatted (--fs).</value></data>
   <data name="discos.err.formato.especial" xml:space="preserve"><value>A {0} partition is not formatted.</value></data>
   <data name="discos.err.letra.sinletra" xml:space="preserve"><value>Partition {0} has no letter to remove.</value></data>

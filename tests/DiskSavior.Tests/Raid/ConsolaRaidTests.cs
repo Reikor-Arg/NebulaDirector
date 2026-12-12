@@ -181,7 +181,7 @@ public class ConsolaRaidTests
 
         var ok = Run(s, dd, disks, Cmd("create-dynamic", null, new[] { 1, 2 }, new[] { "SER1", "SER2" }, din: DynamicVolumeKind.Striped));
         Assert.Equal(0, ok.Code);
-        Assert.Single(scripts);
+        Assert.Equal(2, scripts.Count);   // convertir y listar, después crear el volumen
     }
 
     [Fact]

@@ -193,6 +193,9 @@ internal static class DiskTools
         5 => " (parámetro inválido)",
         6 => " (en uso)",
         41000 => " (el disco no está inicializado)",
+        4096 => " (Windows lo dejó como trabajo asincrónico)",
+        4097 => " (tamaño no soportado: fuera del rango que admite Windows para este volumen)",
+        43001 => " (Windows no soporta ese sistema de archivos en este equipo)",
         _ => "",
     };
 

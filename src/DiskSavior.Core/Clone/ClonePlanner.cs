@@ -87,7 +87,7 @@ public static class ClonePlanner
         bool toGpt = target == PartitionStyleKind.Gpt && src.Style == PartitionStyleKind.Mbr;
 
         if (target == PartitionStyleKind.Mbr && dst.SizeBytes > TwoTiB)
-            throw Err($"El Destino mide {Fmt(dst.SizeBytes)}: MBR solo llega a 2 TiB. Usá GPT o un disco más chico.");
+            throw Err($"El Destino mide {Fmt(dst.SizeBytes)}: MBR solo llega a 2 TB. Usá GPT o un disco más chico.");
 
         var slots = new List<Slot>();
         var ordered = src.Partitions.OrderBy(p => p.Offset).ToList();

@@ -207,7 +207,7 @@ internal static class PlanesRaid
 /// <summary>Reglas de la Conversión: qué particiones se pueden elegir y qué límites tiene cada destino.</summary>
 internal static class ReglasConversion
 {
-    /// <summary>Dev Drive pide un volumen ReFS de al menos 50 GiB.</summary>
+    /// <summary>Dev Drive pide un volumen ReFS de al menos 50 GB.</summary>
     public const long DevDriveMinBytes = OpcionesFormato.DevDriveMinBytes;
 
     public static IReadOnlyList<CandidatoRaid> Candidatos(IReadOnlyList<DiskView> discos)

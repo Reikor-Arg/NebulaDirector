@@ -59,7 +59,7 @@ internal sealed class BarraTamano : Control
     {
         private readonly BarraTamano _b;
         public Accesible(BarraTamano b) : base(b) => _b = b;
-        public override string? Value { get => $"{_b._valor} MiB"; set { if (long.TryParse(value?.Replace("MiB", "").Trim(), out var v)) _b.ValorMiB = v; } }
+        public override string? Value { get => $"{_b._valor} MB"; set { if (long.TryParse(value?.Replace("MB", "").Trim(), out var v)) _b.ValorMiB = v; } }
     }
 
     // ---- geometría ----

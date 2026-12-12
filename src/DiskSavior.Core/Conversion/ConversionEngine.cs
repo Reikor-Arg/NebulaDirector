@@ -494,6 +494,7 @@ public sealed class ConversionEngine : IConversion
                     var r = Ref(dv, b);
                     Api.AssertPartition(r);
                     Api.DeletePartition(r);
+                    try { Api.Refresh(); } catch (Exception) { /* mejor esfuerzo */ }
                 }
             }
             catch (Exception e) { Mal(e); }

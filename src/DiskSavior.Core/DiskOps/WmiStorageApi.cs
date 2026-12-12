@@ -6,7 +6,7 @@ using DiskSavior.Core.Native;
 
 namespace DiskSavior.Core.DiskOps;
 
-/// <summary>IStorageApi real: WMI de Storage (MSFT_Disk / MSFT_Partition / MSFT_Volume), diskpart para letras y format.exe para Dev Drive. Necesita admin.</summary>
+/// <summary>IStorageApi real: WMI de Storage (MSFT_Disk / MSFT_Partition / MSFT_Volume), diskpart para letras y format.com para Dev Drive. Necesita admin.</summary>
 public sealed class WmiStorageApi : IStorageApi
 {
     private const string StorageScope = @"\\.\root\Microsoft\Windows\Storage";
@@ -85,7 +85,7 @@ public sealed class WmiStorageApi : IStorageApi
         return new CreatedPartition(n, offset);
     }
 
-    public void DeletePartition(PartitionRef p) => WithPartition(p, o => { Call(o, "DeletePartition"); return 0; });
+    public void DeletePartition(PartitionRef p) => WithPartition(p, o => { Call(o, "DeleteObject"); return 0; });
 
     public string? CurrentVolumePath(PartitionRef p) => WithPartition(p, VolumePathOf);
 
@@ -162,11 +162,17 @@ public sealed class WmiStorageApi : IStorageApi
         letter = char.ToUpperInvariant(letter);
         if (letter is < 'A' or > 'Z') throw new ArgumentException($"Letra inválida: {letter}");
         AssertPartition(p);
-        var exe = DiskTools.SystemExe("format.exe");
-        var vol = string.IsNullOrEmpty(label) ? "" : $" \"/V:{label}\"";
+        var exe = DiskTools.SystemExe("format.com");
+        // format.com no acepta "/V:etiqueta" entre comillas (devuelve 4): sin espacios ni símbolos va así; si no, se pone después.
+        bool inline = !string.IsNullOrEmpty(label) && SafeInlineLabel(label);
+        var vol = inline ? $" /V:{label}" : "";
         var r = _runner.Run(exe, $"{letter}: /DevDrv /FS:ReFS /Q /Y{vol}", "Y\r\n", 600_000);
-        if (r.ExitCode != 0) throw new IOException($"format.exe devolvió {r.ExitCode}: {r.Output.Trim()}");
+        if (r.ExitCode != 0) throw new IOException($"format.com devolvió {r.ExitCode}: {r.Output.Trim()}");
+        if (!string.IsNullOrEmpty(label) && !inline && !SetVolumeLabelW(letter + @":\", label))
+            throw new IOException($"Formateé el Dev Drive pero SetVolumeLabelW falló: error {Marshal.GetLastWin32Error()}.");
     }
+
+    public static bool SafeInlineLabel(string label) => label.Length > 0 && label.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.');
 
     public void SetLabel(PartitionRef p, string label)
     {

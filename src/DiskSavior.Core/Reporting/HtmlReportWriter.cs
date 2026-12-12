@@ -92,11 +92,5 @@ public sealed class HtmlReportWriter : IReportWriter
 
     private static string Bytes(long b) => $"{b.ToString("N0", CultureInfo.InvariantCulture)} ({Human(b)})";
 
-    private static string Human(long b)
-    {
-        string[] u = { "B", "KiB", "MiB", "GiB", "TiB" };
-        double v = b; int i = 0;
-        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-        return v.ToString(i == 0 ? "0" : "0.##", CultureInfo.InvariantCulture) + " " + u[i];
-    }
+    private static string Human(long b) => ByteFormat.Format(b, CultureInfo.InvariantCulture);
 }

@@ -17,6 +17,7 @@
   <data name="superficie.chk.novolumen" xml:space="preserve"><value>No encontré la unidad {0}:.</value></data>
   <data name="superficie.chk.empezando" xml:space="preserve"><value>chkdsk {0} ({1})...</value></data>
   <data name="superficie.chk.sistema" xml:space="preserve"><value>{0} es el volumen del sistema: /f /r queda programado para el próximo reinicio, no corre ahora.</value></data>
+  <data name="superficie.chk.nota.spotfix" xml:space="preserve"><value>Nota: chkdsk /spotfix salió con código 3 pero procesó 0 registros de corrupción; el volumen está sano.</value></data>
   <data name="superficie.chk.Clean" xml:space="preserve"><value>chkdsk: sin problemas.</value></data>
   <data name="superficie.chk.Repaired" xml:space="preserve"><value>chkdsk: encontró problemas y los corrigió.</value></data>
   <data name="superficie.chk.ErrorsFound" xml:space="preserve"><value>chkdsk: hay errores sin corregir. Corré el chequeo con --fix.</value></data>

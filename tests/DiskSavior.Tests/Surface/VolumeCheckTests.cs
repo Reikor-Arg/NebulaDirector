@@ -119,6 +119,19 @@ public class VolumeCheckTests
         Assert.Equal(kb, s.BadSectorKb);
     }
 
+    [Theory]
+    [InlineData("The type of the file system is NTFS.\r\nVolume label is SUPERF.\r\n\r\n0 corruption records processed in 0.0 seconds.\r\n\r\nWindows could not fix all issues with this drive.\r\nPlease run chkdsk /f to find and fix all problems with this drive.\r\n")]
+    [InlineData("El tipo del sistema de archivos es NTFS.\r\n\r\nSe procesaron 0 registros de corrupción en 0,0 segundos.\r\n\r\nWindows no pudo corregir todos los problemas de esta unidad.\r\n")]
+    [InlineData("El tipo del sistema de archivos es NTFS.\r\n\r\n0 registros de daños procesados en 0,0 segundos.\r\n")]
+    public void SpotfixConCodigo3SinRegistrosEsUnVolumenSano(string salida)
+    {
+        var s = ChkdskOutput.Parse(salida, 3);
+        Assert.Equal(ChkdskOutcome.Clean, s.Outcome);
+        Assert.True(s.NoRecordsNote);
+        Assert.Equal(ChkdskOutcome.CouldNotRun, ChkdskOutput.Parse("5 corruption records processed in 0.1 seconds.", 3).Outcome);
+        Assert.Equal(ChkdskOutcome.Clean, ChkdskOutput.Parse("Windows has scanned the file system and found no problems.", 0).Outcome);
+    }
+
     [Fact]
     public void InformeDeChequeo()
     {

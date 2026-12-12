@@ -8,7 +8,8 @@ namespace DiskSavior.Core.Surface;
 public enum ChkdskOutcome { Clean, Repaired, ErrorsFound, ScheduledOnRestart, CouldNotRun }
 
 /// <summary>Lo que se entiende de la salida de chkdsk (en español o en inglés) y de su código de salida.</summary>
-public sealed record ChkdskSummary(ChkdskOutcome Outcome, long BadSectorKb);
+/// <param name="NoRecordsNote">chkdsk /spotfix salió con 3 pero procesó 0 registros de corrupción: el volumen está sano, se toma como Clean y se avisa.</param>
+public sealed record ChkdskSummary(ChkdskOutcome Outcome, long BadSectorKb, bool NoRecordsNote = false);
 
 public static partial class ChkdskOutput
 {
@@ -28,6 +29,10 @@ public static partial class ChkdskOutput
     [GeneratedRegex(@"no problems|no ha encontrado problemas|no se encontraron problemas|found no problems", RegexOptions.IgnoreCase)]
     private static partial Regex NoProblems();
 
+    // Validado en la VM (Windows 11 Pro): /spotfix en un volumen sano sale con 3 y dice "0 corruption records processed".
+    [GeneratedRegex(@"\b0\s+corruption records processed|\b0\s+registros de (da[ñn]os|corrupci[oó]n)( procesados)?|se procesaron\s+0\s+registros", RegexOptions.IgnoreCase)]
+    private static partial Regex ZeroRecords();
+
     [GeneratedRegex(@"(?<n>\d[\d.,]*)\s*KB\s+(in|en)\s+(bad sectors|sectores defectuosos)", RegexOptions.IgnoreCase)]
     private static partial Regex BadSectors();
 
@@ -40,12 +45,13 @@ public static partial class ChkdskOutput
             var digits = new string(m.Groups["n"].Value.Where(char.IsDigit).ToArray());
             long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out kb);
         }
-        ChkdskOutcome o;
+        ChkdskOutcome o; bool note = false;
         if (Scheduled().IsMatch(output)) o = ChkdskOutcome.ScheduledOnRestart;
         else if (CannotRun().IsMatch(output) && exitCode != 0 && exitCode != 1) o = ChkdskOutcome.CouldNotRun;
         else
         {
-            o = exitCode switch
+            note = exitCode == 3 && ZeroRecords().IsMatch(output) && kb == 0 && !Problems().IsMatch(output);
+            o = note ? ChkdskOutcome.Clean : exitCode switch
             {
                 0 => ChkdskOutcome.Clean,
                 1 => ChkdskOutcome.Repaired,
@@ -55,7 +61,7 @@ public static partial class ChkdskOutput
             if (o == ChkdskOutcome.Clean && Problems().IsMatch(output) && !NoProblems().IsMatch(output)) o = ChkdskOutcome.ErrorsFound;
             if (o == ChkdskOutcome.Clean && Corrected().IsMatch(output)) o = ChkdskOutcome.Repaired;
         }
-        return new ChkdskSummary(o, kb);
+        return new ChkdskSummary(o, kb, note);
     }
 }
 

@@ -12,7 +12,7 @@ public sealed record ComandoPartOp(string Sub, int Disco, int Particion = 0, lon
                                    bool Completo = false, bool DevDrive = false, bool Integridad = false,
                                    PartitionStyleKind? Estilo = null, string? Confirmar = null, string? Serie = null) : ComandoConsola;
 
-/// <summary>Tamaños de la consola: bytes o con sufijo K, M, G, T (potencias de 1024; también KiB, MiB...).</summary>
+/// <summary>Tamaños de la consola: bytes o con sufijo K, M, G, T (potencias de 1024; también KB, MB, KiB...).</summary>
 public static class TamanosConsola
 {
     public static long? Parsear(string? s)

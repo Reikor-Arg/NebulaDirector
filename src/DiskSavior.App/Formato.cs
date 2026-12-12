@@ -5,7 +5,7 @@ namespace DiskSavior.App;
 
 internal static class Formato
 {
-    /// <summary>Tamaño en base 1024 con unidades IEC (KiB, MiB, GiB...) y los decimales del idioma elegido. Único formato de tamaños de la app.</summary>
+    /// <summary>Tamaño en base 1024 con etiquetas como Windows (KB, MB, GB...) y los decimales del idioma elegido. Único formato de tamaños de la app.</summary>
     public static string Bytes(long bytes) => ByteFormat.Format(bytes, Textos.Cultura);
 
     /// <summary>Entero con separador de miles del idioma elegido (12.288 en es, 12,288 en en).</summary>

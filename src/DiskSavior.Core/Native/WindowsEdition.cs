@@ -20,6 +20,7 @@ public static class WindowsEdition
     {
         var id = editionId?.Trim() ?? "";
         if (id.StartsWith("Core", StringComparison.OrdinalIgnoreCase)) return WindowsEditionKind.Core;
+        if (id.StartsWith("ProfessionalWorkstation", StringComparison.OrdinalIgnoreCase)) return WindowsEditionKind.Other;   // Pro for Workstations sí formatea ReFS
         if (id.StartsWith("Professional", StringComparison.OrdinalIgnoreCase)) return WindowsEditionKind.Professional;
         if (id.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase)) return WindowsEditionKind.Enterprise;
         if (id.StartsWith("Education", StringComparison.OrdinalIgnoreCase)) return WindowsEditionKind.Education;
@@ -29,4 +30,7 @@ public static class WindowsEdition
     public static WindowsEditionKind Current() => Parse(ReadEditionId());
 
     public static bool IsHome(WindowsEditionKind e) => e == WindowsEditionKind.Core;
+
+    /// <summary>Validado en la VM: Home y Pro no formatean ReFS común ("ReFS file system is not supported on this device"); solo como Dev Drive.</summary>
+    public static bool NoPlainRefs(WindowsEditionKind e) => e is WindowsEditionKind.Core or WindowsEditionKind.Professional;
 }

@@ -34,7 +34,7 @@ public sealed class ConversionPlanner
     internal static long AlignUp(long v) => (v + MiB - 1) / MiB * MiB;
     internal static long AlignDown(long v) => v / MiB * MiB;
 
-    /// <summary>Margen sobre lo usado: 5 % y por lo menos 1 GiB.</summary>
+    /// <summary>Margen sobre lo usado: 5 % y por lo menos 1 GB.</summary>
     public static long Margin(long used) => Math.Max(GiB, used / 20);
 
     public static string Size(long bytes) => ByteFormat.Format(bytes);

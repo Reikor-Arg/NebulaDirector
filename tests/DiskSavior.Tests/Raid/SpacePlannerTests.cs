@@ -32,10 +32,10 @@ public class SpacePlannerTests
     public void EspejoDeOchoYDoceGiBUsaLoQueDejaElMasChico()
     {
         var plan = Plan(ResiliencyKind.Mirror, 0, 8, 12);
-        // En bruto 7 + 11 GiB (1 GiB de reserva por disco): útil = min(18 / 2, 18 - 11) = 7 GiB.
-        Assert.Equal(18 * GiB, plan.RawBytes);
-        Assert.Equal(7 * GiB, plan.UsableBytes);
-        Assert.Equal(7 * GiB, plan.SizeBytes);
+        // En bruto 6 + 10 GB (2 GB de reserva por disco; con 1 GB un espejo de 7 GB no entró en la VM): útil = min(16 / 2, 16 - 10) = 6 GB.
+        Assert.Equal(16 * GiB, plan.RawBytes);
+        Assert.Equal(6 * GiB, plan.UsableBytes);
+        Assert.Equal(6 * GiB, plan.SizeBytes);
         Assert.Equal(2, plan.DataCopies);
     }
 
@@ -56,7 +56,7 @@ public class SpacePlannerTests
         var plan = Plan(ResiliencyKind.Parity, 0, 8, 12, 6);
         Assert.Equal(3, plan.Columns);
         Assert.Equal(2, plan.DataCopies);
-        Assert.Equal(10 * GiB, plan.UsableBytes);   // 5 GiB del más chico * (3 - 1)
+        Assert.Equal(8 * GiB, plan.UsableBytes);   // 4 GB del más chico * (3 - 1); con 10 GB CreateVirtualDisk falló en la VM
         Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.desparejos"));
     }
 
@@ -66,14 +66,14 @@ public class SpacePlannerTests
         var plan = Plan(ResiliencyKind.Parity, 3, 50, 50, 50, 50, 50, 50, 50);
         Assert.Equal(7, plan.Columns);
         Assert.Equal(3, plan.DataCopies);
-        Assert.Equal(5 * 49 * GiB, plan.UsableBytes);   // 49 GiB por disco * (7 - 2)
+        Assert.Equal(5 * 48 * GiB, plan.UsableBytes);   // 48 GB por disco * (7 - 2)
     }
 
     [Fact]
     public void SimpleUsaTodoSinFootprintExtra()
     {
         var plan = Plan(ResiliencyKind.Simple, 0, 10, 20);
-        Assert.Equal(28 * GiB, plan.UsableBytes);
+        Assert.Equal(26 * GiB, plan.UsableBytes);
         Assert.Equal(plan.SizeBytes, plan.FootprintBytes);
         Assert.DoesNotContain(plan.Warnings, w => w.StartsWith("raid.aviso.footprint"));
     }

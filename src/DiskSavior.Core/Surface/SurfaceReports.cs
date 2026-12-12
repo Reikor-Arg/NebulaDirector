@@ -36,7 +36,7 @@ public static class SurfaceReports
         }
         if (d.BadSectorListTruncated) rep.Add(new ReportEntry("Lista de sectores malos", ReportStatus.Skipped, "Recortada: había demasiados sectores ilegibles"));
         rep.Add(new ReportEntry($"{ok} bloque(s) leído(s) bien", ReportStatus.Ok,
-            $"Promedio {d.AverageMs.ToString("0.0", inv)} ms, máximo {d.MaxMs.ToString("0", inv)} ms por bloque de {bs / 1024} KiB"));
+            $"Promedio {d.AverageMs.ToString("0.0", inv)} ms, máximo {d.MaxMs.ToString("0", inv)} ms por bloque de {bs / 1024} KB"));
         rep.BytesVerified = ok * bs;
         return rep;
     }
@@ -51,7 +51,7 @@ public static class SurfaceReports
         };
         var (st, motivo) = s.Outcome switch
         {
-            ChkdskOutcome.Clean => (ReportStatus.Ok, "Sin problemas"),
+            ChkdskOutcome.Clean => (ReportStatus.Ok, s.NoRecordsNote ? "Sin problemas (chkdsk /spotfix salió con código 3 pero procesó 0 registros de corrupción)" : "Sin problemas"),
             ChkdskOutcome.Repaired => (ReportStatus.Ok, "Se corrigieron problemas"),
             ChkdskOutcome.ScheduledOnRestart => (ReportStatus.Skipped, "Queda programado para el próximo reinicio"),
             ChkdskOutcome.ErrorsFound => (ReportStatus.Failed, "Hay errores sin corregir"),

@@ -210,7 +210,7 @@ public class ClonePlannerTests
     {
         var msg = Msg(() => Plan(SystemGpt(0), EmptyDest(1, 50 * GiB), used: 60 * GiB));
         Assert.Contains("No entra", msg);
-        Assert.Contains("GiB", msg);
+        Assert.Contains("GB", msg);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class ClonePlannerTests
     {
         var src = Disk(1, 100 * GiB, PartitionStyleKind.Gpt, new[] { GptNtfs(1, 1, 1000, "D") });
         var big = EmptyDest(2, 3 * 1024 * GiB, PartitionStyleKind.Gpt);
-        Assert.Contains("2 TiB", Msg(() => Plan(src, big, PartitionStyleKind.Mbr)));
+        Assert.Contains("2 TB", Msg(() => Plan(src, big, PartitionStyleKind.Mbr)));
     }
 
     [Fact]

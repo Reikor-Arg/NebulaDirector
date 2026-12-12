@@ -46,7 +46,7 @@
   <data name="discos.aviso.letra.sistema" xml:space="preserve"><value>Es del disco de arranque o del sistema: cambiar la letra puede romper programas y accesos.</value></data>
   <data name="discos.aviso.achicar" xml:space="preserve"><value>Achicar mueve datos: conviene tener una copia verificada antes.</value></data>
   <data name="discos.aviso.tamano.sistema" xml:space="preserve"><value>Es el disco de arranque o del sistema.</value></data>
-  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR solo usa los primeros 2 TiB del disco.</value></data>
+  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR solo usa los primeros 2 TB del disco.</value></data>
   <data name="discos.aviso.limpiar.todo" xml:space="preserve"><value>Se borran las {0} particiones del disco y todo lo que tienen. No se puede deshacer.</value></data>
   <data name="discos.aviso.convertir.vacio" xml:space="preserve"><value>El disco no tiene particiones: se limpia y se inicializa de nuevo.</value></data>
   <data name="discos.aviso.mbr2gpt.uefi" xml:space="preserve"><value>Después de convertir hay que pasar el firmware a UEFI o el equipo no arranca.</value></data>
@@ -70,15 +70,15 @@
   <data name="discos.err.letra.usada" xml:space="preserve"><value>La letra {0}: ya está en uso.</value></data>
   <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive solo existe con ReFS.</value></data>
   <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive necesita al menos {0} y la partición tiene {1}.</value></data>
-  <data name="discos.err.refs.home" xml:space="preserve"><value>Esta edición de Windows (Home) no formatea ReFS. Solo se puede como Dev Drive.</value></data>
+  <data name="discos.err.refs.cliente" xml:space="preserve"><value>Esta edición de Windows no formatea ReFS común (Windows contesta "ReFS file system is not supported on this device"). Usá Dev Drive.</value></data>
   <data name="discos.err.integridad.refs" xml:space="preserve"><value>Los flujos de integridad son solo de ReFS.</value></data>
   <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows no formatea FAT32 de más de {0} y la partición tiene {1}. Usá NTFS o exFAT.</value></data>
   <data name="discos.err.sinestilo" xml:space="preserve"><value>El disco {0} no está inicializado: inicializalo primero como MBR o GPT.</value></data>
-  <data name="discos.err.largo.minimo" xml:space="preserve"><value>El tamaño mínimo es 1 MiB.</value></data>
-  <data name="discos.err.alineacion" xml:space="preserve"><value>El offset y el tamaño tienen que ser múltiplos de 1 MiB.</value></data>
+  <data name="discos.err.largo.minimo" xml:space="preserve"><value>El tamaño mínimo es 1 MB.</value></data>
+  <data name="discos.err.alineacion" xml:space="preserve"><value>El offset y el tamaño tienen que ser múltiplos de 1 MB.</value></data>
   <data name="discos.err.sinhueco" xml:space="preserve"><value>No hay un espacio sin asignar de {0} en ese offset del disco {1}.</value></data>
   <data name="discos.err.mbr.cuatro" xml:space="preserve"><value>Un disco MBR admite 4 particiones primarias como máximo.</value></data>
-  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR no direcciona más allá de 2 TiB.</value></data>
+  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR no direcciona más allá de 2 TB.</value></data>
   <data name="discos.err.letra.sinformato" xml:space="preserve"><value>Para asignar letra a la partición nueva hay que formatearla (--fs).</value></data>
   <data name="discos.err.formato.especial" xml:space="preserve"><value>No se formatea una partición {0}.</value></data>
   <data name="discos.err.letra.sinletra" xml:space="preserve"><value>La partición {0} no tiene letra para quitar.</value></data>

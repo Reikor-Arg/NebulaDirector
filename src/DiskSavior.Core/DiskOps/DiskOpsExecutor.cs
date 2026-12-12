@@ -178,7 +178,7 @@ public sealed class DiskOpsExecutor
             case ConvertStyle r:
             {
                 Revalidate(plan, null, r.Disk);
-                bool empty = _layout.Read().FirstOrDefault(d => d.Disk.Number == r.Disk.Number)?.Partitions.Count == 0;
+                bool empty = _layout.Read().FirstOrDefault(d => d.Disk.Number == r.Disk.Number) is { } cur && DiskOpsPlanner.IsEmptyDisk(cur);
                 if (empty)
                 {
                     _api.ConvertEmpty(r.Disk, r.Target);

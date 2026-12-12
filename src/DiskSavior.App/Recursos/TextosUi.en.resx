@@ -93,7 +93,7 @@
   <data name="ui.dlg.avisos" xml:space="preserve"><value>Warnings</value></data>
   <data name="ui.dlg.confirmar" xml:space="preserve"><value>To confirm, type {0}:</value></data>
   <data name="ui.vista.volver" xml:space="preserve"><value>Back to the disks</value></data>
-  <data name="ui.campo.tamano" xml:space="preserve"><value>Size (MiB)</value></data>
+  <data name="ui.campo.tamano" xml:space="preserve"><value>Size (MB)</value></data>
   <data name="ui.campo.tamano.actual" xml:space="preserve"><value>Current size</value></data>
   <data name="ui.campo.fs" xml:space="preserve"><value>File system</value></data>
   <data name="ui.campo.etiqueta" xml:space="preserve"><value>Label</value></data>
@@ -105,8 +105,8 @@
   <data name="ui.campo.integridad" xml:space="preserve"><value>Data integrity (ReFS only)</value></data>
   <data name="ui.campo.nota.refs" xml:space="preserve"><value>On Windows Home, ReFS can only be used as a Dev Drive. Dev Drive needs a partition of at least {0}.</value></data>
   <data name="ui.val.sinrango" xml:space="preserve"><value>There is no valid size range for this partition.</value></data>
-  <data name="ui.val.tamano.menor" xml:space="preserve"><value>The size must be at least {0} MiB.</value></data>
-  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>The size cannot exceed {1} MiB.</value></data>
+  <data name="ui.val.tamano.menor" xml:space="preserve"><value>The size must be at least {0} MB.</value></data>
+  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>The size cannot exceed {1} MB.</value></data>
   <data name="ui.op.ok" xml:space="preserve"><value>Done: {0}</value></data>
   <data name="ui.op.fallo" xml:space="preserve"><value>Could not complete: {0}</value></data>
   <data name="ui.op.sinservicio" xml:space="preserve"><value>This operation is not available right now.</value></data>

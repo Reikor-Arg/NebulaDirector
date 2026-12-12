@@ -93,7 +93,7 @@
   <data name="ui.dlg.avisos" xml:space="preserve"><value>Atención</value></data>
   <data name="ui.dlg.confirmar" xml:space="preserve"><value>Para confirmar, escribí {0}:</value></data>
   <data name="ui.vista.volver" xml:space="preserve"><value>Volver a los discos</value></data>
-  <data name="ui.campo.tamano" xml:space="preserve"><value>Tamaño (MiB)</value></data>
+  <data name="ui.campo.tamano" xml:space="preserve"><value>Tamaño (MB)</value></data>
   <data name="ui.campo.tamano.actual" xml:space="preserve"><value>Tamaño actual</value></data>
   <data name="ui.campo.fs" xml:space="preserve"><value>Sistema de archivos</value></data>
   <data name="ui.campo.etiqueta" xml:space="preserve"><value>Etiqueta</value></data>
@@ -105,8 +105,8 @@
   <data name="ui.campo.integridad" xml:space="preserve"><value>Integridad de datos (solo ReFS)</value></data>
   <data name="ui.campo.nota.refs" xml:space="preserve"><value>ReFS en Windows Home solo se puede usar como Dev Drive. Dev Drive pide una partición de al menos {0}.</value></data>
   <data name="ui.val.sinrango" xml:space="preserve"><value>No hay un rango de tamaño válido para esta partición.</value></data>
-  <data name="ui.val.tamano.menor" xml:space="preserve"><value>El tamaño tiene que ser de al menos {0} MiB.</value></data>
-  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>El tamaño no puede pasar de {1} MiB.</value></data>
+  <data name="ui.val.tamano.menor" xml:space="preserve"><value>El tamaño tiene que ser de al menos {0} MB.</value></data>
+  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>El tamaño no puede pasar de {1} MB.</value></data>
   <data name="ui.op.ok" xml:space="preserve"><value>Listo: {0}</value></data>
   <data name="ui.op.fallo" xml:space="preserve"><value>No se pudo completar: {0}</value></data>
   <data name="ui.op.sinservicio" xml:space="preserve"><value>Esta operación no está disponible en este momento.</value></data>

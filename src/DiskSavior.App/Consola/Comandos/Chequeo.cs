@@ -29,6 +29,7 @@ namespace DiskSavior.App.Consola.Comandos
 
             var res = ChkdskOutput.Parse(r.Output, r.ExitCode);
             Console.WriteLine(Textos.T("superficie.chk." + res.Outcome, r.ExitCode));
+            if (res.NoRecordsNote) Console.WriteLine(Textos.T("superficie.chk.nota.spotfix"));
             if (res.BadSectorKb > 0) Console.WriteLine(Textos.T("superficie.chk.sectores", res.BadSectorKb));
             var informe = SurfaceReports.FromCheck(letra + ":", c.Modo, r, inicio, DateTime.UtcNow);
             try { Console.WriteLine(Textos.T("superficie.informe", s.Informes.WriteHtml(informe, Operaciones.DirInformes))); }

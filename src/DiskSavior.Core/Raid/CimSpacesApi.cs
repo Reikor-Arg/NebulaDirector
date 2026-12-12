@@ -7,7 +7,7 @@ namespace DiskSavior.Core.Raid;
 /// <summary>
 /// ISpacesApi real: root\Microsoft\Windows\Storage. La llamada es la que anduvo en la VM (Windows 11 Pro):
 /// MSFT_StorageSubSystem 'Windows Storage*'.CreateStoragePool, MSFT_StoragePool.CreateVirtualDisk, MSFT_Disk.Initialize/CreatePartition,
-/// MSFT_Volume.Format; se borra con Delete (DeleteObject) del disco virtual y después del pool. Necesita admin.
+/// MSFT_Volume.Format; se borra con DeleteObject (Delete() no está soportado) del disco virtual y después del pool. Necesita admin.
 /// </summary>
 public sealed class CimSpacesApi : ISpacesApi
 {
@@ -23,6 +23,27 @@ public sealed class CimSpacesApi : ISpacesApi
     private static ManagementObjectCollection Query(ManagementScope scope, string wql) =>
         new ManagementObjectSearcher(scope, new ObjectQuery(wql)).Get();
 
+    private const long Slab = 256L * 1024 * 1024;
+
+    private static long RoundDown(long bytes) => bytes / Slab * Slab;
+
+    /// <summary>Error de una llamada WMI de Espacios, con el código de retorno para poder decidir si se reintenta.</summary>
+    private sealed class SpacesCallException(string message, uint code) : IOException(message) { public uint Code { get; } = code; }
+
+    /// <summary>MSFT_StoragePool.GetSupportedSize: el disco virtual más grande que Windows deja crear con esa resiliencia (VirtualDiskSizeMax).</summary>
+    private static long? SupportedMax(ManagementObject pool, string resiliency)
+    {
+        try
+        {
+            var ps = pool.GetMethodParameters("GetSupportedSize");
+            ps["ResiliencySettingName"] = resiliency;
+            var r = pool.InvokeMethod("GetSupportedSize", ps, null);
+            if (r is null || (r["ReturnValue"] is { } rv && Convert.ToUInt32(rv) != 0)) return null;
+            return r["VirtualDiskSizeMax"] is { } v ? Convert.ToInt64(v) : null;
+        }
+        catch (ManagementException) { return null; }
+    }
+
     private static ManagementBaseObject Call(ManagementObject o, string method, params (string name, object value)[] args)
     {
         var ps = o.GetMethodParameters(method);
@@ -30,7 +51,7 @@ public sealed class CimSpacesApi : ISpacesApi
         var r = o.InvokeMethod(method, ps, null);
         uint rv = r?["ReturnValue"] is { } x ? Convert.ToUInt32(x) : 0;
         if (rv != 0)
-            throw new IOException($"{o.ClassPath.ClassName}.{method} devolvió {rv}{(rv == 4096 ? " (Windows lo dejó como trabajo asincrónico)" : DiskTools.DescribeStorageError(rv))}.");
+            throw new SpacesCallException($"{o.ClassPath.ClassName}.{method} devolvió {rv}{DiskTools.DescribeStorageError(rv)}.", rv);
         return r!;
     }
 
@@ -174,7 +195,23 @@ public sealed class CimSpacesApi : ISpacesApi
         };
         if (resiliency != ResiliencyKind.Simple) args.Add(("NumberOfDataCopies", (ushort)dataCopies));
         if (resiliency == ResiliencyKind.Parity) args.Add(("NumberOfColumns", (ushort)columns));
-        Call(p, "CreateVirtualDisk", args.ToArray());
+        var resName = (string)args[2].Item2;
+
+        // Un disco Fixed no puede pasar de lo que Windows dice que soporta este pool para esa resiliencia (el cálculo propio es una estimación).
+        long size = sizeBytes;
+        if (!thin && SupportedMax(p, resName) is { } max0 && max0 > 0 && max0 < size) size = RoundDown(max0);
+        for (int attempt = 0; ; attempt++)
+        {
+            args[1] = ("Size", (ulong)size);
+            try { Call(p, "CreateVirtualDisk", args.ToArray()); break; }
+            catch (SpacesCallException ex) when (ex.Code == 1 && !thin && attempt < 4)
+            {
+                // 1 = no soportado: casi siempre es el tamaño. Se reintenta con el máximo que informa Windows (o, si no lo informa, un escalón menos).
+                long next = SupportedMax(p, resName) is { } m && m > 0 && RoundDown(m) < size ? RoundDown(m) : size - Slab;
+                if (next < Slab) throw;
+                size = next;
+            }
+        }
 
         // El disco de Windows del disco virtual aparece un rato después.
         var until = DateTime.UtcNow.AddSeconds(60);
@@ -240,12 +277,12 @@ public sealed class CimSpacesApi : ISpacesApi
         var scope = Scope();
         using var p = FindPool(scope, pool) ?? throw new IOException($"No existe el pool '{pool}'.");
         using var vd = FindVirtualDisk(p, name) ?? throw new IOException($"No existe el disco virtual '{name}' en el pool '{pool}'.");
-        vd.Delete();
+        Call(vd, "DeleteObject");
     }
 
     public void DeletePool(string name)
     {
         using var p = FindPool(Scope(), name) ?? throw new IOException($"No existe el pool '{name}'.");
-        p.Delete();
+        Call(p, "DeleteObject");
     }
 }

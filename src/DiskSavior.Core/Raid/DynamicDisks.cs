@@ -1,3 +1,4 @@
+using System.Globalization;
 using DiskSavior.Core.Clone;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.Disks;
@@ -12,8 +13,8 @@ namespace DiskSavior.Core.Raid;
 /// </summary>
 public sealed class DynamicDisks : IDynamicDisks
 {
-    /// <summary>Lo que se deja libre en cada disco para la base de datos LDM.</summary>
-    public const long Margin = 16L * 1024 * 1024;
+    /// <summary>Lo que se deja libre en cada disco para la base de datos LDM si no se puede leer el libre real (medido: un disco de 8 GB queda con 8175 MB libres tras convertir).</summary>
+    public const long Margin = 32L * 1024 * 1024;
     public const int MinDisks = 2;
 
     private readonly DiskText _t;
@@ -63,8 +64,12 @@ public sealed class DynamicDisks : IDynamicDisks
         return new DynamicPlan(kind, usable, warnings);
     }
 
-    /// <summary>Guion de diskpart (puro, se prueba sin Windows).</summary>
-    public static string[] Script(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks)
+    /// <summary>Guion de diskpart (puro, se prueba sin Windows). Con el margen fijo; <see cref="CreateAsync"/> usa el libre real que informa diskpart.</summary>
+    public static string[] Script(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks) =>
+        PrepareScript(disks, listDisks: false).Concat(CreateScript(kind, disks, FallbackPerDiskMb(disks))).ToArray();
+
+    /// <summary>Convierte cada disco a dinámico (y, si se pide, lista los discos para leer el libre real).</summary>
+    public static string[] PrepareScript(IReadOnlyList<DiskInfo> disks, bool listDisks = true)
     {
         var lines = new List<string>();
         foreach (var d in disks)
@@ -75,7 +80,15 @@ public sealed class DynamicDisks : IDynamicDisks
             if (d.Style == PartitionStyleKind.Raw) lines.Add("convert gpt noerr");
             lines.Add("convert dynamic");
         }
-        long perMb = (disks.Min(d => d.SizeBytes) - Margin) / SpacePlanner.MiB;
+        if (listDisks) lines.Add("list disk");
+        return lines.ToArray();
+    }
+
+    private static long FallbackPerDiskMb(IReadOnlyList<DiskInfo> disks) => PerDisk(disks) / SpacePlanner.MiB;
+
+    public static string[] CreateScript(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks, long perMb)
+    {
+        var lines = new List<string>();
         var ids = string.Join(",", disks.Select(d => d.Number));
         switch (kind)
         {
@@ -96,6 +109,34 @@ public sealed class DynamicDisks : IDynamicDisks
         return lines.ToArray();
     }
 
+    private static readonly System.Text.RegularExpressions.Regex ListDiskRow = new(
+        @"^\s*[^\d\s]+\s+(\d+)\s+.+?\s(\d+)\s+(B|KB|MB|GB|TB)\s+(\d+)\s+(B|KB|MB|GB|TB)(\s|$)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
+
+    /// <summary>
+    /// Tamaño por disco (MB) para el volumen: el libre real que muestra "list disk" tras convertir, menos 1 MB. diskpart redondea el
+    /// libre a GB en los discos grandes: ahí (o si no se pudo leer) se usa el tamaño menos <see cref="Margin"/>. Devuelve el mínimo de todos.
+    /// </summary>
+    public static long PerDiskMb(string listDiskOutput, IReadOnlyList<DiskInfo> disks)
+    {
+        var free = new Dictionary<int, long>();
+        foreach (System.Text.RegularExpressions.Match m in ListDiskRow.Matches(listDiskOutput ?? ""))
+        {
+            var unit = m.Groups[5].Value.ToUpperInvariant();
+            if (unit is "GB" or "TB") continue;   // redondeado: no sirve
+            long v = long.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture);
+            free[int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)] = unit switch { "B" => v >> 20, "KB" => v >> 10, _ => v };
+        }
+        long best = long.MaxValue;
+        foreach (var d in disks)
+        {
+            long fallback = Math.Max(0, d.SizeBytes - Margin) / SpacePlanner.MiB;
+            long mb = free.TryGetValue(d.Number, out var f) && f > 1 ? f - 1 : fallback;
+            best = Math.Min(best, mb);
+        }
+        return best == long.MaxValue ? 0 : best;
+    }
+
     public Task CreateAsync(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks, CancellationToken ct) => Task.Run(() =>
     {
         Plan(kind, disks, _edition());
@@ -109,6 +150,7 @@ public sealed class DynamicDisks : IDynamicDisks
             _check.CheckDisk(now);
         }
         ct.ThrowIfCancellationRequested();
-        _diskpart(Script(kind, disks));
+        var listado = _diskpart(PrepareScript(disks));
+        _diskpart(CreateScript(kind, disks, PerDiskMb(listado, disks)));
     }, ct);
 }

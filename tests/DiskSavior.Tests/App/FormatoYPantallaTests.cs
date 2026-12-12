@@ -28,20 +28,31 @@ public class FormatoYPantallaTests
     {
         ConIdioma("es", () =>
         {
-            Assert.Equal("11,98 GiB", Formato.Bytes((long)(11.98 * GiB)));
-            Assert.Equal("16 MiB", Formato.Bytes(16 * MiB));
+            Assert.Equal("11,98 GB", Formato.Bytes((long)(11.98 * GiB)));
+            Assert.Equal("16 MB", Formato.Bytes(16 * MiB));
             Assert.Equal("512 B", Formato.Bytes(512));
             Assert.Equal("12.288", Formato.Numero(12288));
             Assert.Equal("42,5", Formato.Decimal1(42.5));
-            Assert.Equal("1,5 GiB", ClonePlanner.Fmt(GiB + GiB / 2));   // los planes de Core usan el mismo formateador
+            Assert.Equal("1,5 GB", ClonePlanner.Fmt(GiB + GiB / 2));   // los planes de Core usan el mismo formateador
         });
         ConIdioma("en", () =>
         {
-            Assert.Equal("11.98 GiB", Formato.Bytes((long)(11.98 * GiB)));
+            Assert.Equal("11.98 GB", Formato.Bytes((long)(11.98 * GiB)));
             Assert.Equal("12,288", Formato.Numero(12288));
             Assert.Equal("42.5", Formato.Decimal1(42.5));
-            Assert.Equal("1.5 GiB", ClonePlanner.Fmt(GiB + GiB / 2));
+            Assert.Equal("1.5 GB", ClonePlanner.Fmt(GiB + GiB / 2));
         });
+    }
+
+    [Fact]
+    public void LosTamanosSeMuestranComoWindowsBase1024ConEtiquetasKbMbGb()
+    {
+        var es = new System.Globalization.CultureInfo("es-AR");
+        Assert.Equal("465,76 GB", ByteFormat.Format(500_107_862_016L, es));   // un disco de "500 GB" comerciales (500.107.862.016 bytes)
+        Assert.Equal("931,32 GB", ByteFormat.Format(1_000_000_000_000L, es));
+        Assert.Equal("1 KB", ByteFormat.Format(1024));
+        Assert.Equal("1023 B", ByteFormat.Format(1023));
+        Assert.Equal("2 TB", ByteFormat.Format(2L * 1024 * 1024 * 1024 * 1024));
     }
 
     [Fact]
@@ -59,7 +70,7 @@ public class FormatoYPantallaTests
                 var texto = string.Join("\n", plan.Steps);
                 Assert.DoesNotContain("\"\"", texto);
                 Assert.DoesNotContain(hueco.Offset.ToString(), texto);
-                Assert.Contains("GiB", texto);
+                Assert.Contains("GB", texto);
                 Assert.DoesNotContain("!", texto);
                 var conEtiqueta = planner.Plan(new CreatePartition(d.Disk, hueco.Offset, 10 * GiB, VolumeFileSystem.Ntfs, "Datos", 'T'));
                 Assert.Contains("\"Datos\"", string.Join("\n", conEtiqueta.Steps));

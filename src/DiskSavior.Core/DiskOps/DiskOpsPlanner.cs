@@ -30,6 +30,11 @@ public sealed class DiskOpsPlanner
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
 
+    /// <summary>Un disco GPT que solo trae la partición reservada de Microsoft (MSR) cuenta como vacío (así lo deja "convert gpt").</summary>
+    public static bool OnlyMsr(IReadOnlyList<PartitionInfo> parts) => parts.All(p => p.GptType == ClonePlanner.GptMsr);
+
+    public static bool IsEmptyDisk(DiskView dv) => dv.Partitions.All(p => p.Kind == PartitionKind.Msr);
+
     public DiskOpPlan Plan(DiskOpRequest request) => request switch
     {
         CreatePartition r => PlanCreate(r),
@@ -111,7 +116,7 @@ public sealed class DiskOpsPlanner
     {
         if (devDrive && fs != VolumeFileSystem.ReFS) throw Err("discos.err.devdrive.refs");
         if (devDrive && length < DevDriveMinBytes) throw Err("discos.err.devdrive.tamano", Size(DevDriveMinBytes), Size(length));
-        if (fs == VolumeFileSystem.ReFS && !devDrive && WindowsEdition.IsHome(_edition)) throw Err("discos.err.refs.home");
+        if (fs == VolumeFileSystem.ReFS && !devDrive && WindowsEdition.NoPlainRefs(_edition)) throw Err("discos.err.refs.cliente");
         if (integrity && fs != VolumeFileSystem.ReFS) throw Err("discos.err.integridad.refs");
         if (fs == VolumeFileSystem.Fat32 && length > Fat32MaxBytes) throw Err("discos.err.fat32.grande", Size(Fat32MaxBytes), Size(length));
         CheckLabel(label, FsName(fs));
@@ -286,7 +291,7 @@ public sealed class DiskOpsPlanner
         var tgt = r.Target.ToString().ToUpperInvariant();
         var warnings = new List<string>();
 
-        if (dv.Partitions.Count == 0)
+        if (IsEmptyDisk(dv))
         {
             RejectProtected(dv);
             warnings.Add(_t("discos.aviso.convertir.vacio"));

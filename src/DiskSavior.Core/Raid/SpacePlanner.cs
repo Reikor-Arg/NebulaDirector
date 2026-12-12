@@ -15,8 +15,12 @@ public sealed class SpacePlanner
     public const long GiB = 1024 * MiB;
     /// <summary>Granularidad de los discos virtuales de Windows (slab).</summary>
     public const long Slab = 256 * MiB;
-    /// <summary>Estimación de lo que Windows reserva por disco para los metadatos del pool.</summary>
-    public const long ReservePerDisk = GiB;
+    /// <summary>
+    /// Estimación (conservadora) de lo que Windows reserva por disco para los metadatos del pool y la caché de escritura.
+    /// Medido en la VM: con 1 GiB un espejo de 7 GB sobre discos de 8 y 12 GB y una paridad de 10 GB sobre 8+12+6 GB fallaban
+    /// (CreateVirtualDisk devolvió 1). El máximo exacto lo informa Windows (GetSupportedSize) al crear el disco virtual.
+    /// </summary>
+    public const long ReservePerDisk = 2 * GiB;
     public const int MaxNameLength = 64;
     /// <summary>Medido en la VM: un espejo de dos copias ocupa en el pool unas 2,5 veces su tamaño (caché de escritura).</summary>
     public const double MirrorFootprint = 2.5;
@@ -49,7 +53,7 @@ public sealed class SpacePlanner
     public void CheckDisk(DiskInfo d)
     {
         if (d.IsBoot || d.IsSystem) throw Err("raid.err.sistema", d.Number);
-        if (d.Partitions.Count > 0) throw Err("raid.err.particiones", d.Number, d.Partitions.Count);
+        if (!DiskOpsPlanner.OnlyMsr(d.Partitions)) throw Err("raid.err.particiones", d.Number, d.Partitions.Count);
         if (!CloneSafety.HasIdentity(d)) throw Err("raid.err.sinidentidad", d.Number);
     }
 

@@ -109,8 +109,33 @@ public class DynamicDisksTests
         var (d, scripts, asserted) = Make(discos);
         await d.CreateAsync(DynamicVolumeKind.Striped, discos, CancellationToken.None);
         Assert.Equal(2, asserted.Count);
-        Assert.Single(scripts);
-        Assert.Equal(DynamicDisks.Script(DynamicVolumeKind.Striped, discos), scripts[0]);
+        Assert.Equal(2, scripts.Count);
+        Assert.Equal(DynamicDisks.PrepareScript(discos), scripts[0]);
+        Assert.Equal(DynamicDisks.Script(DynamicVolumeKind.Striped, discos)[^3..], scripts[1]);
+    }
+
+    private const string ListDisk = @"
+  Disk ###  Status         Size     Free     Dyn  Gpt
+  --------  -------------  -------  -------  ---  ---
+  Disk 0    Online           64 GB      0 B        *
+  Disk 3    Online         8192 MB  8175 MB   *   *
+  Disk 4    Online           12 GB    11 GB   *   *
+";
+
+    [Fact]
+    public void ElTamanoDelVolumenSaleDelLibreRealQueInformaDiskpartMenosUnMb()
+    {
+        var discos = new[] { Disk(3, 8), Disk(4, 12) };
+        Assert.Equal(8174, DynamicDisks.PerDiskMb(ListDisk, discos));
+        Assert.Equal(8174, DynamicDisks.PerDiskMb(ListDisk.Replace("Disk ", "Disco ").Replace("Online", "En línea"), discos));
+    }
+
+    [Fact]
+    public void SiDiskpartRedondeaAGbOnoSeLeeSeUsaElMargenFijo()
+    {
+        var discos = new[] { Disk(4, 12) };
+        Assert.Equal((12 * GiB - DynamicDisks.Margin) / (1024 * 1024), DynamicDisks.PerDiskMb(ListDisk, discos));
+        Assert.Equal((12 * GiB - DynamicDisks.Margin) / (1024 * 1024), DynamicDisks.PerDiskMb("ok", discos));
     }
 
     [Fact]

@@ -15,7 +15,7 @@ public static class DiskTexts
 public sealed record CreatedPartition(int Number, long Offset);
 
 /// <summary>
-/// Todo lo que toca Windows (WMI de Storage, diskpart, format.exe). Cada método que modifica algo se llama DESPUÉS de
+/// Todo lo que toca Windows (WMI de Storage, diskpart, format.com). Cada método que modifica algo se llama DESPUÉS de
 /// <see cref="AssertDisk"/> / <see cref="AssertPartition"/>, que el ejecutor invoca justo antes. Se reemplaza por un fake en los tests.
 /// </summary>
 public interface IStorageApi
@@ -32,7 +32,7 @@ public interface IStorageApi
     /// <summary>MSFT_Volume.Format. Espera a que aparezca el volumen de la partición.</summary>
     void FormatVolume(PartitionRef partition, VolumeFileSystem fs, string? label, bool full, bool integrity);
 
-    /// <summary>Dev Drive: format.exe /DevDrv (WMI no trae el parámetro). La partición tiene que tener letra.</summary>
+    /// <summary>Dev Drive: format.com /DevDrv (WMI no trae el parámetro). La partición tiene que tener letra.</summary>
     void FormatDevDrive(PartitionRef partition, char letter, string? label);
 
     /// <summary>Letra actual de la partición (null = sin letra).</summary>

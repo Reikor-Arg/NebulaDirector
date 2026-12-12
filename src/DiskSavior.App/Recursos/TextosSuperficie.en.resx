@@ -17,6 +17,7 @@
   <data name="superficie.chk.novolumen" xml:space="preserve"><value>Drive {0}: not found.</value></data>
   <data name="superficie.chk.empezando" xml:space="preserve"><value>chkdsk {0} ({1})...</value></data>
   <data name="superficie.chk.sistema" xml:space="preserve"><value>{0} is the system volume: /f /r is scheduled for the next restart, it does not run now.</value></data>
+  <data name="superficie.chk.nota.spotfix" xml:space="preserve"><value>Note: chkdsk /spotfix exited with code 3 but processed 0 corruption records; the volume is healthy.</value></data>
   <data name="superficie.chk.Clean" xml:space="preserve"><value>chkdsk: no problems found.</value></data>
   <data name="superficie.chk.Repaired" xml:space="preserve"><value>chkdsk: found problems and fixed them.</value></data>
   <data name="superficie.chk.ErrorsFound" xml:space="preserve"><value>chkdsk: errors remain. Run the check with --fix.</value></data>

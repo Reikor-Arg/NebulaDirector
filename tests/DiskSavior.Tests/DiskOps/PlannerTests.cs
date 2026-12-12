@@ -145,7 +145,7 @@ public class PlannerTests
         var grande = DataDisk(parts: new[] { Part(1, 1, 40 * 1024, "E") });
         Assert.StartsWith("discos.err.fat32.grande", Err(() => Planner(grande).Planner.Plan(new FormatPartition(Ref(grande, 1), VolumeFileSystem.Fat32, null))));
         var home = Planner(d, WindowsEditionKind.Core).Planner;
-        Assert.StartsWith("discos.err.refs.home", Err(() => home.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null))));
+        Assert.StartsWith("discos.err.refs.cliente", Err(() => home.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null))));
         Assert.StartsWith("discos.err.devdrive.refs", Err(() => pro.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.Ntfs, null, DevDrive: true))));
         Assert.StartsWith("discos.err.devdrive.tamano", Err(() => pro.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null, DevDrive: true))));  // 10 GiB < 50
         Assert.StartsWith("discos.err.integridad.refs", Err(() => pro.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.Ntfs, null, Integrity: true))));
@@ -269,6 +269,41 @@ public class PlannerTests
         Assert.StartsWith("discos.paso.limpiar", plan.Steps[0]);
         var g = DataDisk(parts: Array.Empty<PartitionInfo>());
         Assert.False(Planner(g).Planner.Plan(new ConvertStyle(g, PartitionStyleKind.Mbr)).Destructive);
+    }
+
+    [Fact]
+    public void UnDiscoGptConSoloLaMsrCuentaComoVacioParaConvertir()
+    {
+        var msr = DataDisk(parts: new[] { Part(1, 1, 16, null, null, LayoutBuilder.GptMsr) });
+        var plan = Planner(msr).Planner.Plan(new ConvertStyle(msr, PartitionStyleKind.Mbr));
+        Assert.False(plan.Destructive);
+        Assert.StartsWith("discos.paso.limpiar", plan.Steps[0]);
+        var conDatos = DataDisk(parts: new[] { Part(1, 1, 16, null, null, LayoutBuilder.GptMsr), Part(2, 20, 100, "E") });
+        Assert.StartsWith("discos.err.convertir.gptmbr", Err(() => Planner(conDatos).Planner.Plan(new ConvertStyle(conDatos, PartitionStyleKind.Mbr))));
+    }
+
+    [Fact]
+    public void ReFsComunSeRechazaEnHomeYProPeroDevDriveSeAcepta()
+    {
+        var d = DataDisk(parts: new[] { Part(1, 1, 60 * 1024, "E") });
+        foreach (var ed in new[] { WindowsEditionKind.Core, WindowsEditionKind.Professional })
+        {
+            var pl = Planner(d, ed).Planner;
+            Assert.StartsWith("discos.err.refs.cliente", Err(() => pl.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null))));
+            Assert.NotNull(pl.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null, DevDrive: true)));
+        }
+        Assert.NotNull(Planner(d, WindowsEditionKind.Other).Planner.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null)));
+        Assert.Equal(WindowsEditionKind.Other, WindowsEdition.Parse("ProfessionalWorkstation"));
+        Assert.Equal(WindowsEditionKind.Professional, WindowsEdition.Parse("Professional"));
+    }
+
+    [Fact]
+    public void LaEtiquetaDeDevDriveEnLaLineaDeComandosNoLlevaEspaciosNiSimbolos()
+    {
+        Assert.True(DiskSavior.Core.DiskOps.WmiStorageApi.SafeInlineLabel("Dev_Drive-1.0"));
+        Assert.False(DiskSavior.Core.DiskOps.WmiStorageApi.SafeInlineLabel("Mi disco"));
+        Assert.False(DiskSavior.Core.DiskOps.WmiStorageApi.SafeInlineLabel("a&b"));
+        Assert.False(DiskSavior.Core.DiskOps.WmiStorageApi.SafeInlineLabel(""));
     }
 
     [Fact]

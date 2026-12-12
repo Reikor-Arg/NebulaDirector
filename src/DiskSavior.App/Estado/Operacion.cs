@@ -109,6 +109,7 @@ internal sealed class OperacionChequeo : IOperacionUi
             var r = await Task.Run(() => _chk.RunAsync(_particion, _modo, progreso, ct), CancellationToken.None).ConfigureAwait(false);
             var res = ChkdskOutput.Parse(r.Output, r.ExitCode);
             var texto = Textos.T("superficie.chk." + res.Outcome, r.ExitCode);
+            if (res.NoRecordsNote) texto += Environment.NewLine + Textos.T("superficie.chk.nota.spotfix");
             if (res.BadSectorKb > 0) texto += Environment.NewLine + Textos.T("superficie.chk.sectores", res.BadSectorKb);
             string? ruta = null;
             if (_informes is not null)

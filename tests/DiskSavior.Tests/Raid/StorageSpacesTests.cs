@@ -18,7 +18,7 @@ public class StorageSpacesTests
         await s.CreateSpaceAsync(Spec(letter: 'R'), disks, CancellationToken.None);
         Assert.Equal(3, api.Calls.Count);
         Assert.Equal("CreatePool:datos:1,2", api.Calls[0]);
-        Assert.Equal($"CreateVirtualDisk:datos:datos:Mirror:2:0:{7 * GiB}:False", api.Calls[1]);
+        Assert.Equal($"CreateVirtualDisk:datos:datos:Mirror:2:0:{6 * GiB}:False", api.Calls[1]);
         Assert.Equal("InitializeAndFormat:9:Ntfs:datos:R", api.Calls[2]);
         Assert.Equal(2, asserted.Count);   // identidad por WMI de cada disco
     }
