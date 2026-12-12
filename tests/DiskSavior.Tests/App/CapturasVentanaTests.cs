@@ -166,13 +166,10 @@ public class CapturasVentanaTests
     }
 
     private static IReadOnlyList<DiskView> Fijos { get; } = new DiscosDeEjemplo().Read();   // mismos objetos en cada lectura: el planificador compara GUID
-    /// <summary>Los discos de ejemplo con la letra como la informa Windows de verdad: una sola letra, sin dos puntos.</summary>
+    /// <summary>Los discos de ejemplo (la letra va sola, como la informa Windows: sin dos puntos).</summary>
     private sealed class LayoutFijo : IDiskLayout
     {
-        private static readonly IReadOnlyList<DiskView> Vistas = Fijos.Select(d => d with
-        {
-            Partitions = d.Partitions.Select(p => p with { Info = p.Info with { DriveLetter = p.Info.DriveLetter?.TrimEnd(':') } }).ToList(),
-        }).ToList();
+        private static readonly IReadOnlyList<DiskView> Vistas = Fijos;
         public IReadOnlyList<DiskView> Read() => Vistas;
     }
 

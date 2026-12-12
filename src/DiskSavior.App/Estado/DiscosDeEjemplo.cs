@@ -27,22 +27,22 @@ internal sealed class DiscosDeEjemplo : IDiskLayout
 
     private static DiskView Disco0() => Armar(0, "Samsung SSD 840 EVO 500GB", 465 * GiB, PartitionStyleKind.Mbr, true, LayoutMarks.System,
         P(1, MiB, 500 * MiB, null, 0x07, null, "NTFS", PartitionKind.System, LayoutMarks.System, "Reservada del sistema", 330 * MiB, true),
-        P(2, 501 * MiB, 120 * GiB, null, 0x07, "C:", "NTFS", PartitionKind.Basic, LayoutMarks.System, "Windows", 78 * GiB),
-        P(3, 501 * MiB + 120 * GiB, 300 * GiB, null, 0x07, "D:", "NTFS", PartitionKind.Basic, LayoutMarks.None, "Datos", 212 * GiB));
+        P(2, 501 * MiB, 120 * GiB, null, 0x07, "C", "NTFS", PartitionKind.Basic, LayoutMarks.System, "Windows", 78 * GiB),
+        P(3, 501 * MiB + 120 * GiB, 300 * GiB, null, 0x07, "D", "NTFS", PartitionKind.Basic, LayoutMarks.None, "Datos", 212 * GiB));
 
     private static DiskView Disco1() => Armar(1, "WD Black SN770 1TB", 931 * GiB, PartitionStyleKind.Gpt, false, LayoutMarks.None,
         P(1, MiB, 260 * MiB, Efi, null, null, "FAT32", PartitionKind.Efi, LayoutMarks.None, "EFI", 60 * MiB),
         P(2, 261 * MiB, 16 * MiB, Msr, null, null, null, PartitionKind.Msr, LayoutMarks.None, null, null),
-        P(3, 277 * MiB, 400 * GiB, Datos, null, "E:", "NTFS", PartitionKind.Basic, LayoutMarks.BitLocker, "Trabajo", 250 * GiB),
-        P(4, 277 * MiB + 400 * GiB, 400 * GiB, Datos, null, "F:", "ReFS", PartitionKind.Basic, LayoutMarks.None, "Proyectos", 120 * GiB),
+        P(3, 277 * MiB, 400 * GiB, Datos, null, "E", "NTFS", PartitionKind.Basic, LayoutMarks.BitLocker, "Trabajo", 250 * GiB),
+        P(4, 277 * MiB + 400 * GiB, 400 * GiB, Datos, null, "F", "ReFS", PartitionKind.Basic, LayoutMarks.None, "Proyectos", 120 * GiB),
         P(5, 931 * GiB - 1025 * MiB, 1024 * MiB, Recuperacion, null, null, "NTFS", PartitionKind.Recovery, LayoutMarks.None, "Recuperación", 520 * MiB));
 
     private static DiskView Disco2() => Armar(2, "ADATA SU650 960GB", 894 * GiB, PartitionStyleKind.Gpt, false, LayoutMarks.ZfsMember,
-        P(1, MiB, 300 * GiB, Zfs, null, "G:", "ZFS", PartitionKind.Zfs, LayoutMarks.ZfsMember, "tanque", 90 * GiB),
+        P(1, MiB, 300 * GiB, Zfs, null, "G", "ZFS", PartitionKind.Zfs, LayoutMarks.ZfsMember, "tanque", 90 * GiB),
         P(2, MiB + 300 * GiB, 8 * MiB, Zfs, null, null, null, PartitionKind.Zfs, LayoutMarks.ZfsMember, null, null));
 
     private static DiskView Disco3() => Armar(3, "Kingston DataTraveler 16GB", 14 * GiB, PartitionStyleKind.Mbr, false, LayoutMarks.None,
-        P(1, MiB, 14 * GiB - 2 * MiB, null, 0x0C, "H:", "FAT32", PartitionKind.Basic, LayoutMarks.None, "USB", 3 * GiB, true));
+        P(1, MiB, 14 * GiB - 2 * MiB, null, 0x0C, "H", "FAT32", PartitionKind.Basic, LayoutMarks.None, "USB", 3 * GiB, true));
 
     private static DiskView Disco4() => Armar(4, "Seagate Barracuda 2TB", 1863 * GiB, PartitionStyleKind.Raw, false, LayoutMarks.None);
 }

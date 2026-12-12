@@ -93,7 +93,7 @@ public class CimientosTests
 
     [Fact]
     public void CopyOptionsUsaNtfsPorDefecto() =>
-        Assert.Equal(DestinationProfile.Ntfs, new CopyOptions("a", "b", ConflictMode.Ask).DestinationProfile);
+        Assert.Equal(DestinationProfile.Auto, new CopyOptions("a", "b", ConflictMode.Ask).DestinationProfile);
 
     [Fact]
     public void TodoComandoDeConsolaEstaRegistrado()

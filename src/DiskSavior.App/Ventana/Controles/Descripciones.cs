@@ -15,11 +15,14 @@ internal static class Descripciones
         return string.Join(", ", partes);
     }
 
+    /// <summary>La letra de unidad como se muestra ("D:"). El contrato guarda la letra sola ("D"); los dos puntos se agregan solo acá.</summary>
+    public static string Letra(string letra) => char.ToUpperInvariant(letra.Trim()[0]) + ":";
+
     /// <summary>"C: Windows", la letra sola, la etiqueta o, si no hay nada, el tipo (EFI, MSR...).</summary>
     public static string Nombre(PartitionView p)
     {
         var letra = p.Info.DriveLetter;
-        if (!string.IsNullOrEmpty(letra)) return string.IsNullOrEmpty(p.Label) ? letra : $"{letra} {p.Label}";
+        if (!string.IsNullOrWhiteSpace(letra)) return string.IsNullOrEmpty(p.Label) ? Letra(letra) : $"{Letra(letra)} {p.Label}";
         return !string.IsNullOrEmpty(p.Label) ? p.Label : Textos.T("ui.tipo." + p.Kind.ToString().ToLowerInvariant());
     }
 

@@ -19,7 +19,7 @@ internal sealed class OpVerificar : DialogoOp
                Textos.T("ui.op.subtitulo.part", p.Info.Number, disco.Disk.Number, Descripciones.Nombre(p), Formato.Bytes(p.Info.Length)), 440)
     {
         _ref = Pedidos.Ref(disco, p);
-        _objetivo = p.Info.DriveLetter is { Length: > 0 } l ? char.ToUpperInvariant(l[0]) + ":" : Descripciones.Nombre(p);
+        _objetivo = p.Info.DriveLetter is { Length: > 0 } l ? Descripciones.Letra(l) : Descripciones.Nombre(p);
         var f = new Formulario();
         foreach (var r in new[] { _scan, _spot, _fix }) { r.Margin = new Padding(0, 6, 0, 6); f.Ancha(r); }
         Montar(f);

@@ -21,21 +21,72 @@ internal static unsafe class Metadata
     {
         // El Destino siempre se abre sin seguir el último componente y se comprueba que quedó dentro del Destino.
         uint flags = Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT;
+        string? note;
         // El handle de atributos se abre antes de tocar la DACL, así una DACL restrictiva no nos deja afuera.
-        using var h = Win32.Open(dst, Win32.FILE_WRITE_ATTRIBUTES | Win32.FILE_READ_ATTRIBUTES, Win32.OPEN_EXISTING, flags,
-                                 $"No se pudo abrir {dst} para escribir metadatos");
-        guard.Verify(h, dst);
-        string? note = CopySecurity(src, dst, reparse, guard);
+        using (var h = Win32.Open(dst, Win32.FILE_WRITE_ATTRIBUTES | Win32.FILE_READ_ATTRIBUTES, Win32.OPEN_EXISTING, flags,
+                                  $"No se pudo abrir {dst} para escribir metadatos"))
+        {
+            guard.Verify(h, dst);
+            note = CopySecurity(src, dst, reparse, guard);
 
-        uint attrs = m.Attributes & CopiedAttributes;
-        if (attrs == 0) attrs = Win32.ATTR_NORMAL;
+            uint attrs = m.Attributes & CopiedAttributes;
+            if (attrs == 0) attrs = Win32.ATTR_NORMAL;
+            // Primero los atributos solos (fechas en 0 = "no tocar") y recién después las fechas, como último cambio al elemento:
+            // un sistema de archivos que reescribe mtime/ctime al cambiar atributos o seguridad (ZFS) no pisa lo ya fijado.
+            var attrInfo = new Win32.FILE_BASIC_INFO { FileAttributes = attrs };
+            if (!Win32.SetFileBasicInfo(h, 0, ref attrInfo, (uint)sizeof(Win32.FILE_BASIC_INFO)))
+                throw Win32.Error(Marshal.GetLastWin32Error(), $"No se pudieron escribir los atributos de {dst}");
+            if (!SetTimes(h, m, full: true))
+                throw Win32.Error(Marshal.GetLastWin32Error(), $"No se pudieron escribir las fechas de {dst}");
+        }
+        // Con el handle ya cerrado se relee: si el sistema de archivos reescribió las fechas al cerrar (ZFS), se fijan de nuevo con un handle nuevo.
+        string? dateNote = EnsureTimes(dst, m, guard);
+        return dateNote is null ? note : note is null ? dateNote : note + "; " + dateNote;
+    }
+
+    private static bool SetTimes(Microsoft.Win32.SafeHandles.SafeFileHandle h, FileMeta m, bool full)
+    {
+        // full: las cuatro fechas; si no, solo creación y modificación (0 = "no tocar"), por si el sistema de archivos rechaza o reescribe las otras.
         var info = new Win32.FILE_BASIC_INFO
         {
-            CreationTime = m.Creation, LastAccessTime = m.Access, LastWriteTime = m.Write, ChangeTime = m.Change, FileAttributes = attrs,
+            CreationTime = m.Creation, LastWriteTime = m.Write,
+            LastAccessTime = full ? m.Access : 0, ChangeTime = full ? m.Change : 0,
         };
-        if (!Win32.SetFileBasicInfo(h, 0, ref info, (uint)sizeof(Win32.FILE_BASIC_INFO)))
-            throw Win32.Error(Marshal.GetLastWin32Error(), $"No se pudieron escribir fechas/atributos de {dst}");
-        return note;
+        return Win32.SetFileBasicInfo(h, 0, ref info, (uint)sizeof(Win32.FILE_BASIC_INFO));
+    }
+
+    /// <summary>Las fechas de creación y modificación leídas coinciden con las pedidas (2 s de margen por sistemas de archivos de grano grueso).</summary>
+    internal static bool TimesMatch(FileMeta want, long creation, long write)
+    {
+        const long Tolerance = 2 * 10_000_000;
+        return (want.Creation == 0 || Math.Abs(want.Creation - creation) <= Tolerance)
+               && (want.Write == 0 || Math.Abs(want.Write - write) <= Tolerance);
+    }
+
+    private static string? EnsureTimes(string dst, FileMeta m, DestGuard guard)
+    {
+        bool ok = false;
+        string? error = null;
+        for (int attempt = 0; attempt < 3 && !ok; attempt++)
+        {
+            try
+            {
+                if (attempt > 0)
+                {
+                    // Handle nuevo, solo para fechas, después de haber cerrado el anterior.
+                    using var h = Win32.Open(dst, Win32.FILE_WRITE_ATTRIBUTES | Win32.FILE_READ_ATTRIBUTES, Win32.OPEN_EXISTING,
+                                             Win32.FLAG_BACKUP_SEMANTICS | Win32.FLAG_OPEN_REPARSE_POINT, $"No se pudo reabrir {dst} para las fechas");
+                    guard.Verify(h, dst);
+                    if (!SetTimes(h, m, full: attempt == 1))
+                        throw Win32.Error(Marshal.GetLastWin32Error(), $"No se pudieron reescribir las fechas de {dst}");
+                }
+                var got = Win32.QueryMetaPath(dst, true);
+                ok = TimesMatch(m, got.Creation, got.Write);
+            }
+            catch (UnsafeDestinationException) { throw; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = e.Message; }
+        }
+        return ok ? null : "fechas de creación/modificación no conservadas en el Destino" + (error is null ? "" : $" ({error})");
     }
 
     private static string? CopySecurity(string src, string dst, bool reparse, DestGuard guard)

@@ -30,6 +30,7 @@ internal sealed class CopyRun
     private readonly List<string> _skippedDirs = new();
     private DestGuard _guard = null!;
     private ProtectedDacl? _protect;
+    private DestinationProfile _profile;
 
     public CopyRun(CopyEngine engine, CopyOptions o, IConflictResolver resolver, IProgressSink progress, CancellationToken ct)
     {
@@ -59,6 +60,7 @@ internal sealed class CopyRun
             catch (IOException e) { throw new AbortException($"No se pudo crear el Destino: {e.Message}"); }
             try { _guard = DestGuard.For(_dstRoot); }
             catch (IOException e) { throw new AbortException($"No se pudo resolver el Destino: {e.Message}"); }
+            _profile = DestinationProfiles.Resolve(_o.DestinationProfile, _dstRoot);
             _protect = ProtectedDacl.CreateIfAdministrator();   // las carpetas nuevas nacen solo para admin+SYSTEM hasta la fase "Carpetas"
 
             _srcRoot = _origRoot;
@@ -299,8 +301,8 @@ internal sealed class CopyRun
             catch (UnsafeDestinationException) { lock (_skippedDirs) _skippedDirs.Add(it.Rel); throw; }
             if ((it.Attributes & Win32.ATTR_ENCRYPTED) != 0)
             {
-                if (!DestinationProfiles.SupportsEfs(_o.DestinationProfile))
-                    _report.Add(new ReportEntry(it.Rel, ReportStatus.Ok, DestinationProfiles.Note(_o.DestinationProfile, "cifrado EFS")));
+                if (!DestinationProfiles.SupportsEfs(_profile))
+                    _report.Add(new ReportEntry(it.Rel, ReportStatus.Ok, DestinationProfiles.Note(_profile, "cifrado EFS")));
                 else if (!Win32.EncryptFileW(dst))
                     Warn($"No se pudo cifrar la carpeta {it.Rel} en el Destino.");
             }
@@ -316,15 +318,30 @@ internal sealed class CopyRun
         catch (Exception e) { _report.Add(new ReportEntry(rel, ReportStatus.Failed, $"No se pudieron listar los streams: {e.Message}")); return; }
         foreach (var s in streams)
         {
-            bool ok = WithRetries(rel + ":" + s, () =>
-                FileCopier.CopyStreamAds(src, dst, s, n => { }, n => Interlocked.Add(ref _verified, n), _engine.AfterWrite, Warn, _guard, ct),
-                ct, out string? reason);
-            if (!ok)
+            string item = rel + ":" + s;
+            if (!DestinationProfiles.SupportsDirectoryAds(_profile))
             {
+                _report.Add(new ReportEntry(item, ReportStatus.Ok, DestinationProfiles.Note(_profile, "stream alternativo (ADS) de carpeta")));
+                continue;
+            }
+            try
+            {
+                bool ok = WithRetries(item, () =>
+                    FileCopier.CopyStreamAds(src, dst, s, n => { }, n => Interlocked.Add(ref _verified, n), _engine.AfterWrite, Warn, _guard, ct),
+                    ct, out string? reason);
+                if (!ok)
+                {
+                    DeleteBestEffort(dst + ":" + s);
+                    _report.Add(new ReportEntry(item, ReportStatus.Failed, reason));
+                }
+            }
+            catch (FsLimitationException e)
+            {
+                // El Destino rechazó el stream de carpeta ("Incorrect function"): solo ese ítem, la corrida sigue.
                 DeleteBestEffort(dst + ":" + s);
-                _report.Add(new ReportEntry(rel + ":" + s,
-                    DestinationProfiles.SupportsAds(_o.DestinationProfile) ? ReportStatus.Failed : ReportStatus.Ok,
-                    DestinationProfiles.SupportsAds(_o.DestinationProfile) ? reason : DestinationProfiles.Note(_o.DestinationProfile, "stream alternativo (ADS)") + ": " + reason));
+                _report.Add(_profile == DestinationProfile.Ntfs
+                    ? new ReportEntry(item, ReportStatus.Failed, e.Message)
+                    : new ReportEntry(item, ReportStatus.Ok, DestinationProfiles.Note(_profile, "stream alternativo (ADS) de carpeta") + ": " + e.Message));
             }
         }
     }
@@ -451,8 +468,9 @@ internal sealed class CopyRun
                 return;
             }
 
-            var profile = _o.DestinationProfile;
+            var profile = _profile;
             var profileNotes = new List<string>();
+            var streamFailures = new List<string>();
             bool encrypted = (it.Attributes & Win32.ATTR_ENCRYPTED) != 0;
             if (encrypted && !DestinationProfiles.SupportsEfs(profile))
             {
@@ -470,6 +488,7 @@ internal sealed class CopyRun
                 copied = WithRetries(rel, () =>
                 {
                     pendingVerified = 0;
+                    streamFailures.Clear();
                     try { meta = Win32.QueryMetaPath(src, false); }
                     catch (IOException e) { throw new SourceReadException(e.Message, e); }
                     if (!DestinationProfiles.SupportsNtfsCompression(profile) && (meta.Attributes & Win32.ATTR_COMPRESSED) != 0)
@@ -486,17 +505,18 @@ internal sealed class CopyRun
                         hash = FileCopier.CopyData(src, dst, meta, del, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
                         foreach (var s in FileCopier.ListStreams(src))
                         {
-                            if (DestinationProfiles.SupportsAds(profile))
-                                FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
-                            else
+                            if (!DestinationProfiles.SupportsAds(profile))
                             {
-                                // El Destino puede no soportar streams: si falla, queda como nota y no como Failed.
-                                try { FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct); }
-                                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                                {
-                                    DeleteBestEffort(dst + ":" + s);
-                                    profileNotes.Add(DestinationProfiles.Note(profile, "stream alternativo (ADS) " + s));
-                                }
+                                profileNotes.Add(DestinationProfiles.Note(profile, "stream alternativo (ADS) " + s));
+                                continue;
+                            }
+                            try { FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct); }
+                            catch (FsLimitationException e)
+                            {
+                                // El Destino rechazó el stream: los datos del archivo quedan; con perfil Ntfs es un Failed de este ítem, con otro una nota.
+                                DeleteBestEffort(dst + ":" + s);
+                                if (profile == DestinationProfile.Ntfs) streamFailures.Add($"{s}: {e.Message}");
+                                else profileNotes.Add(DestinationProfiles.Note(profile, "stream alternativo (ADS) " + s));
                             }
                         }
                     }
@@ -508,6 +528,14 @@ internal sealed class CopyRun
                     _progress.Log(LogLevel.Error, $"{rel}: {failReason0}");
                     return;
                 }
+            }
+            catch (FsLimitationException e)
+            {
+                // Archivo cifrado en un Destino sin EFS (perfil Ntfs pero el volumen lo rechaza): Failed de ESTE ítem, la corrida sigue.
+                DeleteBestEffort(dst);
+                _report.Add(new ReportEntry(rel, ReportStatus.Failed, e.Message));
+                _progress.Log(LogLevel.Error, $"{rel}: {e.Message}");
+                return;
             }
             catch (DestExistsException)
             {
@@ -533,7 +561,10 @@ internal sealed class CopyRun
             Interlocked.Add(ref _copied, it.Size);
             _journal.Append(new JournalEntry(rel, it.Size, it.Write, hash, "OK", RelOf(dst)));
             string? reason = string.Join("; ", new[] { reasonSuffix, note ?? "", string.Join("; ", profileNotes.Distinct()) }.Where(x => x.Length > 0));
-            _report.Add(new ReportEntry(rel, ReportStatus.Ok, reason.Length == 0 ? null : reason));
+            if (streamFailures.Count > 0)
+                _report.Add(new ReportEntry(rel, ReportStatus.Failed, "Copiado y verificado, pero el Destino no soporta streams alternativos (ADS): " + string.Join("; ", streamFailures)));
+            else
+                _report.Add(new ReportEntry(rel, ReportStatus.Ok, reason.Length == 0 ? null : reason));
         }
         catch (UnsafeDestinationException) { if (started) DeleteBestEffort(dst); throw; }
         catch (Exception e) when (e is AbortException or OperationCanceledException) { if (started) DeleteBestEffort(dst); throw; }

@@ -11,6 +11,9 @@ internal sealed class SourceReadException(string message, Exception? inner = nul
 /// <summary>Error de escritura o de Verificación en el Destino (se reintenta WriteRetries veces y después se aborta).</summary>
 internal sealed class DestWriteException(string message, Exception? inner = null) : IOException(message, inner);
 
+/// <summary>El sistema de archivos del Destino no soporta lo pedido (ERROR_INVALID_FUNCTION / ERROR_NOT_SUPPORTED): afecta solo a ese ítem, nunca aborta la corrida y no se reintenta.</summary>
+internal sealed class FsLimitationException(string message, Exception? inner = null) : IOException(message, inner);
+
 /// <summary>Fin de la corrida por error irrecuperable en el Destino.</summary>
 internal sealed class AbortException(string message) : Exception(message);
 
@@ -37,7 +40,7 @@ internal static unsafe class Win32
 
     public const int ERROR_FILE_NOT_FOUND = 2, ERROR_PATH_NOT_FOUND = 3, ERROR_PRIVILEGE_NOT_HELD = 1314,
                      ERROR_ALREADY_EXISTS = 183, ERROR_MORE_DATA = 234, ERROR_HANDLE_EOF = 38, ERROR_NO_MORE_FILES = 18,
-                     ERROR_FILE_EXISTS = 80, ERROR_INVALID_PARAMETER = 87, ERROR_NOT_SUPPORTED = 50;
+                     ERROR_FILE_EXISTS = 80, ERROR_INVALID_PARAMETER = 87, ERROR_NOT_SUPPORTED = 50, ERROR_INVALID_FUNCTION = 1;
 
     public const uint FSCTL_SET_COMPRESSION = 0x9C040, FSCTL_SET_SPARSE = 0x900C4, FSCTL_QUERY_ALLOCATED_RANGES = 0x940CF,
                       FSCTL_GET_REPARSE_POINT = 0x900A8, FSCTL_SET_REPARSE_POINT = 0x900A4;
@@ -224,7 +227,25 @@ internal static unsafe class Win32
     [DllImport("advapi32.dll")]
     public static extern uint WriteEncryptedFileRaw(ImportCallback cb, IntPtr cbCtx, IntPtr ctx);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern bool GetVolumeInformationW(string root, StringBuilder? volumeName, uint volumeNameLen, IntPtr serial, IntPtr maxComponent,
+                                                    out uint flags, StringBuilder? fsName, uint fsNameLen);
+
     // ---- Ayudas ----
+
+    /// <summary>Código de error de Windows de una excepción de E/S: el Win32Exception interno o, si no, el HResult 0x8007xxxx.</summary>
+    public static int ErrorCode(Exception? e)
+    {
+        for (var x = e; x is not null; x = x.InnerException)
+        {
+            if (x is Win32Exception w && w.NativeErrorCode != 0) return w.NativeErrorCode;
+            if ((x.HResult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000)) return x.HResult & 0xFFFF;
+        }
+        return 0;
+    }
+
+    /// <summary>El Destino rechazó la operación por una limitación de su sistema de archivos (no por un fallo del disco).</summary>
+    public static bool IsFsLimitation(Exception? e) => ErrorCode(e) is ERROR_INVALID_FUNCTION or ERROR_NOT_SUPPORTED;
 
     public static IOException Error(int code, string what) =>
         new($"{what}: {new Win32Exception(code).Message} (error {code})", new Win32Exception(code));

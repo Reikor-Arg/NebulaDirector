@@ -47,7 +47,12 @@ internal static unsafe class FileCopier
             long size;
             try { size = RandomAccess.GetLength(s); }
             catch (Exception e) { throw new SourceReadException($"No se pudo leer el tamaño del stream {stream}: {e.Message}", e); }
-            return CopyStream(s, dst + ":" + stream, size, false, false, onBytes, onVerified, afterWrite, warn, guard, ct, stream);
+            try { return CopyStream(s, dst + ":" + stream, size, false, false, onBytes, onVerified, afterWrite, warn, guard, ct, stream); }
+            catch (DestWriteException e) when (Win32.IsFsLimitation(e))
+            {
+                // Streams en una carpeta (ZFS) o en un Destino sin ADS: limitación del sistema de archivos, no se reintenta ni aborta.
+                throw new FsLimitationException($"El Destino no acepta el stream {stream}: {e.Message}", e);
+            }
         }
     }
 
@@ -280,6 +285,12 @@ internal static unsafe class FileCopier
             }
             catch (OperationCanceledException) { throw; }
             catch (UnsafeDestinationException) { throw; }
+            catch (Exception e) when (Win32.IsFsLimitation(e))
+            {
+                // El Destino no soporta EFS (ZFS, ReFS, FAT...): afecta solo a este archivo.
+                try { if (Win32.TryGetAttributes(dst).HasValue) DeleteExisting(dst); } catch (IOException) { }
+                throw new FsLimitationException($"El Destino no soporta archivos cifrados (EFS): {e.Message}", e);
+            }
             catch (Exception e) { throw new DestWriteException($"No se pudo escribir el archivo cifrado {dst}: {e.Message}", e); }
 
             afterWrite?.Invoke(dst);
