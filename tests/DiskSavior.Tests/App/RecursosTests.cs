@@ -22,19 +22,24 @@ public class RecursosTests
         XDocument.Load(Path.Combine(CarpetaApp(), "Recursos", archivo)).Root!
             .Elements("data").ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")!.Value);
 
+    private static readonly string[] Bases = { "Textos", "TextosDiscos", "TextosSalud", "TextosZfs", "TextosRaid" };
+
     [Fact]
     public void LasClavesDeEsYEnSonLasMismas()
     {
-        var es = Leer("Textos.resx");
-        var en = Leer("Textos.en.resx");
-        Assert.Empty(es.Keys.Except(en.Keys));
-        Assert.Empty(en.Keys.Except(es.Keys));
+        foreach (var b in Bases)
+        {
+            var es = Leer(b + ".resx");
+            var en = Leer(b + ".en.resx");
+            Assert.Empty(es.Keys.Except(en.Keys));
+            Assert.Empty(en.Keys.Except(es.Keys));
+        }
     }
 
     [Fact]
     public void NingunTextoEstaVacio()
     {
-        foreach (var archivo in new[] { "Textos.resx", "Textos.en.resx" })
+        foreach (var archivo in Bases.SelectMany(b => new[] { b + ".resx", b + ".en.resx" }))
             foreach (var (k, v) in Leer(archivo))
                 Assert.False(string.IsNullOrWhiteSpace(v), $"{archivo}: '{k}' está vacío");
     }
@@ -42,8 +47,8 @@ public class RecursosTests
     [Fact]
     public void LosMarcadoresDeFormatoCoinciden()
     {
-        var es = Leer("Textos.resx");
-        var en = Leer("Textos.en.resx");
+        var es = Bases.SelectMany(b => Leer(b + ".resx")).ToDictionary(x => x.Key, x => x.Value);
+        var en = Bases.SelectMany(b => Leer(b + ".en.resx")).ToDictionary(x => x.Key, x => x.Value);
         foreach (var k in es.Keys)
         {
             string[] M(string t) => Regex.Matches(t, @"\{(\d+)").Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x).ToArray();
@@ -54,7 +59,7 @@ public class RecursosTests
     [Fact]
     public void TodaClaveUsadaEnElCodigoExiste()
     {
-        var es = Leer("Textos.resx");
+        var es = Bases.SelectMany(b => Leer(b + ".resx")).ToDictionary(x => x.Key, x => x.Value);
         var re = new Regex(@"(?:Textos\.)?(?:T|TOValor)\(\s*""([^""]+)""");
         var archivos = Directory.EnumerateFiles(CarpetaApp(), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\"));
@@ -89,6 +94,25 @@ public class RecursosTests
             Textos.Establecer("en");
             Assert.Equal("Source", Textos.T("origen"));
             Assert.Equal("ERASE", Textos.T("palabra.borrar"));
+        }
+        finally { Textos.Establecer("es"); }
+    }
+
+    [Fact]
+    public void LaClaveSeBuscaEnElRecursoDeSuPrefijo()
+    {
+        try
+        {
+            Textos.Establecer("es");
+            Assert.Equal("Texto de ejemplo (discos)", Textos.T("discos.ejemplo"));
+            Assert.Equal("Texto de ejemplo (salud)", Textos.T("salud.ejemplo"));
+            Assert.Equal("Texto de ejemplo (zfs)", Textos.T("zfs.ejemplo"));
+            Assert.Equal("Texto de ejemplo (raid)", Textos.T("raid.ejemplo"));
+            Textos.Establecer("en");
+            Assert.Equal("Example text (zfs)", Textos.T("zfs.ejemplo"));
+            // Un prefijo con recurso propio sigue encontrando las claves viejas del recurso principal.
+            Assert.Equal("Health check", Textos.T("salud.titulo"));
+            Assert.Equal("!discos.noexiste!", Textos.T("discos.noexiste"));
         }
         finally { Textos.Establecer("es"); }
     }

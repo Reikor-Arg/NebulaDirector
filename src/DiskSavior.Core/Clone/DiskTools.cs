@@ -5,6 +5,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using DiskSavior.Core.Contracts;
+using DiskSavior.Core.Native;
 
 namespace DiskSavior.Core.Clone;
 
@@ -16,21 +17,16 @@ internal static class DiskTools
     /// <summary>Ruta absoluta de un programa de Windows (carpeta System32), para no depender del PATH ni del directorio actual.</summary>
     internal static string SystemExe(string name) => Path.Combine(Environment.SystemDirectory, name);
 
+    /// <summary>Quién lanza los programas externos (se reemplaza en los tests).</summary>
+    internal static IProcessRunner Runner { get; set; } = ProcessRunner.Default;
+
     /// <summary>Lanza un programa de System32 (nombre simple como "bcdboot.exe") con ruta absoluta.</summary>
     public static int Run(string exe, string args, out string output, int timeoutMs = 600_000)
     {
         if (!Path.IsPathRooted(exe)) exe = SystemExe(exe);
-        var psi = new ProcessStartInfo(exe, args)
-        {
-            UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardOutput = true, RedirectStandardError = true,
-        };
-        using var p = Process.Start(psi) ?? throw new IOException($"No pude lanzar {exe}.");
-        var o = p.StandardOutput.ReadToEndAsync();
-        var e = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } throw new TimeoutException($"{exe} no terminó a tiempo."); }
-        output = o.Result + e.Result;
-        return p.ExitCode;
+        var r = Runner.Run(exe, args, null, timeoutMs);
+        output = r.Output;
+        return r.ExitCode;
     }
 
 
@@ -141,7 +137,7 @@ internal static class DiskTools
     }
 
     /// <summary>Además de la identidad del disco, que la partición número N siga empezando en el offset del plan.</summary>
-    private static void AssertPartition(DiskInfo expected, int partition, long offset)
+    internal static void AssertPartition(DiskInfo expected, int partition, long offset)
     {
         AssertDisk(expected);
         var scope = new ManagementScope(StorageScope);
@@ -178,7 +174,7 @@ internal static class DiskTools
         return null;
     }
 
-    private static void Invoke(ManagementObject disk, string method, params (string name, object value)[] args)
+    internal static void Invoke(ManagementObject disk, string method, params (string name, object value)[] args)
     {
         var p = disk.GetMethodParameters(method);
         foreach (var (n, v) in args) p[n] = v;
@@ -205,14 +201,14 @@ internal static class DiskTools
 
     private static bool Flag(ManagementObject d, string prop) => d[prop] is bool b && b;
 
-    private static T WithDisk<T>(ManagementScope scope, int disk, Func<ManagementObject, T> f)
+    internal static T WithDisk<T>(ManagementScope scope, int disk, Func<ManagementObject, T> f)
     {
         using var d = GetDisk(scope, disk) ?? throw new IOException($"WMI no ve el disco {disk}.");
         return f(d);
     }
 
     /// <summary>Igual, pero verifica la identidad sobre el mismo objeto MSFT_Disk sobre el que después se opera.</summary>
-    private static T WithDisk<T>(ManagementScope scope, DiskInfo expected, Func<ManagementObject, T> f)
+    internal static T WithDisk<T>(ManagementScope scope, DiskInfo expected, Func<ManagementObject, T> f)
     {
         using var d = GetDisk(scope, expected.Number) ?? throw new IOException($"WMI no ve el disco {expected.Number}.");
         CheckIdentity(d, expected);

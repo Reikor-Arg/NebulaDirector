@@ -1,0 +1,33 @@
+using DiskSavior.Core.Contracts;
+
+namespace DiskSavior.App.Consola;
+
+/// <summary>Piezas que comparten los comandos de consola.</summary>
+internal static class AyudasConsola
+{
+    /// <summary>Muestra la salud y, si algo no está Ok, pregunta si se sigue.</summary>
+    public static (bool Seguir, IReadOnlyList<DiskHealth> Salud) ChequeoPrevio(Servicios s, IEnumerable<int> discos)
+    {
+        Console.WriteLine(Textos.T("salud.chequeando"));
+        var salud = Operaciones.ChequearSalud(s, discos);
+        if (!Operaciones.HayProblemas(salud)) return (true, salud);
+        foreach (var h in salud) Console.WriteLine(Operaciones.TextoSalud(h));
+        return (Preguntar(Textos.T("salud.aviso") + " " + Textos.T("cli.sino")), salud);
+    }
+
+    public static bool Preguntar(string pregunta)
+    {
+        Console.Write(pregunta + " ");
+        var resp = Console.ReadLine()?.Trim().ToLowerInvariant();
+        return resp is "s" or "si" or "sí" or "y" or "yes";
+    }
+
+    public static int Cerrar(Servicios s, Report informe, IReadOnlyList<DiskHealth> salud)
+    {
+        Console.WriteLine(Operaciones.Resumen(informe));
+        foreach (var l in Operaciones.Fallas(informe)) Console.Error.WriteLine("  " + l);
+        try { Console.WriteLine(Textos.T("fin.informe", Operaciones.EscribirInforme(s, informe, salud))); }
+        catch (Exception e) { Console.Error.WriteLine(Textos.T("fin.informe.error", e.Message)); }
+        return Operaciones.CodigoSalida(informe);
+    }
+}

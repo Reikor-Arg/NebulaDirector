@@ -297,8 +297,13 @@ internal sealed class CopyRun
                 }, ct, out _)) return;
             try { _guard.VerifyPath(dst); }
             catch (UnsafeDestinationException) { lock (_skippedDirs) _skippedDirs.Add(it.Rel); throw; }
-            if ((it.Attributes & Win32.ATTR_ENCRYPTED) != 0 && !Win32.EncryptFileW(dst))
-                Warn($"No se pudo cifrar la carpeta {it.Rel} en el Destino.");
+            if ((it.Attributes & Win32.ATTR_ENCRYPTED) != 0)
+            {
+                if (!DestinationProfiles.SupportsEfs(_o.DestinationProfile))
+                    _report.Add(new ReportEntry(it.Rel, ReportStatus.Ok, DestinationProfiles.Note(_o.DestinationProfile, "cifrado EFS")));
+                else if (!Win32.EncryptFileW(dst))
+                    Warn($"No se pudo cifrar la carpeta {it.Rel} en el Destino.");
+            }
             CopyAds(it.Rel, src, dst, ct);
         }
         finally { System.Threading.Interlocked.Increment(ref _itemsDone); Tick(it.Rel); }
@@ -317,7 +322,9 @@ internal sealed class CopyRun
             if (!ok)
             {
                 DeleteBestEffort(dst + ":" + s);
-                _report.Add(new ReportEntry(rel + ":" + s, ReportStatus.Failed, reason));
+                _report.Add(new ReportEntry(rel + ":" + s,
+                    DestinationProfiles.SupportsAds(_o.DestinationProfile) ? ReportStatus.Failed : ReportStatus.Ok,
+                    DestinationProfiles.SupportsAds(_o.DestinationProfile) ? reason : DestinationProfiles.Note(_o.DestinationProfile, "stream alternativo (ADS)") + ": " + reason));
             }
         }
     }
@@ -444,7 +451,14 @@ internal sealed class CopyRun
                 return;
             }
 
+            var profile = _o.DestinationProfile;
+            var profileNotes = new List<string>();
             bool encrypted = (it.Attributes & Win32.ATTR_ENCRYPTED) != 0;
+            if (encrypted && !DestinationProfiles.SupportsEfs(profile))
+            {
+                encrypted = false;
+                profileNotes.Add(DestinationProfiles.Note(profile, "cifrado EFS") + "; se copió sin cifrar");
+            }
             _journal.Append(new JournalEntry(rel, it.Size, it.Write, "", "INICIO", RelOf(dst)));
             started = true;
             FileMeta meta = default;
@@ -458,6 +472,11 @@ internal sealed class CopyRun
                     pendingVerified = 0;
                     try { meta = Win32.QueryMetaPath(src, false); }
                     catch (IOException e) { throw new SourceReadException(e.Message, e); }
+                    if (!DestinationProfiles.SupportsNtfsCompression(profile) && (meta.Attributes & Win32.ATTR_COMPRESSED) != 0)
+                    {
+                        meta = meta with { Attributes = meta.Attributes & ~Win32.ATTR_COMPRESSED };
+                        profileNotes.Add(DestinationProfiles.Note(profile, "compresión NTFS"));
+                    }
                     if (encrypted)
                         hash = FileCopier.CopyEncrypted(src, dst, _journal.Directory, OnBytes, OnVerified, _engine.AfterWrite, _guard, ct);
                     else
@@ -466,7 +485,20 @@ internal sealed class CopyRun
                         deleteFirst = true;
                         hash = FileCopier.CopyData(src, dst, meta, del, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
                         foreach (var s in FileCopier.ListStreams(src))
-                            FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
+                        {
+                            if (DestinationProfiles.SupportsAds(profile))
+                                FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct);
+                            else
+                            {
+                                // El Destino puede no soportar streams: si falla, queda como nota y no como Failed.
+                                try { FileCopier.CopyStreamAds(src, dst, s, OnBytes, OnVerified, _engine.AfterWrite, Warn, _guard, ct); }
+                                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                                {
+                                    DeleteBestEffort(dst + ":" + s);
+                                    profileNotes.Add(DestinationProfiles.Note(profile, "stream alternativo (ADS) " + s));
+                                }
+                            }
+                        }
                     }
                 }, ct, out string? failReason0);
                 if (!copied)
@@ -500,7 +532,7 @@ internal sealed class CopyRun
             claimResult = dst;
             Interlocked.Add(ref _copied, it.Size);
             _journal.Append(new JournalEntry(rel, it.Size, it.Write, hash, "OK", RelOf(dst)));
-            string? reason = string.Join("; ", new[] { reasonSuffix, note ?? "" }.Where(x => x.Length > 0));
+            string? reason = string.Join("; ", new[] { reasonSuffix, note ?? "", string.Join("; ", profileNotes.Distinct()) }.Where(x => x.Length > 0));
             _report.Add(new ReportEntry(rel, ReportStatus.Ok, reason.Length == 0 ? null : reason));
         }
         catch (UnsafeDestinationException) { if (started) DeleteBestEffort(dst); throw; }

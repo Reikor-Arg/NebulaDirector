@@ -1,5 +1,5 @@
 ﻿<#
-  Corre todas las pruebas de administrador en orden: infra, copia y clon.
+  Corre todas las pruebas de administrador: cada tests\admin\*.ps1 (infra primero, el resto en orden alfabético).
   Ejecutar desde una consola elevada:  powershell -ExecutionPolicy Bypass -File tests\admin\correr-todo.ps1
   Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en F:\tmp\DiskSavior\admin-log.txt.
   Sigue aunque un script falle; al final deja el resumen en F:\tmp\DiskSavior\admin-fin.txt.
@@ -28,7 +28,10 @@ try {
     $okPublish = ($LASTEXITCODE -eq 0)
     $resultado.Add($(if ($okPublish) { 'publish: OK' } else { 'publish: FALLÓ' }))
 
-    foreach ($nombre in 'infra', 'copia', 'clon') {
+    # Todos los tests\admin\*.ps1 menos este, en orden alfabético; infra siempre primero.
+    $scripts = Get-ChildItem -Path $PSScriptRoot -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
+        Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
+    foreach ($nombre in $scripts) {
         Write-Host ''
         Write-Host "=== $nombre.ps1 ==="
         if (-not $okPublish -and $nombre -ne 'infra') {

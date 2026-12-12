@@ -97,7 +97,10 @@ $Log = 'C:\pruebas\logs\admin-log.txt'; $Fin = 'C:\pruebas\logs\admin-fin.txt'
 Remove-Item $Log, $Fin -Force -ErrorAction SilentlyContinue
 Start-Transcript -Path $Log -Force | Out-Null
 $res = @()
-foreach ($n in 'infra', 'copia', 'clon') {
+# Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
+$scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
+    Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
+foreach ($n in $scripts) {
     Write-Host ''; Write-Host "=== $n.ps1 ==="
     $ok = $false
     try {
