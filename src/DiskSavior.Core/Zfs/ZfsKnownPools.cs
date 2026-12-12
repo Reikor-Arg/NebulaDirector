@@ -4,7 +4,7 @@ using DiskSavior.Core.Clone;
 namespace DiskSavior.Core.Zfs;
 
 /// <summary>
-/// Pools ZFS que creó o convirtió Disk Savior (un nombre por línea en <c>%LOCALAPPDATA%\DiskSavior\pools-zfs.txt</c>).
+/// Pools ZFS que creó o convirtió Disk Savior (un nombre por línea en <c>%ProgramData%\DiskSavior\estado\pools-zfs.txt</c>).
 /// Tras reiniciar OpenZFS for Windows no auto-importa (la numeración HarddiskXPartitionY cambia): Disk Savior los vuelve a importar.
 /// El nombre se revalida contra <see cref="ZpoolCli.IsValidPoolName"/> al leerlo: el archivo lo puede escribir cualquiera.
 /// </summary>

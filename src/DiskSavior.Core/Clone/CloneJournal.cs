@@ -5,7 +5,7 @@ using DiskSavior.Core.Contracts;
 namespace DiskSavior.Core.Clone;
 
 /// <summary>
-/// Diario para retomar un Clon: %LOCALAPPDATA%\DiskSavior\clon-&lt;serieDestino&gt;.tsv.
+/// Diario para retomar un Clon: %ProgramData%\DiskSavior\estado\clon-&lt;serieDestino&gt;.tsv.
 /// Línea 1: PLAN huella. Después: LAYOUT, V destOffset largo (rango escrito y verificado), F marca,
 /// X desde hasta (descarta los V que caen dentro de [desde, hasta): partición que se vuelve a copiar entera).
 /// Solo vale si la huella del plan es la misma; si no, se descarta y se empieza de cero.

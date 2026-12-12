@@ -87,7 +87,7 @@ function Get-Serie([int]$Disk) {
 
 function Get-Diario([string]$Serie) {
     $safe = ($Serie -replace '[^A-Za-z0-9_-]', '_')
-    return Join-Path $env:LOCALAPPDATA "DiskSavior\conversion-$safe.tsv"
+    return Join-Path $env:ProgramData "DiskSavior\estado\conversion-$safe.tsv"
 }
 
 # Corre "DiskSavior convert ..." y devuelve @{ Code; Out }.
@@ -206,6 +206,9 @@ try {
     Check (Same-Hashes $h0 (Get-Hashes "${letra}:\")) 'los datos originales estan intactos (hashes iguales)'
     if (Get-ZfsDir) { Check (-not (Invoke-Zpool @('list', '-H', '-o', 'name')).Out.Trim()) 'no quedo ningun pool' }
     Check (-not (Test-Path $diario)) 'el diario se borro (todo revertido)'
+    $dpv = (Invoke-Diskpart @("select volume $letra", 'detail volume')) -join "`n"
+    Check ($dpv -match '(Read-only|Solo lectura)\s*:\s*No') 'el revert quito el atributo solo lectura del volumen (diskpart detail volume)'
+    try { Set-Content -Path "${letra}:\ro-prueba.txt" -Value 'x' -ErrorAction Stop; Remove-Item "${letra}:\ro-prueba.txt"; Check $true 'se puede escribir en A tras el revert' } catch { Check $false "no se puede escribir en A: $_" }
 
     # --- 2. conversion completa a ZFS ---
     Write-Host '=== caso 2: convert --to zfs ==='

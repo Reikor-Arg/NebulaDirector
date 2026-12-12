@@ -6,7 +6,7 @@ using DiskSavior.Core.Zfs;
 namespace DiskSavior.Core.Conversion;
 
 /// <summary>
-/// Diario de una conversión: %LOCALAPPDATA%\DiskSavior\conversion-&lt;serie&gt;.tsv. Cada línea se escribe y se baja a disco (fsync) enseguida.
+/// Diario de una conversión: %ProgramData%\DiskSavior\estado\conversion-&lt;serie&gt;.tsv. Cada línea se escribe y se baja a disco (fsync) enseguida.
 /// PLAN huella | P clave valor (el plan entero, para retomar sin volver a planificar) | T paso | W aviso |
 /// S paso (paso completo) | K clave valor (datos que se conocen recién al correr: número, GUID y letra de las particiones nuevas).
 /// </summary>

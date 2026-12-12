@@ -12,7 +12,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
 
     public int ReadRetries { get; init; } = 3;
     public int WriteRetries { get; init; } = 3;
-    /// <summary>Carpeta del diario; null = %LOCALAPPDATA%\DiskSavior.</summary>
+    /// <summary>Carpeta del diario; null = %ProgramData%\DiskSavior\estado (carpeta solo de administradores).</summary>
     public string? JournalDirectory { get; init; }
 
     public CloneEngine(IDiskEnumerator disks, ISnapshotProvider snapshots, ICopyEngine copy)

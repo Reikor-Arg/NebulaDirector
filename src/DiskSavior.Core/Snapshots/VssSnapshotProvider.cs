@@ -11,7 +11,7 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
 
     public VssSnapshotProvider() : this(null) { }
 
-    /// <summary>stateDir: dónde se anotan las Instantáneas propias (por defecto %LOCALAPPDATA%\DiskSavior).</summary>
+    /// <summary>stateDir: dónde se anotan las Instantáneas propias (por defecto %ProgramData%\DiskSavior\estado, carpeta solo de administradores).</summary>
     internal VssSnapshotProvider(string? stateDir) { _registry = new ShadowRegistry(stateDir); }
 
     public ISnapshot Create(string volumeRoot)
@@ -116,7 +116,8 @@ public sealed class VssSnapshotProvider : ISnapshotProvider
         {
             if (string.IsNullOrEmpty(originalPath)) throw new ArgumentException("Ruta vacía.", nameof(originalPath));
             string p = originalPath;
-            if (p.StartsWith(@"\\?\", StringComparison.Ordinal)) p = p.Substring(4);
+            // Con un volumen por GUID (\\?\Volume{..}\) el prefijo \\?\ es parte del volumen y se conserva; con letra (D:\) se descarta.
+            if (p.StartsWith(@"\\?\", StringComparison.Ordinal) && !p.StartsWith(OriginalVolume, StringComparison.OrdinalIgnoreCase)) p = p.Substring(4);
             if (!p.StartsWith(OriginalVolume, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException($"La ruta '{originalPath}' no está en el volumen {OriginalVolume}.", nameof(originalPath));
             string rel = p.Substring(OriginalVolume.Length).TrimStart('\\');

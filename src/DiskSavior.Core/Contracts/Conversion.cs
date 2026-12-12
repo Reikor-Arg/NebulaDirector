@@ -48,7 +48,7 @@ public sealed class ConversionConfirmation
 /// <summary>Lo llama el motor justo antes de borrar A (paso 7). null = no se confirmó: se revierte todo.</summary>
 public delegate Task<ConversionConfirmation?> ConversionConfirmer(ConversionPlan plan, CancellationToken ct);
 
-/// <summary>Conversión de una partición NTFS a ZFS o Dev Drive sin cambiar de disco. Diario en %LOCALAPPDATA%\DiskSavior\conversion-&lt;serie&gt;.tsv.</summary>
+/// <summary>Conversión de una partición NTFS a ZFS o Dev Drive sin cambiar de disco. Diario en %ProgramData%\DiskSavior\estado\conversion-&lt;serie&gt;.tsv.</summary>
 public interface IConversion
 {
     /// <summary>Valida y explica; lanza InvalidOperationException con mensaje claro si no se puede. No toca nada.</summary>
