@@ -14,9 +14,10 @@ internal sealed class DiscosDeEjemplo : IDiskLayout
 
     public IReadOnlyList<DiskView> Read() => new[] { Disco0(), Disco1(), Disco2(), Disco3(), Disco4() };
 
+    // El GUID de cada partición sale de su número, posición y largo: así es el mismo en cada lectura (como en un disco real).
     private static PartitionView P(int n, long off, long len, Guid? gpt, byte? mbr, string? letra, string? fs, PartitionKind k,
                                    LayoutMarks m, string? etiqueta, long? usado, bool activa = false) =>
-        new(new PartitionInfo(n, off, len, gpt, gpt is null ? null : Guid.NewGuid(), mbr, activa, letra, fs, null), k, m, etiqueta, usado);
+        new(new PartitionInfo(n, off, len, gpt, gpt is null ? null : new Guid(n, (short)(off / MiB), (short)(len / MiB), new byte[8]), mbr, activa, letra, fs, null), k, m, etiqueta, usado);
 
     private static DiskView Armar(int n, string modelo, long tam, PartitionStyleKind estilo, bool arranque, LayoutMarks marcas, params PartitionView[] ps)
     {

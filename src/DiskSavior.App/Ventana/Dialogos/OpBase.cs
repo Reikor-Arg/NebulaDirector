@@ -79,11 +79,39 @@ internal abstract class DialogoOp : Form
     private IOperacionUi? _operacion;
     private PlanVista? _plan;
     private ResultadoOp? _resultadoFinal;
+    private CancellationTokenSource? _cts;
+    private bool _cancelando, _cancelarOfrecido;
 
     /// <summary>True si se llegó a aplicar algo (aunque haya fallado a medias): quien abrió el diálogo tiene que releer los discos.</summary>
     public bool Aplicado { get; private set; }
 
     internal ResultadoOp? Resultado => _resultadoFinal;
+
+    /// <summary>Para las pruebas: cuántos campos de serie pide la página del plan.</summary>
+    internal int SeriesPedidasParaPrueba => _series.Count;
+
+    /// <summary>Para las pruebas: aplica el plan sin pasar por el botón.</summary>
+    internal Task AplicarParaPrueba() => AplicarAsync();
+
+    /// <summary>Si la operación en curso se puede cancelar desde el diálogo: las largas (chkdsk y las de ZFS, Espacios, dinámicos y Conversión). Las de disco y partición son cortas y no se cortan a medias.</summary>
+    protected virtual bool PuedeCancelar => _operacion is OperacionChequeo or OperacionRaidBase;
+
+    /// <summary>Lo que se pregunta antes de cancelar.</summary>
+    protected virtual string TextoCancelar => Textos.T("ui.dlg.cancelar.confirma");
+
+    /// <summary>Para las pruebas: el diálogo dejó el botón Cancelar visible y activo mientras aplica.</summary>
+    internal bool CancelarDisponible => _fase == Fase.Aplicando && _cancelarOfrecido && !_cancelando;
+
+    /// <summary>Lo que hace el botón Cancelar mientras aplica: pregunta y, si se confirma, avisa a la operación por su token.</summary>
+    internal void PedirCancelar()
+    {
+        if (_fase != Fase.Aplicando || _cts is null || _cancelando || !PuedeCancelar) return;
+        if (!Dialogos.ConfirmarCancelar(this, TextoCancelar, Text)) return;
+        _cancelando = true;
+        _secundario.Enabled = false;
+        _estado.Text = Textos.T("ui.dlg.cancelando");
+        _cts.Cancel();
+    }
 
     protected DialogoOp(Servicios servicios, string tituloClave, string descripcion, string? subtitulo = null, int alto = 480)
     {
@@ -170,7 +198,8 @@ internal abstract class DialogoOp : Form
     private void AlSecundario()
     {
         if (_fase == Fase.Plan) { _palabra.Clear(); MostrarFase(Fase.Campos); }
-        else if (_fase != Fase.Aplicando) Close();
+        else if (_fase == Fase.Aplicando) PedirCancelar();
+        else Close();
     }
 
     private void MostrarError(string? mensaje)
@@ -237,13 +266,18 @@ internal abstract class DialogoOp : Form
         _estado.ForeColor = Tema.Texto;
         _barra.Style = ProgressBarStyle.Marquee;
         _resultado.Text = ""; _detalle.Visible = false;
-        MostrarFase(Fase.Aplicando);
-        ResultadoOp r;
-        try { r = await _operacion.AplicarAsync(_progreso, CancellationToken.None); }
-        catch (Exception e) { r = new ResultadoOp(false, Textos.T("error.generico", e.Message)); }
-        Refrescar();
-        _resultadoFinal = r;
-        Terminar(r);
+        _cancelando = false;
+        using (_cts = new CancellationTokenSource())
+        {
+            MostrarFase(Fase.Aplicando);
+            ResultadoOp r;
+            try { r = await _operacion.AplicarAsync(_progreso, _cts.Token); }
+            catch (Exception e) { r = new ResultadoOp(false, Textos.T("error.generico", e.Message)); }
+            Refrescar();
+            _resultadoFinal = r;
+            Terminar(r);
+        }
+        _cts = null;
     }
 
     private void Terminar(ResultadoOp r)
@@ -275,7 +309,9 @@ internal abstract class DialogoOp : Form
         _paginaPlan.Visible = f == Fase.Plan;
         _paginaProgreso.Visible = f is Fase.Aplicando or Fase.Terminado;
         _confirmar.Visible = f == Fase.Plan && _plan is { Destructivo: true };
-        _secundario.Visible = f is Fase.Campos or Fase.Plan;
+        _cancelarOfrecido = f == Fase.Aplicando && PuedeCancelar;
+        _secundario.Visible = f is Fase.Campos or Fase.Plan || _cancelarOfrecido;
+        _secundario.Enabled = !(f == Fase.Aplicando && _cancelando);
         _secundario.Text = Textos.T(f == Fase.Plan ? "ui.dlg.atras" : "btn.cancelar");
         _informe.Visible = f == Fase.Terminado && _rutaInforme is not null;
         _principal.Text = Textos.T(f switch { Fase.Campos => "ui.dlg.continuar", Fase.Plan => "ui.dlg.aplicar", Fase.Aplicando => "ui.dlg.aplicando", _ => "ui.dlg.cerrar" });
@@ -299,7 +335,7 @@ internal abstract class DialogoOp : Form
             double pct = Formato.Porcentaje(p);
             if (_barra.Style != ProgressBarStyle.Continuous) _barra.Style = ProgressBarStyle.Continuous;
             _barra.Value = (int)Math.Clamp(pct * 10, 0, 1000);
-            _estado.Text = $"{p.Phase} - {pct:0} %";
+            _estado.Text = _cancelando ? Textos.T("ui.dlg.cancelando") : $"{p.Phase} - {pct:0} %";
             _resultado.ForeColor = Tema.TextoSuave;
             _resultado.Text = p.BytesTotal > 0 ? Textos.T("progreso.bytes", Formato.Bytes(p.BytesDone), Formato.Bytes(p.BytesTotal), Formato.Bytes((long)p.BytesPerSecond), Formato.Restante(p))
                 + (string.IsNullOrEmpty(p.CurrentItem) ? "" : Environment.NewLine + Textos.T("progreso.item", p.CurrentItem)) : p.CurrentItem ?? "";
@@ -324,8 +360,9 @@ internal abstract class DialogoOp : Form
         _plan = plan; _operacion = operacion; _lista.Poner(plan); ArmarSeries(); MostrarFase(Fase.Plan);
     }
 
-    internal void MostrarProgresoDePrueba(ProgressInfo p)
+    internal void MostrarProgresoDePrueba(ProgressInfo p, IOperacionUi? operacion = null)
     {
+        if (operacion is not null) _operacion = operacion;   // con una operación larga se ve el botón Cancelar
         _progreso.Report(p); _estado.Text = ""; MostrarFase(Fase.Aplicando); Refrescar();
     }
 

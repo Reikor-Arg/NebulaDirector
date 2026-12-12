@@ -9,6 +9,7 @@ namespace DiskSavior.App.Ventana;
 internal sealed class VistaSuperficie : Panel
 {
     private readonly Servicios _s;
+    private readonly IDiskLayout? _layout;
     private readonly ComboBox _selector = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
     private readonly BotonTema _iniciar = new() { Primario = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(150, 34), Glifo = "" };
     private readonly BotonTema _cancelar = new() { Contorno = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(130, 34), Glifo = "", Enabled = false };
@@ -32,9 +33,11 @@ internal sealed class VistaSuperficie : Panel
 
     public bool EnCurso { get; private set; }
 
-    public VistaSuperficie(Servicios servicios)
+    /// <param name="layout">Para releer los discos justo antes de empezar y comprobar que el disco elegido sigue siendo el mismo.</param>
+    public VistaSuperficie(Servicios servicios, IDiskLayout? layout = null)
     {
         _s = servicios;
+        _layout = layout;
         BackColor = Tema.Fondo;
         Padding = new Padding(16, 12, 16, 12);
         AccessibleName = Textos.T("ui.sup.titulo");
@@ -65,11 +68,19 @@ internal sealed class VistaSuperficie : Panel
         Controls.Add(_grilla); Controls.Add(_leyenda); Controls.Add(pie);
         Controls.Add(_datos); Controls.Add(_barra); Controls.Add(_aviso); Controls.Add(cabecera);
         _iniciar.Click += async (_, _) => await IniciarAsync();
-        _cancelar.Click += (_, _) => { _cts?.Cancel(); _cancelar.Enabled = false; };
+        _cancelar.Click += (_, _) => PedirCancelar();
         _volver.Click += (_, _) => Volver?.Invoke();
         _informe.Click += (_, _) => { if (_rutaInforme is not null) try { Explorador.Abrir(_rutaInforme); } catch (Exception e) { _resultado.Text = Textos.T("ui.enlace.error", e.Message); } };
         _timer.Tick += (_, _) => Refrescar();
         Disposed += (_, _) => { _cts?.Cancel(); _timer.Dispose(); };
+    }
+
+    private void PedirCancelar()
+    {
+        if (_cts is null || !EnCurso) return;
+        if (!Dialogos.ConfirmarCancelar(FindForm(), Textos.T("ui.dlg.cancelar.confirma"), Textos.T("ui.sup.titulo"))) return;
+        _cts?.Cancel();
+        _cancelar.Enabled = false;
     }
 
     public void Mostrar(IReadOnlyList<DiskView> discos, int? numero)
@@ -97,6 +108,7 @@ internal sealed class VistaSuperficie : Panel
         if (EnCurso || _selector.SelectedIndex < 0) return;
         var disco = _discos[_selector.SelectedIndex].Disk;
         if (_s.Superficie is null) { _resultado.Text = Textos.T("ui.op.sinservicio"); return; }
+        if (!await DiscoSigueIgualAsync(disco)) return;
         _sesion = new SesionSuperficie(_s.Superficie, _s.Informes, Operaciones.DirInformes);
         _cts = new CancellationTokenSource();
         _rutaInforme = null; _informe.Visible = false; _resultado.Text = ""; _resultado.ForeColor = Tema.Texto;
@@ -118,6 +130,21 @@ internal sealed class VistaSuperficie : Panel
         if (fin is null) { _resultado.Text = Textos.T("error.generico", error ?? "?"); _resultado.ForeColor = ColoresEstado.Malo; return; }
         Terminar(fin);
         _cts.Dispose(); _cts = null;
+    }
+
+    /// <summary>Relee el layout y comprueba que el disco elegido sigue siendo el mismo (misma identidad y mismo número). Si no, avisa, actualiza la lista y no corre.</summary>
+    private async Task<bool> DiscoSigueIgualAsync(DiskInfo elegido)
+    {
+        if (_layout is null) return true;
+        _iniciar.Enabled = false;   // mientras se relee no se puede pedir dos veces
+        IReadOnlyList<DiskView> actuales;
+        try { actuales = await Task.Run(_layout.Read); }
+        catch (Exception e) { _iniciar.Enabled = _discos.Count > 0; _resultado.Text = Textos.T("error.generico", e.Message); _resultado.ForeColor = ColoresEstado.Malo; return false; }
+        if (IsDisposed) return false;
+        if (Identidad.Revalidar(actuales, elegido) is not { } clave) return true;
+        _resultado.Text = Textos.T(clave); _resultado.ForeColor = ColoresEstado.Malo;
+        Mostrar(actuales, null);
+        return false;
     }
 
     private void Refrescar()

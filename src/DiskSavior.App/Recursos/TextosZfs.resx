@@ -36,6 +36,12 @@
   <data name="zfs.cli.plan.sinredundancia" xml:space="preserve"><value>Aviso: con varias particiones en stripe no hay redundancia: si falla un disco se pierde todo el pool.</value></data>
   <data name="zfs.cli.scrub.empieza" xml:space="preserve"><value>Verificando el pool '{0}' (scrub)...</value></data>
   <data name="zfs.cli.scrub.listo" xml:space="preserve"><value>Scrub del pool '{0}' terminado sin errores.</value></data>
+  <data name="zfs.cli.marca.sistema" xml:space="preserve"><value>La partición {1} del disco {0} es de arranque, de sistema o tiene el archivo de paginación: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.bitlocker" xml:space="preserve"><value>La partición {1} del disco {0} tiene BitLocker: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.dinamico" xml:space="preserve"><value>El disco {0} es dinámico: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.pool" xml:space="preserve"><value>La partición {1} del disco {0} es miembro de un Espacio de almacenamiento: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.zfs" xml:space="preserve"><value>La partición {1} del disco {0} ya es miembro de un pool ZFS: no se usa para otro.</value></data>
+  <data name="zfs.cli.marca.reservada" xml:space="preserve"><value>La partición {1} del disco {0} es reservada (EFI, MSR, recuperación o sin tipo reconocido): no se usa para ZFS.</value></data>
   <data name="zfs.cli.singpt" xml:space="preserve"><value>La partición {1} del disco {0} no tiene GUID GPT: ZFS solo se arma sobre particiones de un disco GPT.</value></data>
   <data name="zfs.cli.sistema" xml:space="preserve"><value>El disco {0} es el de arranque o de sistema: no se usa para ZFS.</value></data>
   <data name="zfs.cli.vdev.desconocido" xml:space="preserve"><value>No pude saber a qué disco pertenece el dispositivo '{0}'. No toqué nada.</value></data>
@@ -78,4 +84,5 @@
   <data name="zfs.inst.yaesta" xml:space="preserve"><value>OpenZFS {0} ya está instalado.</value></data>
   <data name="zfs.scrub.fase" xml:space="preserve"><value>Scrub</value></data>
   <data name="zfs.scrub.ok" xml:space="preserve"><value>Scrub del pool '{0}' sin errores. {1}</value></data>
+  <data name="zfs.err.vdev.otrodisco" xml:space="preserve"><value>La partición con GUID {0} está en el disco {1} y el plan es del disco {2}. No toqué nada.</value></data>
 </root>

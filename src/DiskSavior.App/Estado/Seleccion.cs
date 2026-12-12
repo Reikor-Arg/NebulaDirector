@@ -2,7 +2,7 @@ using DiskSavior.Core.Contracts;
 
 namespace DiskSavior.App.Estado;
 
-/// <summary>Qué eligió el usuario, por clave estable (sobrevive a que se vuelvan a leer los discos).</summary>
+/// <summary>Qué eligió el usuario, con los números de la lectura actual. <see cref="EstadoDiscos"/> lo recuerda por identidad (ver <see cref="Identidad"/>) y lo renumera al releer.</summary>
 public sealed record ElementoRef(int Disco, int? Particion = null, long? OffsetLibre = null);
 
 /// <summary>La selección resuelta contra los discos actuales. Solo uno de Particion / Libre viene con valor.</summary>

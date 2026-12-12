@@ -222,7 +222,7 @@ public class CapturasVentanaTests
     public void ElPlanLaConfirmacionYElResultadoSeDibujan()
     {
         var eliminar = Pedidos.Eliminar(Pedidos.Ref(D(1), P(1, 4)));
-        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "30-plan-eliminar-confirmar.png");
+        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar), new OperacionDisco(new IDiskOpsFalso(), Pedidos.Eliminar(Pedidos.Ref(D(1), P(1, 4)))))), "30-plan-eliminar-confirmar.png");
         Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), 1.5f, despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "31-plan-eliminar-escala-150.png");
         Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), ingles: true, despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "32-plan-eliminar-ingles.png");
         var letra = Pedidos.CambiarLetra(Pedidos.Ref(D(1), P(1, 4)), 'K');
@@ -452,7 +452,8 @@ public class CapturasVentanaTests
         Captura(DibujarForm(() => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf), 1.5f), "112-conv-confirmar-escala-150.png");
         Captura(DibujarForm(() => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf), ingles: true), "113-conv-confirmar-ingles.png");
         Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarProgresoDePrueba(
-            new ProgressInfo("Paso 6 de 17: copiar y verificar", @"D:\Proyectos\clientes\2026\informe.xlsx", 61L << 30, 150L << 30, 41_200, 98_000, 180L << 20))), "108-conv-progreso.png");
+            new ProgressInfo("Paso 6 de 17: copiar y verificar", @"D:\Proyectos\clientes\2026\informe.xlsx", 61L << 30, 150L << 30, 41_200, 98_000, 180L << 20),
+            new OperacionConversion(new FakeConversion(), null, origen, ConversionTarget.Zfs, DatosRaidUi.NoPregunta))), "108-conv-progreso.png");
         Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarResultadoDePrueba(
             new ResultadoOp(true, Textos.T("ui.conv.ok", 10, 1), null, @"C:\Users\yo\Documents\DiskSavior\Informes\conversion.html"))), "109-conv-resultado-informe.png");
         Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarResultadoDePrueba(

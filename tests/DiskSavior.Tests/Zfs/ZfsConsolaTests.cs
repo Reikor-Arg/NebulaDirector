@@ -113,7 +113,7 @@ public class ZfsConsolaTests
     private static int Crear(FakeEnumerator d, FakeZfs z, ComandoZfsCrear c, out string o, out string e, ZfsInstallState st = ZfsInstallState.Installed)
     {
         var so = new StringWriter(); var se = new StringWriter();
-        var r = ZfsCrear.Ejecutar(d, z, () => st, c, so, se, default);
+        var r = ZfsCrear.Ejecutar(d, new LayoutDeEnumerador(d), z, () => st, c, so, se, default);
         o = so.ToString(); e = se.ToString();
         return r;
     }

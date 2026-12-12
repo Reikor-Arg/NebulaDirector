@@ -23,6 +23,11 @@ internal sealed class VentanaPrincipal : Form
     private readonly TablaDiscos _tabla;
     private readonly MapaDiscos _mapa;
     private readonly Panel _vistaDiscos = new() { Dock = DockStyle.Fill, BackColor = Tema.Fondo };
+    private readonly Panel _cabDiscos = new() { Dock = DockStyle.Top, Height = 46, BackColor = Tema.Fondo };
+    private readonly BotonTema _actualizar = new() { Contorno = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(130, 34), Glifo = "" };
+    private Task? _lectura;
+    private bool _recargar;
+    private readonly System.Windows.Forms.Timer _relojDispositivos = new() { Interval = 1500 };
     private readonly VistaSalud _salud;
     private readonly VistaSuperficie _superficie;
     private readonly VistaZfsRaid _zfsRaid;
@@ -82,7 +87,7 @@ internal sealed class VentanaPrincipal : Form
         _tabla = new TablaDiscos(_estado);
         _mapa = new MapaDiscos(_estado);
         _salud = new VistaSalud(servicios) { Dock = DockStyle.Fill, Visible = false };
-        _superficie = new VistaSuperficie(servicios) { Dock = DockStyle.Fill, Visible = false };
+        _superficie = new VistaSuperficie(servicios, _layout) { Dock = DockStyle.Fill, Visible = false };
         _zfsRaid = new VistaZfsRaid(servicios) { Dock = DockStyle.Fill, Visible = false };
         _salud.Volver += () => MostrarVista(VistaActiva.Discos);
         _superficie.Volver += () => MostrarVista(VistaActiva.Discos);
@@ -147,8 +152,17 @@ internal sealed class VentanaPrincipal : Form
         };
 
         // El último que se agrega se acopla primero: pie y barra en los bordes, panel a la izquierda, mapa debajo de la tabla.
+        _actualizar.Text = Textos.T("ui.discos.actualizar");
+        _actualizar.AccessibleName = Textos.T("ui.discos.actualizar");
+        _actualizar.AccessibleDescription = Textos.T("ui.discos.actualizar.ayuda");
+        _actualizar.Location = new Point(Tema.Esc(this, 16), Tema.Esc(this, 6));
+        _actualizar.Click += async (_, _) => await CargarAsync();
+        _cabDiscos.Controls.Add(_actualizar);
+        _relojDispositivos.Tick += async (_, _) => { _relojDispositivos.Stop(); if (Enabled && _vistaDiscos.Visible) await CargarAsync(); };
+        Disposed += (_, _) => _relojDispositivos.Dispose();
         _vistaDiscos.Controls.Add(_tabla);
         _vistaDiscos.Controls.Add(_mapa);
+        _vistaDiscos.Controls.Add(_cabDiscos);
         Controls.Add(_vistaDiscos);
         Controls.Add(_salud);
         Controls.Add(_superficie);
@@ -173,15 +187,46 @@ internal sealed class VentanaPrincipal : Form
 
     private async Task CargarAsync()
     {
-        _estadoTexto.Text = Textos.T("ui.estado.cargando");
-        try { _estado.Cargar(await Task.Run(_layout.Read)); }
-        catch (Exception ex)
+        // Si ya hay una lectura en curso (por ejemplo la que dispara un aviso de dispositivos) y llega otro pedido, se vuelve a leer al terminar
+        // y se espera a esa: una lectura empezada antes de un cambio no puede quedar como la última.
+        if (_lectura is { IsCompleted: false } en) { _recargar = true; await en; return; }
+        _lectura = LeerAsync();
+        await _lectura;
+    }
+
+    private async Task LeerAsync()
+    {
+        _actualizar.Enabled = false;
+        try
         {
-            _estado.Cargar(Array.Empty<DiskView>());
-            _estadoTexto.Text = Textos.T("error.cargadiscos", ex.Message);
-            return;
+            do
+            {
+                _recargar = false;
+                _estadoTexto.Text = Textos.T("ui.estado.cargando");
+                try { _estado.Cargar(await Task.Run(_layout.Read)); }
+                catch (Exception ex)
+                {
+                    _estado.Cargar(Array.Empty<DiskView>());
+                    _estadoTexto.Text = Textos.T("error.cargadiscos", ex.Message);
+                    return;
+                }
+                _estadoTexto.Text = Textos.T("ui.estado.discos", _estado.Discos.Count);
+            } while (_recargar);
         }
-        _estadoTexto.Text = Textos.T("ui.estado.discos", _estado.Discos.Count);
+        finally { _actualizar.Enabled = true; }
+    }
+
+    private const int WM_DEVICECHANGE = 0x0219, DBT_DEVNODES_CHANGED = 0x0007, DBT_DEVICEARRIVAL = 0x8000, DBT_DEVICEREMOVECOMPLETE = 0x8004;
+
+    /// <summary>Si se conecta o saca un disco, se vuelve a leer (con una espera corta para juntar las ráfagas de avisos de Windows).</summary>
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg == WM_DEVICECHANGE && (int)m.WParam is DBT_DEVNODES_CHANGED or DBT_DEVICEARRIVAL or DBT_DEVICEREMOVECOMPLETE)
+        {
+            _relojDispositivos.Stop();
+            _relojDispositivos.Start();
+        }
     }
 
     /// <summary>Carga los discos en el momento (para capturas y pruebas, donde la ventana no se muestra).</summary>
@@ -237,7 +282,7 @@ internal sealed class VentanaPrincipal : Form
             case AccionId.ParticionEtiqueta: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpEtiqueta(_s, d, p)); break;
             case AccionId.ParticionRedimensionar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpTamano(_s, d, p)); break;
             case AccionId.ParticionActiva: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpActiva(_s, d, p)); break;
-            case AccionId.ParticionVerificar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpVerificar(_s, d, p)); break;
+            case AccionId.ParticionVerificar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpVerificar(_s, d, p, _layout)); break;
             default: Pronto(texto); break;
         }
     }
@@ -267,13 +312,20 @@ internal sealed class VentanaPrincipal : Form
         if (_zfsRaid.Visible) await _zfsRaid.MostrarAsync(_estado.Discos);
     }
 
-    private void AlPedirOperacionZfs(AccionPoolZfs accion, string pool, IReadOnlyList<string> vdevs)
+    private async void AlPedirOperacionZfs(AccionPoolZfs accion, string pool, IReadOnlyList<string> vdevs)
     {
         if (_s.Zfs is null) return;
         if (accion == AccionPoolZfs.Importar) { _ = EjecutarRaidAsync(new OpZfsImportar(_s)); return; }
         var k = accion.ToString().ToLowerInvariant();
+        IReadOnlyList<DiskInfo>? discos = null;
+        if (accion == AccionPoolZfs.Destruir)
+        {
+            // Como la consola: BORRAR y además la serie de cada disco que tiene un vdev del pool. Si no se sabe de qué disco es un vdev, no se destruye.
+            try { discos = DiscosDePool.Resolver(vdevs, await Task.Run(_s.Discos.GetDisks), out var desconocido); if (discos is null) { _estadoTexto.Text = Textos.T("zfs.cli.vdev.desconocido", desconocido ?? "?"); return; } }
+            catch (Exception ex) { _estadoTexto.Text = Textos.T("error.cargadiscos", ex.Message); return; }
+        }
         _ = EjecutarRaidAsync(new OpOperacion(_s, "ui.zfs.titulo." + k, Textos.T("ui.zfs.desc." + k), Textos.T("ui.zfs.sub", pool),
-            new OperacionZfsPool(_s.Zfs, accion, pool, vdevs), 520));
+            new OperacionZfsPool(_s.Zfs, accion, pool, vdevs, discos), 520));
     }
 
     // ---------- vistas ----------

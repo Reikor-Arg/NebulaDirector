@@ -80,6 +80,16 @@
   <data name="ui.estado.cargando" xml:space="preserve"><value>Leyendo discos...</value></data>
   <data name="ui.estado.discos" xml:space="preserve"><value>{0} discos</value></data>
   <data name="ui.estado.pronto" xml:space="preserve"><value>{0}: todavía no está disponible.</value></data>
+  <data name="ui.discos.actualizar" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="ui.discos.actualizar.ayuda" xml:space="preserve"><value>Vuelve a leer los discos y las particiones</value></data>
+  <data name="ui.reval.disco" xml:space="preserve"><value>El disco cambió desde que lo elegiste: ahora tiene otro número, es otro disco o ya no está. No corrí nada. Actualizá la lista y elegilo de nuevo.</value></data>
+  <data name="ui.reval.particion" xml:space="preserve"><value>La partición cambió desde que la elegiste: está en otro lugar o ya no existe. No corrí nada. Actualizá la lista y elegila de nuevo.</value></data>
+  <data name="ui.reval.letra" xml:space="preserve"><value>La letra de la partición cambió desde que la elegiste. No corrí nada. Actualizá la lista y elegila de nuevo.</value></data>
+  <data name="ui.dlg.cancelar.confirma" xml:space="preserve"><value>¿Cancelar la operación en curso?</value></data>
+  <data name="ui.dlg.cancelar.conversion" xml:space="preserve"><value>¿Cancelar la conversión?
+
+Si todavía no se borró la partición original, se revierte todo y el disco queda como estaba. Si ya se borró, no se revierte: queda a medias y la podés retomar después, con el diario.</value></data>
+  <data name="ui.dlg.cancelando" xml:space="preserve"><value>Cancelando...</value></data>
   <data name="ui.enlace.error" xml:space="preserve"><value>No se pudo abrir el enlace: {0}</value></data>
   <data name="ui.dlg.continuar" xml:space="preserve"><value>Continuar</value></data>
   <data name="ui.dlg.aplicar" xml:space="preserve"><value>Aplicar</value></data>

@@ -53,6 +53,9 @@ internal sealed class AsistenteConversion : DialogoOp
         ActualizarNota();
     }
 
+    /// <summary>Cancelar antes de borrar la partición original revierte todo; después ya no se revierte y queda para retomar con el diario.</summary>
+    protected override string TextoCancelar => Textos.T("ui.dlg.cancelar.conversion");
+
     private ConversionTarget Destino => ((ItemDestino)_destino.SelectedItem!).Destino;
 
     private void ActualizarNota()

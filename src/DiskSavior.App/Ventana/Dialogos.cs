@@ -21,6 +21,16 @@ internal static class Dialogos
         };
     }
 
+    /// <summary>Solo para pruebas: contesta en lugar del cuadro de "¿Cancelar?" (recibe el texto; true = sí, cancelar).</summary>
+    internal static Func<string, bool>? ConfirmarCancelarPrueba { get; set; }
+
+    /// <summary>Pregunta "¿Cancelar?" antes de cortar una operación larga. Por defecto la respuesta es No (seguir).</summary>
+    internal static bool ConfirmarCancelar(IWin32Window? padre, string texto, string titulo)
+    {
+        if (ConfirmarCancelarPrueba is { } prueba) return prueba(texto);
+        return MessageBox.Show(padre, texto, titulo, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    }
+
     /// <summary>Chequeo de salud: muestra los hallazgos y pregunta si se sigue. True = seguir.</summary>
     public static bool PreguntarSeguirPorSalud(IWin32Window padre, IEnumerable<DiskHealth> salud)
     {
