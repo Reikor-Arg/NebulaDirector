@@ -111,6 +111,10 @@ $solo = @((Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue) -spl
 if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
 # Discos extra de la VM por tamano (8 y 12 GB): los usan zfs (los dos) y conversion (el de 12). El de 6 GB es F: y no se toca.
 function DiscoPorGB([double]$gb) { (Get-Disk | Where-Object { $_.BusType -ne 'File Backed Virtual' -and [math]::Abs($_.Size / 1GB - $gb) -lt 0.5 } | Select-Object -First 1).Number }
+# Dev Drive solo existe desde Windows 11 22H2 (22621) y Windows Server 2025 (26100): en versiones anteriores el programa lo rechaza y no se prueba.
+$cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+$conDevDrive = [int]$cv.CurrentBuildNumber -ge $(if ($cv.InstallationType -like 'Server*') { 26100 } else { 22621 })
+Write-Host "Dev Drive en esta version de Windows: $conDevDrive (build $($cv.CurrentBuildNumber))"
 foreach ($n in $scripts) {
     Write-Host ''; Write-Host "=== $n.ps1 ==="
     $ok = $false
@@ -120,7 +124,7 @@ foreach ($n in $scripts) {
         # Los VHDX van a C: (F: es de 6 GB). Un script que corre en un disco extra recibe el numero por tamano.
         if ($n -eq 'clon') { $args2 += @('-Work', 'F:\tmp\DiskSavior\vhd') }
         if ($n -eq 'particiones') { $args2 += @('-Work', "C:\pruebas\vhd\$n") }
-        if ($n -eq 'particiones') { $args2 += '-ConDevDrive' }
+        if ($n -eq 'particiones' -and $conDevDrive) { $args2 += '-ConDevDrive' }
         # -File no convierte "8,12" en un arreglo (lo lee como 812): zfs se lanza con -Command.
         if ($n -eq 'zfs') {
             $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "& 'C:\pruebas\admin\zfs.ps1' -Exe '$Exe' -Discos $(DiscoPorGB 8),$(DiscoPorGB 12); exit `$LASTEXITCODE")
@@ -129,7 +133,7 @@ foreach ($n in $scripts) {
         if ($n -eq 'raid') {
             $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "& 'C:\pruebas\admin\raid.ps1' -Exe '$Exe' -Work 'C:\pruebas\vhd\raid' -Discos $(DiscoPorGB 8),$(DiscoPorGB 12),$(DiscoPorGB 6); exit `$LASTEXITCODE")
         }
-        if ($n -eq 'conversion') { $args2 += @('-Disco', (DiscoPorGB 12), '-ConDevDrive', '-Work', 'C:\pruebas\vhd\conversion') }
+        if ($n -eq 'conversion') { $args2 += @('-Disco', (DiscoPorGB 12)); if ($conDevDrive) { $args2 += '-ConDevDrive' }; $args2 += @('-Work', 'C:\pruebas\vhd\conversion') }
         & powershell.exe @args2 2>&1 | Out-Host
         $ok = ($LASTEXITCODE -eq 0)
     } catch { Write-Host "Excepcion: $_" }
