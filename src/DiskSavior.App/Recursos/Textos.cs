@@ -15,6 +15,7 @@ public static class Textos
         ["salud"] = "TextosSalud",
         ["zfs"] = "TextosZfs",
         ["raid"] = "TextosRaid",
+        ["ui"] = "TextosUi",
         ["superficie"] = "TextosSuperficie",
     };
 

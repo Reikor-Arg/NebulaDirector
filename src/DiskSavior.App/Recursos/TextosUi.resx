@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ui.barra.nombre" xml:space="preserve"><value>Barra de acciones</value></data>
+  <data name="ui.barra.copiar" xml:space="preserve"><value>Copiar</value></data>
+  <data name="ui.barra.clonar" xml:space="preserve"><value>Clonar</value></data>
+  <data name="ui.barra.particiones" xml:space="preserve"><value>Particiones</value></data>
+  <data name="ui.barra.salud" xml:space="preserve"><value>Salud</value></data>
+  <data name="ui.barra.zfsraid" xml:space="preserve"><value>ZFS / RAID</value></data>
+  <data name="ui.barra.superficie" xml:space="preserve"><value>Superficie</value></data>
+  <data name="ui.barra.donar" xml:space="preserve"><value>Donar</value></data>
+  <data name="ui.barra.estrella" xml:space="preserve"><value>Estrella en GitHub</value></data>
+  <data name="ui.panel.nombre" xml:space="preserve"><value>Operaciones</value></data>
+  <data name="ui.seccion.asistentes" xml:space="preserve"><value>Asistentes</value></data>
+  <data name="ui.seccion.disco" xml:space="preserve"><value>Disco</value></data>
+  <data name="ui.seccion.particion" xml:space="preserve"><value>Partición</value></data>
+  <data name="ui.accion.copia" xml:space="preserve"><value>Copia con verificación</value></data>
+  <data name="ui.accion.clon" xml:space="preserve"><value>Clon de disco</value></data>
+  <data name="ui.accion.zfs" xml:space="preserve"><value>Conversión a ZFS</value></data>
+  <data name="ui.accion.disco.inicializar" xml:space="preserve"><value>Inicializar disco</value></data>
+  <data name="ui.accion.disco.estilo" xml:space="preserve"><value>Convertir MBR / GPT</value></data>
+  <data name="ui.accion.disco.limpiar" xml:space="preserve"><value>Borrar todo el disco</value></data>
+  <data name="ui.accion.disco.salud" xml:space="preserve"><value>Ver salud</value></data>
+  <data name="ui.accion.disco.superficie" xml:space="preserve"><value>Probar superficie</value></data>
+  <data name="ui.accion.part.crear" xml:space="preserve"><value>Crear partición</value></data>
+  <data name="ui.accion.part.borrar" xml:space="preserve"><value>Eliminar partición</value></data>
+  <data name="ui.accion.part.formatear" xml:space="preserve"><value>Formatear</value></data>
+  <data name="ui.accion.part.letra" xml:space="preserve"><value>Cambiar letra</value></data>
+  <data name="ui.accion.part.etiqueta" xml:space="preserve"><value>Cambiar etiqueta</value></data>
+  <data name="ui.accion.part.tamano" xml:space="preserve"><value>Cambiar tamaño</value></data>
+  <data name="ui.accion.part.activa" xml:space="preserve"><value>Marcar como activa</value></data>
+  <data name="ui.accion.part.verificar" xml:space="preserve"><value>Verificar sistema de archivos</value></data>
+  <data name="ui.motivo.sinseleccion" xml:space="preserve"><value>Elegí un disco en la tabla o en el mapa.</value></data>
+  <data name="ui.motivo.sinparticion" xml:space="preserve"><value>Elegí una partición.</value></data>
+  <data name="ui.motivo.sinlibre" xml:space="preserve"><value>No hay espacio sin asignar en este disco.</value></data>
+  <data name="ui.motivo.sistema" xml:space="preserve"><value>No se opera sobre el disco de arranque o de sistema.</value></data>
+  <data name="ui.motivo.dinamico" xml:space="preserve"><value>Es un disco dinámico.</value></data>
+  <data name="ui.motivo.pool" xml:space="preserve"><value>Es miembro de un Espacio de almacenamiento.</value></data>
+  <data name="ui.motivo.zfs" xml:space="preserve"><value>Es miembro de un pool ZFS.</value></data>
+  <data name="ui.motivo.bitlocker" xml:space="preserve"><value>La partición tiene BitLocker.</value></data>
+  <data name="ui.motivo.noaplica" xml:space="preserve"><value>No aplica a esta selección.</value></data>
+  <data name="ui.motivo.solombr" xml:space="preserve"><value>Solo en discos MBR.</value></data>
+  <data name="ui.motivo.yainicializado" xml:space="preserve"><value>El disco ya está inicializado.</value></data>
+  <data name="ui.tabla.nombre" xml:space="preserve"><value>Tabla de discos y particiones</value></data>
+  <data name="ui.col.particion" xml:space="preserve"><value>Partición</value></data>
+  <data name="ui.col.capacidad" xml:space="preserve"><value>Capacidad</value></data>
+  <data name="ui.col.usado" xml:space="preserve"><value>Usado</value></data>
+  <data name="ui.col.libre" xml:space="preserve"><value>Libre</value></data>
+  <data name="ui.col.fs" xml:space="preserve"><value>Sistema de archivos</value></data>
+  <data name="ui.col.tipo" xml:space="preserve"><value>Tipo</value></data>
+  <data name="ui.fila.disco" xml:space="preserve"><value>Disco {0} ({1}, {2}, {3})</value></data>
+  <data name="ui.fila.sinasignar" xml:space="preserve"><value>Sin asignar</value></data>
+  <data name="ui.estilo.mbr" xml:space="preserve"><value>MBR</value></data>
+  <data name="ui.estilo.gpt" xml:space="preserve"><value>GPT</value></data>
+  <data name="ui.estilo.raw" xml:space="preserve"><value>Sin inicializar</value></data>
+  <data name="ui.tipo.unknown" xml:space="preserve"><value>Desconocida</value></data>
+  <data name="ui.tipo.basic" xml:space="preserve"><value>Datos</value></data>
+  <data name="ui.tipo.efi" xml:space="preserve"><value>EFI</value></data>
+  <data name="ui.tipo.msr" xml:space="preserve"><value>MSR</value></data>
+  <data name="ui.tipo.recovery" xml:space="preserve"><value>Recuperación</value></data>
+  <data name="ui.tipo.system" xml:space="preserve"><value>Sistema</value></data>
+  <data name="ui.tipo.zfs" xml:space="preserve"><value>ZFS</value></data>
+  <data name="ui.tipo.other" xml:space="preserve"><value>Otra</value></data>
+  <data name="ui.marca.system" xml:space="preserve"><value>Sistema</value></data>
+  <data name="ui.marca.bitlocker" xml:space="preserve"><value>BitLocker</value></data>
+  <data name="ui.marca.dynamic" xml:space="preserve"><value>Dinámico</value></data>
+  <data name="ui.marca.poolmember" xml:space="preserve"><value>Espacio de almacenamiento</value></data>
+  <data name="ui.marca.zfsmember" xml:space="preserve"><value>Pool ZFS</value></data>
+  <data name="ui.mapa.titulo" xml:space="preserve"><value>Mapa de discos</value></data>
+  <data name="ui.mapa.disco" xml:space="preserve"><value>Disco {0}</value></data>
+  <data name="ui.mapa.sinasignar" xml:space="preserve"><value>Sin asignar</value></data>
+  <data name="ui.mapa.sininicializar" xml:space="preserve"><value>Sin inicializar</value></data>
+  <data name="ui.mapa.vacio" xml:space="preserve"><value>No se encontraron discos.</value></data>
+  <data name="ui.estado.nombre" xml:space="preserve"><value>Estado</value></data>
+  <data name="ui.estado.listo" xml:space="preserve"><value>Listo</value></data>
+  <data name="ui.estado.cargando" xml:space="preserve"><value>Leyendo discos...</value></data>
+  <data name="ui.estado.discos" xml:space="preserve"><value>{0} discos</value></data>
+  <data name="ui.estado.pronto" xml:space="preserve"><value>{0}: todavía no está disponible.</value></data>
+  <data name="ui.enlace.error" xml:space="preserve"><value>No se pudo abrir el enlace: {0}</value></data>
+</root>
