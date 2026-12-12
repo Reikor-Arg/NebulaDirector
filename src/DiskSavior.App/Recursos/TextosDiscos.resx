@@ -145,7 +145,7 @@ Los tamaños llevan K, M, G o T (potencias de 1024). Sin --offset ni --length, c
   <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Cerrá los programas que usen {0}: durante la conversión se lee entera y al final se borra.</value></data>
   <data name="discos.conv.aviso.devdrive" xml:space="preserve"><value>Un Dev Drive no se puede mover: queda donde está y el espacio de adelante ({0}) queda sin asignar. Si querés usarlo, creá ahí una partición NTFS.</value></data>
   <data name="discos.conv.aviso.sinmax" xml:space="preserve"><value>No pude leer el tamaño máximo soportado ({0}); sigo con el que calculé.</value></data>
-  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS no soporta flujos de datos alternativos de carpetas, EFS, nombres cortos 8.3 ni el atributo comprimido (lz4 comprime solo): esos casos quedan como nota en el Informe.</value></data>
+  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS no soporta flujos de datos alternativos de carpetas, nombres cortos 8.3 ni el atributo comprimido (lz4 comprime solo), y los archivos cifrados con EFS quedan DESCIFRADOS en ZFS (la copia los lee con la clave del usuario y los guarda en claro): esos casos quedan como nota en el Informe.</value></data>
   <data name="discos.conv.cli.err.confirm" xml:space="preserve"><value>convert exige --confirm BORRAR (o ERASE) y --confirm-serial &lt;serie del disco&gt;.</value></data>
   <data name="discos.conv.cli.err.particion" xml:space="preserve"><value>'{0}' no es disco:partición (por ejemplo 2:3).</value></data>
   <data name="discos.conv.cli.err.to" xml:space="preserve"><value>convert exige --to zfs|devdrive.</value></data>
@@ -216,4 +216,19 @@ Los tamaños llevan K, M, G o T (potencias de 1024). Sin --offset ni --length, c
   <data name="discos.conv.revertir.error" xml:space="preserve"><value>Al revertir: {0}</value></data>
   <data name="discos.conv.revirtiendo" xml:space="preserve"><value>Algo falló antes de borrar {0}: revierto lo creado.</value></data>
   <data name="discos.conv.verificado" xml:space="preserve"><value>Verificados {0} archivos ({1} bytes) releídos del disco.</value></data>
+  <data name="discos.conv.err.diario.alterado" xml:space="preserve"><value>El diario de la conversión ({0}) no coincide con el plan que guarda ({1}): puede estar alterado o dañado. No toqué nada. Revisalo o borralo a mano si estás seguro de que no hay una conversión a medias.</value></data>
+  <data name="discos.conv.err.disco.ambiguo" xml:space="preserve"><value>Hay más de un disco con la misma identidad que el disco {0} del plan (¿un clon?). No toqué nada.</value></data>
+  <data name="discos.conv.aviso.renumerado" xml:space="preserve"><value>El disco que era el {0} ahora es el {1}: lo ubiqué por su serie.</value></data>
+  <data name="discos.conv.err.part.ajena" xml:space="preserve"><value>Ya hay una partición ({0}, offset {1}) donde tiene que ir una partición nueva de la conversión y no la creó esta conversión. No la uso ni la toco.</value></data>
+  <data name="discos.conv.err.sinvolumen" xml:space="preserve"><value>No pude obtener el volumen (\\?\Volume{{GUID}}) de {0}: no sigo.</value></data>
+  <data name="discos.conv.err.letra.cambio" xml:space="preserve"><value>La partición del plan tenía la letra {0} y ahora tiene la {1}. No sigo: revisá que sea la misma.</value></data>
+  <data name="discos.conv.err.volumen.cambio" xml:space="preserve"><value>El volumen del NTFS cambió desde que empezó la conversión (era {0}, ahora {1}). No sigo.</value></data>
+  <data name="discos.conv.aviso.sinbloqueo" xml:space="preserve"><value>No pude poner {0} en solo lectura ({1}). Sigo: antes de borrar comparo el árbol y si algo cambió, no borro.</value></data>
+  <data name="discos.conv.err.origen.cambio" xml:space="preserve"><value>Cambió algo en {0} después de verificar la copia. No borré nada: retomá la conversión para copiar y verificar de nuevo.</value></data>
+  <data name="discos.conv.err.origen.noesta" xml:space="preserve"><value>La partición {0} no está en el disco y esta conversión no había empezado a borrarla. No sigo.</value></data>
+  <data name="discos.conv.err.origen.largo" xml:space="preserve"><value>La partición del NTFS tiene {0} y el plan esperaba {1}. No la borro.</value></data>
+  <data name="discos.conv.err.sinfirma" xml:space="preserve"><value>El diario no tiene la huella del árbol verificado: hay que verificar de nuevo antes de borrar el NTFS.</value></data>
+  <data name="discos.conv.err.letra.zfs" xml:space="preserve"><value>No pude confirmar que el pool {0} quedó con la letra {1}: la letra no cambió ni después de exportar e importar. Probá asignarla a mano.</value></data>
+  <data name="discos.conv.aviso.sinpersistir" xml:space="preserve"><value>La conversión terminó, pero no pude dejar el pool {0} para que se importe solo al reiniciar ({1}). Importalo a mano con zpool import {0} si hace falta.</value></data>
+  <data name="discos.conv.revertir.sinorigen" xml:space="preserve"><value>La partición {0} ya no está tal como la dejó el plan: no revierto nada para no perder la única copia. Retomá la conversión.</value></data>
 </root>

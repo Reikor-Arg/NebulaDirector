@@ -193,10 +193,10 @@ public class ConversionEngineTests
 
     private static readonly string[] OrdenZfs =
     {
-        "resize:1:11264", $"create:{1 + 100 * 1024 - 11 * 1024}:{11 * 1024}", "zpool.create:PoolE:True:Z", "copiar",
-        "zpool.export", "zpool.import", "verificar", "zpool.scrub", "confirmar", "delete:1",
+        "resize:1:11264", $"create:{1 + 100 * 1024 - 11 * 1024}:{11 * 1024}", "zpool.create:PoolE:True:Z", "copiar", "readonly:E:True",
+        "zpool.export", "zpool.import", "firma", "verificar", "firma", "zpool.scrub", "readonly:E:True", "confirmar", "firma", "delete:1",
         "create:1:" + (100 * 1024 - 11 * 1024), "zpool.add", "zpool.remove", $"delete:{1 + 100 * 1024 - 11 * 1024}",
-        $"resize:1:{100 * 1024}", "zpool.online-e", "zfs.driveletter:E", "zpool.scrub",
+        $"resize:1:{100 * 1024}", "zpool.online-e", "zfs.driveletter:E", "zpool.persist:PoolE", "zpool.importknown", "zpool.scrub",
     };
 
     [Fact]
@@ -210,10 +210,10 @@ public class ConversionEngineTests
         Assert.Equal(OrdenZfs, r.S.Trace);
         // Una sola copia: A (E:) hacia el pool (letra temporal Z:), verificada contra A.
         Assert.Single(r.Copy.Calls);
-        Assert.Equal(@"E:\", r.Copy.Calls[0].Source);
+        Assert.Equal(r.World.AVolume, r.Copy.Calls[0].Source);   // el volumen \?\Volume{GUID}\, no la letra
         Assert.Equal(@"Z:\", r.Copy.Calls[0].Destination);
         Assert.Equal(DestinationProfile.Auto, r.Copy.Calls[0].DestinationProfile);
-        Assert.Equal((@"E:\", @"Z:\"), r.Verifier.Calls[0]);
+        Assert.Equal((r.World.AVolume, @"Z:\"), r.Verifier.Calls[0]);
         // Estado final: una sola partición C que llega hasta donde llegaba A; el pool tiene solo C y la letra E.
         var c = Assert.Single(r.World.Parts);
         Assert.Equal(MiB, c.Offset);
@@ -256,7 +256,7 @@ public class ConversionEngineTests
         Assert.False(rep.Aborted, rep.AbortReason);
         Assert.Equal(new[]
         {
-            "resize:1:11264", $"create:{1 + 11 * 1024}:{89 * 1024}", "letra+:Z", "devdrive:Z:Datos", "copiar", "verificar", "confirmar", "delete:1", "letra-:Z", "letra+:E",
+            "resize:1:11264", $"create:{1 + 11 * 1024}:{89 * 1024}", "letra+:Z", "devdrive:Z:Datos", "copiar", "readonly:E:True", "firma", "verificar", "firma", "readonly:E:True", "confirmar", "firma", "delete:1", "letra-:Z", "letra+:E",
         }, r.S.Trace);
         var b = Assert.Single(r.World.Parts);
         Assert.Equal("E", b.DriveLetter);

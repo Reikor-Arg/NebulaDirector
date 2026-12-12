@@ -145,7 +145,7 @@ Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create 
   <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Close any programs using {0}: during the conversion it is read in full and at the end it is deleted.</value></data>
   <data name="discos.conv.aviso.devdrive" xml:space="preserve"><value>A Dev Drive cannot be moved: it stays where it is and the space in front of it ({0}) is left unallocated. To use it, create an NTFS partition there.</value></data>
   <data name="discos.conv.aviso.sinmax" xml:space="preserve"><value>I could not read the maximum supported size ({0}); continuing with the one I calculated.</value></data>
-  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS does not support folder alternate data streams, EFS, 8.3 short names or the compressed attribute (lz4 compresses on its own): those cases are noted in the Report.</value></data>
+  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS does not support folder alternate data streams, 8.3 short names or the compressed attribute (lz4 compresses on its own), and EFS-encrypted files end up DECRYPTED on ZFS (the copy reads them with the user's key and stores them in clear): those cases are noted in the Report.</value></data>
   <data name="discos.conv.cli.err.confirm" xml:space="preserve"><value>convert requires --confirm BORRAR (or ERASE) and --confirm-serial &lt;disk serial&gt;.</value></data>
   <data name="discos.conv.cli.err.particion" xml:space="preserve"><value>'{0}' is not disk:partition (for example 2:3).</value></data>
   <data name="discos.conv.cli.err.to" xml:space="preserve"><value>convert requires --to zfs|devdrive.</value></data>
@@ -216,4 +216,19 @@ Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create 
   <data name="discos.conv.revertir.error" xml:space="preserve"><value>While rolling back: {0}</value></data>
   <data name="discos.conv.revirtiendo" xml:space="preserve"><value>Something failed before deleting {0}: rolling back what was created.</value></data>
   <data name="discos.conv.verificado" xml:space="preserve"><value>Verified {0} files ({1} bytes) re-read from disk.</value></data>
+  <data name="discos.conv.err.diario.alterado" xml:space="preserve"><value>The conversion journal ({0}) does not match the plan it stores ({1}): it may be tampered with or damaged. I changed nothing. Check it or delete it by hand if you are sure there is no half-done conversion.</value></data>
+  <data name="discos.conv.err.disco.ambiguo" xml:space="preserve"><value>More than one disk has the same identity as the plan's disk {0} (a clone?). I changed nothing.</value></data>
+  <data name="discos.conv.aviso.renumerado" xml:space="preserve"><value>The disk that was number {0} is now number {1}: I located it by its serial.</value></data>
+  <data name="discos.conv.err.part.ajena" xml:space="preserve"><value>There is already a partition ({0}, offset {1}) where a new conversion partition goes and this conversion did not create it. I will not use or touch it.</value></data>
+  <data name="discos.conv.err.sinvolumen" xml:space="preserve"><value>I could not get the volume (\\?\Volume{{GUID}}) of {0}: stopping.</value></data>
+  <data name="discos.conv.err.letra.cambio" xml:space="preserve"><value>The plan's partition had letter {0} and now has {1}. Stopping: check it is the same one.</value></data>
+  <data name="discos.conv.err.volumen.cambio" xml:space="preserve"><value>The NTFS volume changed since the conversion started (it was {0}, now {1}). Stopping.</value></data>
+  <data name="discos.conv.aviso.sinbloqueo" xml:space="preserve"><value>I could not set {0} read-only ({1}). Continuing: before deleting I compare the tree and, if anything changed, I do not delete.</value></data>
+  <data name="discos.conv.err.origen.cambio" xml:space="preserve"><value>Something changed on {0} after the copy was verified. I deleted nothing: resume the conversion to copy and verify again.</value></data>
+  <data name="discos.conv.err.origen.noesta" xml:space="preserve"><value>Partition {0} is not on the disk and this conversion had not started deleting it. Stopping.</value></data>
+  <data name="discos.conv.err.origen.largo" xml:space="preserve"><value>The NTFS partition is {0} and the plan expected {1}. I will not delete it.</value></data>
+  <data name="discos.conv.err.sinfirma" xml:space="preserve"><value>The journal has no fingerprint of the verified tree: verify again before deleting the NTFS.</value></data>
+  <data name="discos.conv.err.letra.zfs" xml:space="preserve"><value>I could not confirm that pool {0} got letter {1}: the letter did not change even after export and import. Try assigning it by hand.</value></data>
+  <data name="discos.conv.aviso.sinpersistir" xml:space="preserve"><value>The conversion finished, but I could not set pool {0} to import itself after a reboot ({1}). Import it by hand with zpool import {0} if needed.</value></data>
+  <data name="discos.conv.revertir.sinorigen" xml:space="preserve"><value>Partition {0} is no longer as the plan left it: I revert nothing so I do not lose the only copy. Resume the conversion.</value></data>
 </root>

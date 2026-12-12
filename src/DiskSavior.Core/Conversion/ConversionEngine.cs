@@ -24,12 +24,14 @@ public sealed class ConversionEngine : IConversion
     private readonly IPoolLetter _poolLetter;
     private readonly DiskText _t;
     private readonly string? _journalDir;
+    private readonly ISourceLock _lock;
 
     public ConversionEngine(IStorageApi api, IDiskLayout layout, ConversionPlanner planner, IZfs zfs, IZfsInstaller installer,
-                            ICopyEngine copy, ITreeVerifier verifier, IPoolLetter poolLetter, DiskText t, string? journalDir = null)
+                            ICopyEngine copy, ITreeVerifier verifier, IPoolLetter poolLetter, DiskText t, string? journalDir = null,
+                            ISourceLock? sourceLock = null)
     {
         _api = api; _layout = layout; _planner = planner; _zfs = zfs; _installer = installer; _copy = copy;
-        _verifier = verifier; _poolLetter = poolLetter; _t = t; _journalDir = journalDir;
+        _verifier = verifier; _poolLetter = poolLetter; _t = t; _journalDir = journalDir; _lock = sourceLock ?? new NoSourceLock();
     }
 
     /// <summary>Arma todo con Windows real.</summary>
@@ -40,7 +42,7 @@ public sealed class ConversionEngine : IConversion
         var zfs = ZpoolCli.CreateDefault(t);
         var planner = new ConversionPlanner(layout, t, api.GetSupportedSize, () => zfs.ListPools().Select(p => p.Name).ToList());
         return new ConversionEngine(api, layout, planner, zfs, ZfsInstaller.CreateDefault(t), new Copy.CopyEngine(new VssSnapshotProvider()),
-            new TreeVerifier(), ZfsPoolLetter.CreateDefault(t), t);
+            new TreeVerifier(), ZfsPoolLetter.CreateDefault(t), t, null, new DiskpartSourceLock());
     }
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
@@ -48,6 +50,8 @@ public sealed class ConversionEngine : IConversion
     public ConversionPlan Plan(PartitionRef source, ConversionTarget target) => _planner.Plan(source, target);
 
     public ConversionPlan? FindPending(DiskInfo disk) => ConversionJournal.ReadPlan(ConversionPlanner.JournalPathFor(disk, _journalDir));
+
+    public IReadOnlyList<ConversionPlan> ListPending() => ConversionJournal.ListPending(_journalDir);
 
     // ------------------------------------------------------------ corrida
 
@@ -89,7 +93,22 @@ public sealed class ConversionEngine : IConversion
         private IStorageApi Api => _e._api;
         private Exception Err(string key, params object?[] args) => _e.Err(key, args);
         private bool Zfs => _plan.Target == ConversionTarget.Zfs;
-        private bool SourceDeleted => _j.IsDone(ConversionStep.DeleteSource);
+
+        /// <summary>
+        /// A ya se borró (o se empezó a borrar y ya no está): de acá en adelante nunca se revierte. Si el proceso murió después de borrar A y antes de
+        /// anotar el paso, el diario trae <c>deleteStarted</c>: si A ya no está en el disco se da por borrada (y se anota).
+        /// </summary>
+        private bool SourceDeleted
+        {
+            get
+            {
+                if (_j.IsDone(ConversionStep.DeleteSource)) return true;
+                if (_j.Fact("deleteStarted") is null) return false;
+                if (CheckSource() != SrcState.Gone) return false;   // solo con evidencia: el disco se leyó y A no está
+                _j.MarkDone(ConversionStep.DeleteSource);
+                return true;
+            }
+        }
         private long End => ConversionPlanner.AlignDown(_plan.Source.Offset + _plan.SourceLength);
 
         public async Task<Report> RunAsync()
@@ -98,6 +117,7 @@ public sealed class ConversionEngine : IConversion
             {
                 _j = new ConversionJournal(_plan);
                 if (_j.OtherPlan) throw Err("discos.conv.err.pendiente", _plan.JournalPath);
+                if (_j.Invalid is { } mal) throw Err("discos.conv.err.diario.alterado", _plan.JournalPath, mal);
             }
             catch (Exception e) when (e is not InvalidOperationException)
             {
@@ -131,7 +151,8 @@ public sealed class ConversionEngine : IConversion
                     _report.AbortReason = cancelled ? T("discos.conv.informe.cancelado") : declined ? T("discos.conv.informe.noconfirmado") : e.Message;
                     if (!cancelled && !declined) { _report.Add(new ReportEntry(T("discos.conv.informe.operacion"), ReportStatus.Failed, e.Message)); _progress.Log(LogLevel.Error, e.Message); }
 
-                    if (!SourceDeleted)
+                    // Solo se revierte si A sigue en el disco tal como la dejó el plan (offset, GUID y largo). Si no está o no se puede comprobar: nunca se revierte.
+                    if (!SourceDeleted && SourceIntact())
                     {
                         var ok = await RollbackAsync().ConfigureAwait(false);
                         _report.Add(new ReportEntry(T("discos.conv.informe.revertir"), ok ? ReportStatus.Ok : ReportStatus.Failed,
@@ -192,7 +213,7 @@ public sealed class ConversionEngine : IConversion
                 case ConversionStep.Copy: await CopyAsync().ConfigureAwait(false); break;
                 case ConversionStep.Verify: await VerifyAsync().ConfigureAwait(false); break;
                 case ConversionStep.Confirm: await ConfirmAsync().ConfigureAwait(false); break;
-                case ConversionStep.DeleteSource: DeleteSource(); break;
+                case ConversionStep.DeleteSource: await DeleteSourceAsync().ConfigureAwait(false); break;
                 case ConversionStep.CreateFront: CreateFront(); break;
                 case ConversionStep.AddFront: await _e._zfs.AddAsync(_plan.PoolName, FrontTarget(), _ct).ConfigureAwait(false); break;
                 case ConversionStep.RemoveTemp: await _e._zfs.RemoveAsync(_plan.PoolName, TempTarget(), _ct).ConfigureAwait(false); break;
@@ -207,11 +228,25 @@ public sealed class ConversionEngine : IConversion
 
         // ---------------------------------------------------------- lectura del layout
 
+        private bool _renumeradoAvisado;
+
+        /// <summary>El disco por su identidad (modelo, serie, UniqueId, tamaño), no por el número: tras reiniciar o conectar otro disco el número cambia.</summary>
         private DiskView ReadDisk()
         {
-            var dv = _e._layout.Read().FirstOrDefault(d => d.Disk.Number == _plan.Source.Disk.Number)
-                     ?? throw Err("discos.err.disco.noexiste", _plan.Source.Disk.Number);
-            if (!CloneSafety.Same(dv.Disk, _plan.Source.Disk)) throw Err("discos.err.disco.cambio", _plan.Source.Disk.Number);
+            var all = _e._layout.Read();
+            var mismos = all.Where(d => CloneSafety.Same(d.Disk, _plan.Source.Disk)).ToList();
+            var dv = mismos.FirstOrDefault(d => d.Disk.Number == _plan.Source.Disk.Number);
+            if (dv is null)
+            {
+                if (mismos.Count > 1) throw Err("discos.conv.err.disco.ambiguo", _plan.Source.Disk.Number);
+                dv = mismos.FirstOrDefault();
+                if (dv is null)
+                {
+                    if (all.Any(d => d.Disk.Number == _plan.Source.Disk.Number)) throw Err("discos.err.disco.cambio", _plan.Source.Disk.Number);
+                    throw Err("discos.err.disco.noexiste", _plan.Source.Disk.Number);
+                }
+                if (!_renumeradoAvisado) { _renumeradoAvisado = true; _progress.Log(LogLevel.Warning, T("discos.conv.aviso.renumerado", _plan.Source.Disk.Number, dv.Disk.Number)); }
+            }
             return dv;
         }
 
@@ -219,20 +254,45 @@ public sealed class ConversionEngine : IConversion
 
         private static PartitionRef Ref(DiskView dv, PartitionView pv) => new(dv.Disk, pv.Info.Number, pv.Info.Offset, pv.Info.GptId);
 
+        /// <summary>A: en su offset, con su GUID (GPT) o su número (MBR).</summary>
         private PartitionView? FindSource(DiskView dv)
         {
             var pv = At(dv, _plan.Source.Offset);
             if (pv is null) return null;
-            if (_plan.Source.GptId is { } g && pv.Info.GptId is { } cur && g != cur) return null;   // otra partición en el mismo lugar
+            if (_plan.Source.GptId is { } g) { if (pv.Info.GptId is not { } cur || g != cur) return null; }   // otra partición en el mismo lugar
+            else if (pv.Info.Number != _plan.Source.Number) return null;
             return pv;
         }
+
+        /// <summary>El largo de A es el original o el achicado (con la tolerancia de redondeo de Windows), nunca más ni mucho menos.</summary>
+        private bool SourceLengthOk(PartitionView a) =>
+            a.Info.Length <= _plan.SourceLength && a.Info.Length >= _plan.ShrunkLength - 16 * ConversionPlanner.MiB;
+
+        private enum SrcState { Intact, Gone, Unknown }
+
+        /// <summary>Intact = A está tal como la dejó el plan. Gone = el disco se leyó y A no está. Unknown = no se pudo leer o A no es la esperada: no se afirma nada.</summary>
+        private SrcState CheckSource()
+        {
+            try
+            {
+                var a = FindSource(ReadDisk());
+                if (a is null) return SrcState.Gone;
+                return SourceLengthOk(a) ? SrcState.Intact : SrcState.Unknown;
+            }
+            catch (Exception) { return SrcState.Unknown; }
+        }
+
+        private bool SourceIntact() => CheckSource() == SrcState.Intact;
 
         private PartitionView? FindTemp(DiskView dv)
         {
             if (_j.FactLong("tempOffset") is not { } off) return null;
             var pv = At(dv, off);
             if (pv is null) return null;
-            if (_j.FactGuid("tempGpt") is { } g && pv.Info.GptId is { } cur && g != cur) return null;
+            if (dv.Disk.Style == PartitionStyleKind.Gpt)
+            { if (_j.FactGuid("tempGpt") is not { } g || pv.Info.GptId is not { } cur || g != cur) return null; }
+            else if (_j.FactLong("tempNumber") is not { } n || pv.Info.Number != n) return null;
+            if (_j.FactLong("tempLength") is not { } len || pv.Info.Length != len) return null;
             return pv;
         }
 
@@ -241,7 +301,10 @@ public sealed class ConversionEngine : IConversion
             if (_j.FactLong("frontOffset") is not { } off) return null;
             var pv = At(dv, off);
             if (pv is null) return null;
-            if (_j.FactGuid("frontGpt") is { } g && pv.Info.GptId is { } cur && g != cur) return null;
+            if (dv.Disk.Style == PartitionStyleKind.Gpt)
+            { if (_j.FactGuid("frontGpt") is not { } g || pv.Info.GptId is not { } cur || g != cur) return null; }
+            else if (_j.FactLong("frontNumber") is not { } n || pv.Info.Number != n) return null;
+            if (_j.FactLong("frontLength") is not { } len || pv.Info.Length < len || pv.Info.Offset + pv.Info.Length > End) return null;   // crece, nunca achica
             return pv;
         }
 
@@ -284,6 +347,7 @@ public sealed class ConversionEngine : IConversion
         {
             var dv = ReadDisk();
             var a = FindSource(dv) ?? throw Err("discos.err.part.noexiste", _plan.Source.Disk.Number, _plan.Source.Number);
+            SourceRoot();   // anota el volumen de A (\\?\Volume{guid}\) antes de tocar nada: Copia y Verificación lo usan, no la letra
             if (a.Info.Length > _plan.ShrunkLength)
             {
                 var r = Ref(dv, a);
@@ -306,18 +370,26 @@ public sealed class ConversionEngine : IConversion
             if (pv is null)
             {
                 Api.AssertDisk(dv.Disk);
+                // La intención queda anotada ANTES de crear: si el proceso muere justo después, al retomar se reconoce la partición como propia.
+                _j.SetFact("tempCreating", _plan.TempOffset);
                 var created = Api.CreatePartition(dv.Disk, _plan.TempOffset, _plan.TempLength, null);
                 offset = created.Offset;
-                _j.SetFact("tempOffset", offset);
                 if (offset != _plan.TempOffset) _progress.Log(LogLevel.Warning, T("discos.aviso.offset", offset, _plan.TempOffset));
                 dv = ReadDisk();
                 pv = At(dv, offset) ?? throw Err("discos.conv.err.notemp");
             }
-            else _j.SetFact("tempOffset", offset);
+            else if (_j.Fact("tempCreating") is null || !IsBlank(pv))
+                throw Err("discos.conv.err.part.ajena", pv.Info.Number, pv.Info.Offset);   // no se adopta una partición que no creó esta conversión
+            _j.SetFact("tempOffset", offset);
+            _j.SetFact("tempLength", pv.Info.Length);
             _j.SetFact("tempNumber", pv.Info.Number);
             if (pv.Info.GptId is { } g) _j.SetFact("tempGpt", g);
-            else if (Zfs) throw Err("discos.conv.err.singuid.temp");
+            else if (Zfs || dv.Disk.Style == PartitionStyleKind.Gpt) throw Err("discos.conv.err.singuid.temp");
         }
+
+        /// <summary>Partición recién creada: sin sistema de archivos.</summary>
+        private static bool IsBlank(PartitionView pv) =>
+            string.IsNullOrEmpty(pv.Info.FileSystem) || string.Equals(pv.Info.FileSystem, "RAW", StringComparison.OrdinalIgnoreCase);
 
         private async Task CreatePoolAsync()
         {
@@ -346,9 +418,35 @@ public sealed class ConversionEngine : IConversion
         private char DestLetter() =>
             (Zfs ? _j.Fact("poolLetter") : _j.Fact("tempLetter")) is { Length: 1 } s ? s[0] : throw Err("discos.conv.err.sinletradestino");
 
+        /// <summary>
+        /// Raíz de A como <c>\\?\Volume{GUID}\</c> (la letra puede cambiar o desaparecer). Se toma de la partición A del disco y se compara con el
+        /// volumen anotado en el diario y con la letra del plan.
+        /// </summary>
+        private string SourceRoot()
+        {
+            var dv = ReadDisk();
+            var a = FindSource(dv) ?? throw Err("discos.err.part.noexiste", _plan.Source.Disk.Number, _plan.Source.Number);
+            var r = Ref(dv, a);
+            Api.AssertPartition(r);
+            var vol = Api.CurrentVolumePath(r);
+            if (string.IsNullOrWhiteSpace(vol) || !VolumeRx.IsMatch(vol)) throw Err("discos.conv.err.sinvolumen", _plan.SourceLetter);
+            if (!vol.EndsWith('\\')) vol += "\\";
+            if (Api.CurrentLetter(r) is { } cur && char.ToUpperInvariant(cur) != char.ToUpperInvariant(_plan.SourceLetter))
+                throw Err("discos.conv.err.letra.cambio", _plan.SourceLetter, cur);
+            if (_j.Fact("srcVolume") is { } known)
+            {
+                if (!string.Equals(known, vol, StringComparison.OrdinalIgnoreCase)) throw Err("discos.conv.err.volumen.cambio", known, vol);
+            }
+            else _j.SetFact("srcVolume", vol);
+            return vol;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex VolumeRx =
+            new(@"^\\\\\?\\Volume\{[0-9a-fA-F-]{36}\}\\?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
         private async Task CopyAsync()
         {
-            var opts = new CopyOptions(Root(_plan.SourceLetter), Root(DestLetter()), ConflictMode.Automatic, true, 3, 3, DestinationProfile.Auto);
+            var opts = new CopyOptions(SourceRoot(), Root(DestLetter()), ConflictMode.Automatic, true, 3, 3, DestinationProfile.Auto);
             var rep = await _e._copy.RunAsync(opts, new OverwriteResolver(), _progress, _ct).ConfigureAwait(false);
             _report.BytesCopied = rep.BytesCopied;
             _report.BytesVerified = rep.BytesVerified;
@@ -367,35 +465,70 @@ public sealed class ConversionEngine : IConversion
             if (!PoolImported()) await _e._zfs.ImportAsync(_plan.PoolName, _ct).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Lo que se escribe en A después de verificar se perdería al borrarla: se la pone en solo lectura (atributo del volumen, que sobrevive a un
+        /// reinicio del proceso) desde que termina la Copia, y antes de borrar se compara la huella del árbol. A VALIDAR EN VM: el atributo con A montada.
+        /// </summary>
+        private void LockSource()
+        {
+            _j.SetFact("srcLocked", 1);
+            try { _e._lock.SetReadOnly(_plan.SourceLetter, true); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _progress.Log(LogLevel.Warning, T("discos.conv.aviso.sinbloqueo", _plan.SourceLetter, ex.Message));
+            }
+        }
+
         private async Task VerifyAsync()
         {
+            var src = SourceRoot();
+            LockSource();
             if (Zfs)
             {
                 // El ARC puede contestar la relectura: export + import vacían la caché para que el hash salga del disco.
                 await _e._zfs.ExportAsync(_plan.PoolName, _ct).ConfigureAwait(false);
                 await _e._zfs.ImportAsync(_plan.PoolName, _ct).ConfigureAwait(false);
             }
-            var res = await _e._verifier.VerifyAsync(Root(_plan.SourceLetter), Root(DestLetter()), T("discos.conv.fase.verificar"), _progress, _ct).ConfigureAwait(false);
+            var antes = await _e._verifier.SignatureAsync(src, _ct).ConfigureAwait(false);
+            var res = await _e._verifier.VerifyAsync(src, Root(DestLetter()), T("discos.conv.fase.verificar"), _progress, _ct).ConfigureAwait(false);
             if (res.Differences.Count > 0)
                 throw Err("discos.conv.err.verificar", res.Differences.Count, string.Join("; ", res.Differences.Take(5)));
+            var despues = await _e._verifier.SignatureAsync(src, _ct).ConfigureAwait(false);
+            if (antes != despues) throw Err("discos.conv.err.origen.cambio", _plan.SourceLetter);
+            _j.SetFact("treeSig", despues);
             _progress.Log(LogLevel.Info, T("discos.conv.verificado", res.Files, res.Bytes));
             if (Zfs) await _e._zfs.ScrubAsync(_plan.PoolName, _progress, _ct).ConfigureAwait(false);
         }
 
         private async Task ConfirmAsync()
         {
+            LockSource();   // idempotente: al retomar días después, vuelve a quedar en solo lectura
             var token = await _confirm(_plan, _ct).ConfigureAwait(false);
             if (token is null || token.Fingerprint != _plan.Fingerprint) throw new NotConfirmedException();
             _ct.ThrowIfCancellationRequested();
         }
 
-        private void DeleteSource()
+        private async Task DeleteSourceAsync()
         {
             var dv = ReadDisk();
             var a = FindSource(dv);
-            if (a is null) return;   // retomando: ya estaba borrada
+            if (a is null)
+            {
+                // Solo es "ya estaba borrada" si este proceso (o uno anterior) empezó a borrarla; si no, A desapareció por otro lado: no se sigue.
+                if (_j.Fact("deleteStarted") is null) throw Err("discos.conv.err.origen.noesta", _plan.SourceLetter);
+                return;
+            }
+            if (!SourceLengthOk(a)) throw Err("discos.conv.err.origen.largo", ConversionPlanner.Size(a.Info.Length), ConversionPlanner.Size(_plan.ShrunkLength));
+            // Lo escrito en A después de verificar se perdería: la huella del árbol tiene que ser la de la Verificación.
+            if (_j.Fact("treeSig") is not { } firma) throw Err("discos.conv.err.sinfirma");
+            var ahora = await _e._verifier.SignatureAsync(SourceRoot(), _ct).ConfigureAwait(false);
+            if (!string.Equals(ahora, firma, StringComparison.Ordinal)) throw Err("discos.conv.err.origen.cambio", _plan.SourceLetter);
+            _ct.ThrowIfCancellationRequested();
+            dv = ReadDisk();
+            a = FindSource(dv) ?? throw Err("discos.conv.err.origen.noesta", _plan.SourceLetter);
             var r = Ref(dv, a);
             Api.AssertPartition(r);
+            _j.SetFact("deleteStarted", 1);   // ANTES de borrar: si el proceso muere acá, al retomar se sabe que no hay vuelta atrás
             Api.DeletePartition(r);
         }
 
@@ -404,6 +537,8 @@ public sealed class ConversionEngine : IConversion
             var dv = ReadDisk();
             long offset = _plan.Source.Offset;
             var existing = At(dv, offset);
+            if (existing is not null && (_j.Fact("frontCreating") is null || !IsBlank(existing)))
+                throw Err("discos.conv.err.part.ajena", existing.Info.Number, existing.Info.Offset);   // no se adopta una partición que no creó esta conversión
             if (existing is null)
             {
                 long tempOff = _j.FactLong("tempOffset") ?? _plan.TempOffset;
@@ -413,6 +548,7 @@ public sealed class ConversionEngine : IConversion
                 len = Math.Min(len, hueco.Offset + hueco.Length - offset);
                 if (len < ConversionPlanner.MiB) throw Err("discos.err.sinhueco", ConversionPlanner.Size(len), _plan.Source.Disk.Number);
                 Api.AssertDisk(dv.Disk);
+                _j.SetFact("frontCreating", offset);   // la intención queda anotada antes de crear (ver CreateTemp)
                 var created = Api.CreatePartition(dv.Disk, offset, len, null);
                 offset = created.Offset;
                 dv = ReadDisk();
@@ -452,7 +588,8 @@ public sealed class ConversionEngine : IConversion
         {
             if (Zfs)
             {
-                await _e._poolLetter.SetAsync(_plan.PoolName, _plan.SourceLetter, _ct).ConfigureAwait(false);
+                await AssignPoolLetterAsync().ConfigureAwait(false);
+                await PersistPoolAsync().ConfigureAwait(false);
                 return;
             }
             var dv = ReadDisk();
@@ -468,6 +605,42 @@ public sealed class ConversionEngine : IConversion
             Api.AssignLetter(r, _plan.SourceLetter);
         }
 
+        private async Task<bool> PoolHasLetterAsync()
+        {
+            var cur = await _e._poolLetter.GetAsync(_plan.PoolName, _ct).ConfigureAwait(false);
+            return cur is { } c && char.ToUpperInvariant(c) == char.ToUpperInvariant(_plan.SourceLetter)
+                   && Api.LettersInUse().Contains(char.ToUpperInvariant(_plan.SourceLetter));
+        }
+
+        /// <summary>Cambiar driveletter no alcanza por sí solo: se comprueba que la propiedad quedó y que la letra está montada; si no, export + import y se vuelve a mirar.</summary>
+        private async Task AssignPoolLetterAsync()
+        {
+            if (await PoolHasLetterAsync().ConfigureAwait(false)) return;   // retomando: ya estaba
+            await _e._poolLetter.SetAsync(_plan.PoolName, _plan.SourceLetter, _ct).ConfigureAwait(false);
+            if (await PoolHasLetterAsync().ConfigureAwait(false)) return;
+            await _e._zfs.ExportAsync(_plan.PoolName, _ct).ConfigureAwait(false);
+            await _e._zfs.ImportAsync(_plan.PoolName, _ct).ConfigureAwait(false);
+            if (await PoolHasLetterAsync().ConfigureAwait(false)) return;
+            throw Err("discos.conv.err.letra.zfs", _plan.PoolName, _plan.SourceLetter);
+        }
+
+        /// <summary>
+        /// El pool tiene que volver solo tras reiniciar (validado en VM: sin cachefile ni auto-import cuando cambia la numeración). Mejor esfuerzo:
+        /// si falla, la conversión ya está hecha y se avisa. A VALIDAR EN VM: reiniciar y ver que el pool vuelve a importarse.
+        /// </summary>
+        private async Task PersistPoolAsync()
+        {
+            try
+            {
+                await _e._zfs.PersistAsync(_plan.PoolName, _ct).ConfigureAwait(false);
+                await _e._zfs.ImportKnownPoolsAsync(_ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _progress.Log(LogLevel.Warning, T("discos.conv.aviso.sinpersistir", _plan.PoolName, ex.Message));
+            }
+        }
+
         // ---------------------------------------------------------- revertir (solo antes de borrar A)
 
         /// <summary>Deshace lo creado: pool, partición B y el achique de A. Cada paso es de mejor esfuerzo y no se cancela. true = todo bien.</summary>
@@ -476,6 +649,14 @@ public sealed class ConversionEngine : IConversion
             bool ok = true;
             _progress.Log(LogLevel.Warning, T("discos.conv.revirtiendo", _plan.SourceLetter));
             void Mal(Exception e) { ok = false; _progress.Log(LogLevel.Error, T("discos.conv.revertir.error", e.Message)); }
+
+            // Defensa de último momento: B o el pool pueden tener la única copia si A ya no está.
+            if (!SourceIntact()) { _progress.Log(LogLevel.Error, T("discos.conv.revertir.sinorigen", _plan.SourceLetter)); return false; }
+            if (_j.Fact("srcLocked") is not null)
+            {
+                try { _e._lock.SetReadOnly(_plan.SourceLetter, false); }
+                catch (Exception e) { Mal(e); }
+            }
 
             if (Zfs && _j.Fact("poolStarted") is { } pool)
             {

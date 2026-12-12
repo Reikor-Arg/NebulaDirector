@@ -45,6 +45,12 @@ internal static class Convertir
         return Ejecutar(new LayoutReader(), ConversionEngine.CreateDefault(t), t, s.Informes, c, Console.Out, Console.Error, ct);
     }
 
+    private static bool MismoDisco(DiskInfo a, DiskInfo b) =>
+        a.SizeBytes == b.SizeBytes
+        && string.Equals((a.Model ?? "").Trim(), (b.Model ?? "").Trim(), StringComparison.OrdinalIgnoreCase)
+        && string.Equals((a.Serial ?? "").Trim(), (b.Serial ?? "").Trim(), StringComparison.OrdinalIgnoreCase)
+        && string.Equals((a.UniqueId ?? "").Trim(), (b.UniqueId ?? "").Trim(), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Separado para probarlo con fakes. Código de salida: 0 = OK, 1 = hubo fallas, 2 = rechazado o abortado.</summary>
     internal static int Ejecutar(IDiskLayout layout, IConversion conv, DiskText t, IReportWriter? informes, ComandoConvertir c,
                                  TextWriter o, TextWriter e, CancellationToken ct, IProgressSink? progreso = null)
@@ -52,20 +58,23 @@ internal static class Convertir
         try
         {
             var dv = layout.Read().FirstOrDefault(d => d.Disk.Number == c.Disco);
-            if (dv is null) { e.WriteLine(Textos.T("discos.cli.noexiste.disco", c.Disco)); return 2; }
-            var pv = dv.Partitions.FirstOrDefault(p => p.Info.Number == c.Particion);
+            var pv = dv?.Partitions.FirstOrDefault(p => p.Info.Number == c.Particion);
 
-            // Una conversión a medias en este disco: se retoma (la partición puede que ya no exista si ya se borró el NTFS).
-            var pendiente = conv.FindPending(dv.Disk);
+            // Una conversión a medias de este disco se retoma (la partición NTFS puede que ya no exista si ya se borró). El disco se ubica por su
+            // serie: si cambió de número desde que quedó a medias, el diario lo encuentra igual (el número que vale es el que tiene ahora).
+            bool Coincide(ConversionPlan p) => p.Target == c.Destino && p.Source.Number == c.Particion
+                && (dv is not null && MismoDisco(dv.Disk, p.Source.Disk) ? pv is null || pv.Info.Offset == p.Source.Offset : p.Source.Disk.Number == c.Disco);
+            var pendiente = dv is null ? null : conv.FindPending(dv.Disk);
+            if (pendiente is null || !Coincide(pendiente)) pendiente = conv.ListPending().FirstOrDefault(Coincide);
             ConversionPlan plan;
-            if (pendiente is not null && pendiente.Target == c.Destino && pendiente.Source.Number == c.Particion
-                && (pv is null || pv.Info.Offset == pendiente.Source.Offset))
+            if (pendiente is not null)
             {
                 plan = pendiente;
                 o.WriteLine(Textos.T("discos.conv.cli.retomar", c.Disco, c.Particion));
             }
             else
             {
+                if (dv is null) { e.WriteLine(Textos.T("discos.cli.noexiste.disco", c.Disco)); return 2; }
                 if (pv is null) { e.WriteLine(Textos.T("discos.cli.noexiste.part", c.Disco, c.Particion)); return 2; }
                 plan = conv.Plan(new PartitionRef(dv.Disk, pv.Info.Number, pv.Info.Offset, pv.Info.GptId), c.Destino);
             }

@@ -17,7 +17,11 @@ public class ZpoolCliTests
         public FakeLookup Lookup = new();
         public int Delays;
         public ZpoolCli Cli;
-        public Ctx() { Cli = new ZpoolCli(Runner, Reg, new VdevResolver(Lookup, DiskTexts.Keys), DiskTexts.Keys, (d, ct) => { Delays++; ct.ThrowIfCancellationRequested(); return Task.CompletedTask; }); }
+        public Ctx(string? known = null)
+        {
+            Cli = new ZpoolCli(Runner, Reg, new VdevResolver(Lookup, DiskTexts.Keys), DiskTexts.Keys, (d, ct) => { Delays++; ct.ThrowIfCancellationRequested(); return Task.CompletedTask; },
+                new ZfsKnownPools(known ?? Path.Combine(Path.GetTempPath(), "ds-pools-nada-" + Guid.NewGuid().ToString("N") + ".txt")));
+        }
 
         public VdevTarget Target(int disk, int part, bool boot = false)
         {
@@ -144,7 +148,7 @@ public class ZpoolCliTests
     {
         var c = new Ctx(); var t = c.Target(0, 2);
         await c.Cli.AddAsync("tank", t, default);
-        Assert.Equal("add tank Harddisk0Partition2", c.Runner.Calls[0].Args);
+        Assert.Equal(new[] { "status -P tank", "add tank Harddisk0Partition2" }, c.Runner.Args);
         Assert.StartsWith("zfs.err.sistema", Fail(() => c.Cli.AddAsync("tank", c.Target(9, 1, boot: true), default)));
     }
 
@@ -156,12 +160,149 @@ public class ZpoolCliTests
         c.Runner.Handler = a =>
         {
             if (!a.StartsWith("status")) return new ProcessResult(0, "", "");
-            return new ProcessResult(0, ++status < 3 ? Fix.Read("sint-status-remove-en-curso.txt") : Fix.Read("v05-remove.txt"), "");
+            // el primero es el de antes (el vdev sigue en el pool, sin remove en curso); después la evacuación en curso y por fin lista
+            return new ProcessResult(0, ++status == 1 ? Fix.Read("v05-add.txt") : status < 4 ? Fix.Read("sint-status-remove-en-curso.txt") : Fix.Read("v05-remove.txt"), "");
         };
         await c.Cli.RemoveAsync("tank", t, default);
-        Assert.Equal("remove tank //?/Harddisk1Partition2", c.Runner.Calls[0].Args);
-        Assert.Equal(3, c.Runner.Calls.Count(x => x.Args.StartsWith("status -P tank")));
+        Assert.Equal("remove tank //?/Harddisk1Partition2", c.Runner.Calls[1].Args);
+        Assert.Equal(4, c.Runner.Calls.Count(x => x.Args.StartsWith("status -P tank")));
         Assert.Equal(2, c.Delays);
+    }
+
+    // ---- retomar: los comandos no se repiten si ya se hicieron ----
+
+    [Fact]
+    public async Task AddNoSeRepiteSiElVdevYaEstaEnElPool()
+    {
+        var c = new Ctx(); var t = c.Target(0, 2);
+        c.Runner.Handler = a => new ProcessResult(0, a.StartsWith("status") ? Fix.Read("v05-add.txt") : "", "");   // Harddisk0Partition2 ya es hoja
+        await c.Cli.AddAsync("tank", t, default);
+        Assert.Equal(new[] { "status -P tank" }, c.Runner.Args);
+    }
+
+    [Fact]
+    public async Task RemoveConLaEvacuacionEnCursoSoloEspera()
+    {
+        var c = new Ctx(); var t = c.Target(1, 2);
+        int status = 0;
+        c.Runner.Handler = a => new ProcessResult(0, a.StartsWith("status") ? (++status < 3 ? Fix.Read("sint-status-remove-en-curso.txt") : Fix.Read("v05-remove.txt")) : "", "");
+        await c.Cli.RemoveAsync("tank", t, default);
+        Assert.DoesNotContain(c.Runner.Args, a => a.StartsWith("remove"));
+        Assert.Equal(1, c.Delays);
+    }
+
+    [Fact]
+    public async Task RemoveDeUnVdevQueYaNoEsHojaSeDaPorHecho()
+    {
+        var c = new Ctx(); var t = c.Target(1, 2);                      // v05-remove: solo queda Harddisk0Partition2
+        c.Runner.Handler = a => new ProcessResult(0, a.StartsWith("status") ? Fix.Read("v05-remove.txt") : "", "");
+        await c.Cli.RemoveAsync("tank", t, default);
+        Assert.Equal(new[] { "status -P tank" }, c.Runner.Args);
+    }
+
+    [Fact]
+    public async Task ScrubYaEnCursoNoLanzaOtroYSoloEspera()
+    {
+        var c = new Ctx(); var sink = new Sink();
+        int status = 0;
+        var fin = Fix.Read("v05-scrub.txt").Replace("21:14:39 2026", "21:30:00 2026");
+        c.Runner.Handler = a => new ProcessResult(0, a.StartsWith("status") ? (++status < 3 ? Fix.Read("sint-status-scrub-en-curso.txt") : fin) : "", "");
+        await c.Cli.ScrubAsync("tank", sink, default);
+        Assert.DoesNotContain(c.Runner.Args, a => a.StartsWith("scrub"));
+        Assert.Contains(sink.Logs, l => l.StartsWith("zfs.scrub.ok"));
+    }
+
+    // ---- import persistente ----
+
+    private static string TmpFile() => Path.Combine(Path.GetTempPath(), "ds-pools-" + Guid.NewGuid().ToString("N") + ".txt");
+
+    [Fact]
+    public async Task PersistPoneElCachefileYAnotaElPool()
+    {
+        var f = TmpFile();
+        try
+        {
+            var c = new Ctx(f);
+            await c.Cli.PersistAsync("tank", default);
+            Assert.Equal(new[] { "set cachefile= tank" }, c.Runner.Args);
+            Assert.Equal(new[] { "tank" }, new ZfsKnownPools(f).Read());
+            await c.Cli.PersistAsync("tank", default);                      // sin repetidos
+            Assert.Single(new ZfsKnownPools(f).Read());
+        }
+        finally { File.Delete(f); }
+    }
+
+    [Fact]
+    public async Task ImportKnownImportaSoloLosConocidosQueFaltan()
+    {
+        var f = TmpFile();
+        try
+        {
+            var k = new ZfsKnownPools(f);
+            k.Remember("tank"); k.Remember("datos"); k.Remember("viejo");
+            var c = new Ctx(f);
+            c.Runner.Handler = a =>
+            {
+                if (a.StartsWith("list")) return new ProcessResult(0, Fix.Read("list-v-Hp-single.txt"), "");   // importado: tank
+                if (a == "import") return new ProcessResult(0, Fix.Read("sint-import-descubrimiento.txt"), "");
+                return new ProcessResult(0, "", "");
+            };
+            var hechos = await c.Cli.ImportKnownPoolsAsync(default);
+            Assert.Equal(new[] { "datos" }, hechos);                         // tank ya estaba importado y viejo no aparece entre los importables
+            Assert.Contains("import datos", c.Runner.Args);
+            Assert.DoesNotContain("import tank", c.Runner.Args);
+        }
+        finally { File.Delete(f); }
+    }
+
+    [Fact]
+    public void LaListaDeConocidosIgnoraNombresInvalidos()
+    {
+        var f = TmpFile();
+        try
+        {
+            File.WriteAllLines(f, new[] { "tank", "-f evil", "mirror", "a b", "datos2" });
+            Assert.Equal(new[] { "tank", "datos2" }, new ZfsKnownPools(f).Read());
+        }
+        finally { File.Delete(f); }
+    }
+
+    [Fact]
+    public async Task DestroyOlvidaElPool()
+    {
+        var f = TmpFile();
+        try
+        {
+            new ZfsKnownPools(f).Remember("tank");
+            await new Ctx(f).Cli.DestroyAsync("tank", default);
+            Assert.Empty(new ZfsKnownPools(f).Read());
+        }
+        finally { File.Delete(f); }
+    }
+
+    // ---- el vdev tiene que estar en el disco del plan ----
+
+    [Fact]
+    public void ElVdevEnOtroDiscoQueElDelPlanSeRechaza()
+    {
+        var c = new Ctx(); var t = c.Target(1, 2);
+        c.Lookup.Set(t.PartitionGptId, 4, 2);                               // el GUID apareció en el disco 4
+        Assert.StartsWith("zfs.err.vdev.otrodisco|", Fail(() => c.Cli.AddAsync("tank", t, default)));
+        Assert.Empty(c.Runner.Calls);
+    }
+
+    [Fact]
+    public void ElVdevSeRevalidaConLaIdentidadDelDiscoAntesDeCadaComando()
+    {
+        var lookup = new FakeLookup();
+        var g = Guid.NewGuid(); lookup.Set(g, 1, 2);
+        var vistos = new List<int>();
+        var r = new VdevResolver(lookup, DiskTexts.Keys, d => { vistos.Add(d.Number); if (d.Serial == "MAL") throw new InvalidOperationException("disco.cambio"); });
+        var bien = new VdevTarget(CloneFakes.Disk(1, 100 * CloneFakes.GiB, PartitionStyleKind.Gpt, Array.Empty<PartitionInfo>()), g);
+        Assert.Equal("Harddisk1Partition2", r.Resolve(bien));
+        Assert.Equal(new[] { 1 }, vistos);
+        var mal = new VdevTarget(bien.Disk with { Serial = "MAL" }, g);
+        Assert.Throws<InvalidOperationException>(() => r.Resolve(mal));
     }
 
     [Fact]

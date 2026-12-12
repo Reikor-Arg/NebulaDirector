@@ -39,11 +39,14 @@ public sealed class ConversionPlanner
 
     public static string Size(long bytes) => ByteFormat.Format(bytes);
 
+    /// <summary>Carpeta de los diarios de conversión. Único lugar donde se decide: cambiarla acá la mueve para todos (motor, retomar, listar).</summary>
+    public static string JournalDirectory(string? directory = null) => directory ?? CloneJournal.DefaultDirectory;
+
     public static string JournalPathFor(DiskInfo disk, string? directory = null)
     {
         var serial = !string.IsNullOrWhiteSpace(disk.Serial) ? disk.Serial! : !string.IsNullOrWhiteSpace(disk.UniqueId) ? disk.UniqueId! : "disco" + disk.Number;
         var safe = new string(serial.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray());
-        return Path.Combine(directory ?? CloneJournal.DefaultDirectory, $"conversion-{safe}.tsv");
+        return Path.Combine(JournalDirectory(directory), $"conversion-{safe}.tsv");
     }
 
     public ConversionPlan Plan(PartitionRef source, ConversionTarget target)
@@ -139,7 +142,8 @@ public sealed class ConversionPlanner
         if (target == ConversionTarget.Zfs) warnings.Add(_t("discos.conv.aviso.zfs"));
         else warnings.Add(_t("discos.conv.aviso.devdrive", Size(tempOffset - pv.Info.Offset)));
 
-        var fp = Fingerprint(disk, pv.Info, target, shrunk, tempOffset, tempLen, pool);
+        var fp = Fingerprint(disk.Number, disk.Serial, disk.UniqueId, disk.SizeBytes, pv.Info.Number, pv.Info.Offset, pv.Info.Length, pv.Info.GptId,
+                             target, shrunk, tempOffset, tempLen, pool);
         return new ConversionPlan(source with { GptId = pv.Info.GptId }, target, steps, warnings, false,
             JournalPathFor(disk, _journalDir), ids, letter, orig, used, shrunk, tempOffset, tempLen, pool, label, fp);
     }
@@ -166,11 +170,13 @@ public sealed class ConversionPlanner
         _ => s.ToString(),
     };
 
-    private static string Fingerprint(DiskInfo d, PartitionInfo p, ConversionTarget target, long shrunk, long tempOffset, long tempLen, string pool)
+    /// <summary>Huella del plan. Se recalcula con los campos P del diario al retomar (si no coincide con la línea PLAN, el diario está alterado).</summary>
+    internal static string Fingerprint(int diskNumber, string? serial, string? uniqueId, long diskSize, int partNumber, long partOffset, long partLength,
+                                       Guid? gpt, ConversionTarget target, long shrunk, long tempOffset, long tempLen, string pool)
     {
         var sb = new StringBuilder();
-        sb.Append(d.Number).Append('|').Append(d.Serial).Append('|').Append(d.UniqueId).Append('|').Append(d.SizeBytes).Append('|')
-          .Append(p.Number).Append('|').Append(p.Offset).Append('|').Append(p.Length).Append('|').Append(p.GptId).Append('|')
+        sb.Append(diskNumber).Append('|').Append(serial).Append('|').Append(uniqueId).Append('|').Append(diskSize).Append('|')
+          .Append(partNumber).Append('|').Append(partOffset).Append('|').Append(partLength).Append('|').Append(gpt).Append('|')
           .Append(target).Append('|').Append(shrunk).Append('|').Append(tempOffset).Append('|').Append(tempLen).Append('|').Append(pool);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
     }

@@ -33,4 +33,10 @@ public interface IZfs
     Task ExportAsync(string pool, CancellationToken ct);
     Task ImportAsync(string pool, CancellationToken ct);
     Task DestroyAsync(string pool, CancellationToken ct);
+
+    /// <summary>Deja el pool para que vuelva a importarse solo tras reiniciar (cachefile por defecto + lista de pools conocidos de Disk Savior).</summary>
+    Task PersistAsync(string pool, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>Importa los pools conocidos que no están importados. Devuelve los nombres que importó.</summary>
+    Task<IReadOnlyList<string>> ImportKnownPoolsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 }

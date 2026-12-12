@@ -40,6 +40,8 @@ internal sealed class ConvWorld : IDiskLayout, IStorageApi
     public Sentinel S { get; }
     public DiskInfo Disk { get; set; }
     public List<PartitionInfo> Parts { get; } = new();
+    /// <summary>Otros discos que ve Windows (por ejemplo un clon con la misma identidad).</summary>
+    public List<DiskInfo> ExtraDisks { get; } = new();
     public LayoutFacts Facts { get; } = new();
     public HashSet<char> Letters { get; } = new() { 'C' };
     public long MinSize { get; set; } = 5 * GiB;
@@ -60,7 +62,7 @@ internal sealed class ConvWorld : IDiskLayout, IStorageApi
     public IReadOnlyList<DiskView> Read()
     {
         S.Check();
-        return LayoutBuilder.Build(new[] { Disk with { Partitions = Parts.ToList() } }, Facts);
+        return LayoutBuilder.Build(new[] { Disk with { Partitions = Parts.ToList() } }.Concat(ExtraDisks).ToList(), Facts);
     }
 
     public PartitionInfo Part(int n) => Parts.Single(p => p.Number == n);
@@ -168,19 +170,27 @@ internal sealed class FakeConvZfs : IZfs
     }
     public Task AddAsync(string pool, VdevTarget target, CancellationToken ct)
     {
-        _s.Hit("zpool.add"); Need(target.PartitionGptId); Pools[pool].Vdevs.Add(target.PartitionGptId); return Task.CompletedTask;
+        _s.Hit("zpool.add"); Need(target.PartitionGptId);
+        if (!Pools[pool].Vdevs.Contains(target.PartitionGptId)) Pools[pool].Vdevs.Add(target.PartitionGptId);   // como el real: si ya es hoja, no repite
+        return Task.CompletedTask;
     }
     public Task RemoveAsync(string pool, VdevTarget target, CancellationToken ct)
     {
         _s.Hit("zpool.remove");
+        if (!Pools[pool].Vdevs.Contains(target.PartitionGptId)) return Task.CompletedTask;   // como el real: ya no es hoja, está dado por hecho
         if (Pools[pool].Vdevs.Count < 2) throw new IOException("no se puede sacar el único vdev");
         Pools[pool].Vdevs.Remove(target.PartitionGptId); return Task.CompletedTask;
     }
     public Task OnlineExpandAsync(string pool, VdevTarget target, CancellationToken ct) { _s.Hit("zpool.online-e"); return Task.CompletedTask; }
     public Task ScrubAsync(string pool, IProgressSink progress, CancellationToken ct) { _s.Hit("zpool.scrub"); return Task.CompletedTask; }
     public Task ExportAsync(string pool, CancellationToken ct) { _s.Hit("zpool.export"); return Task.CompletedTask; }
-    public Task ImportAsync(string pool, CancellationToken ct) { _s.Hit("zpool.import"); return Task.CompletedTask; }
+    public Action? OnImport { get; set; }
+    public Task ImportAsync(string pool, CancellationToken ct) { _s.Hit("zpool.import"); OnImport?.Invoke(); return Task.CompletedTask; }
     public Task DestroyAsync(string pool, CancellationToken ct) { _s.Hit("zpool.destroy"); Pools.Remove(pool); return Task.CompletedTask; }
+    public bool FailPersist { get; set; }
+    public Task PersistAsync(string pool, CancellationToken ct) { _s.Hit("zpool.persist:" + pool); if (FailPersist) throw new IOException("persist"); return Task.CompletedTask; }
+    public Task<IReadOnlyList<string>> ImportKnownPoolsAsync(CancellationToken ct) { _s.Hit("zpool.importknown"); return Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>()); }
+    public ConvWorld World => _w;
 }
 
 internal sealed class FakeConvInstaller : IZfsInstaller
@@ -212,7 +222,10 @@ internal sealed class FakeVerifier : ITreeVerifier
     private readonly Sentinel _s;
     public IReadOnlyList<string> Differences { get; set; } = Array.Empty<string>();
     public List<(string Src, string Dst)> Calls { get; } = new();
+    public Func<string> Sig { get; set; } = () => new string((char)65, 64);
+    public List<string> SigRoots { get; } = new();
     public FakeVerifier(Sentinel s) { _s = s; }
+    public Task<string> SignatureAsync(string root, CancellationToken ct) { _s.Hit("firma"); SigRoots.Add(root); return Task.FromResult(Sig()); }
     public Task<TreeVerifyResult> VerifyAsync(string sourceRoot, string destinationRoot, string phase, IProgressSink progress, CancellationToken ct)
     {
         _s.Hit("verificar");
@@ -225,11 +238,35 @@ internal sealed class FakePoolLetter : IPoolLetter
 {
     private readonly Sentinel _s; private readonly FakeConvZfs _z;
     public FakePoolLetter(Sentinel s, FakeConvZfs z) { _s = s; _z = z; }
+    public bool IgnoreSet { get; set; }
     public Task SetAsync(string pool, char letter, CancellationToken ct)
     {
         _s.Hit($"zfs.driveletter:{letter}");
-        _z.Pools[pool] = (_z.Pools[pool].Vdevs, letter);
+        if (IgnoreSet) return Task.CompletedTask;
+        ApplyLetter(pool, letter);
         return Task.CompletedTask;
+    }
+    public Task<char?> GetAsync(string pool, CancellationToken ct) { _s.Check(); return Task.FromResult(_z.Pools[pool].Letter); }
+    /// <summary>Lo que hace ZFS al cambiar la propiedad: la letra vieja se libera y la nueva se monta.</summary>
+    public void ApplyLetter(string pool, char letter)
+    {
+        if (_z.Pools[pool].Letter is { } old) _z.World.Letters.Remove(old);
+        _z.World.Letters.Add(letter);
+        _z.Pools[pool] = (_z.Pools[pool].Vdevs, letter);
+    }
+}
+
+internal sealed class FakeSourceLock : ISourceLock
+{
+    private readonly Sentinel _s;
+    public bool Fail { get; set; }
+    public bool ReadOnly { get; private set; }
+    public FakeSourceLock(Sentinel s) { _s = s; }
+    public void SetReadOnly(char letter, bool readOnly)
+    {
+        _s.Hit($"readonly:{letter}:{readOnly}");
+        if (Fail) throw new IOException("no se pudo");
+        ReadOnly = readOnly;
     }
 }
 
@@ -251,6 +288,7 @@ internal sealed class Rig : IDisposable
     public FakeConvCopy Copy { get; }
     public FakeVerifier Verifier { get; }
     public FakePoolLetter Letter { get; }
+    public FakeSourceLock Lock { get; }
     public ConversionPlanner Planner { get; }
     public ConversionEngine Engine { get; }
     public string Dir { get; } = Path.Combine(Path.GetTempPath(), "ds-conv-" + Guid.NewGuid().ToString("N"));
@@ -265,12 +303,13 @@ internal sealed class Rig : IDisposable
         Copy = new FakeConvCopy(S);
         Verifier = new FakeVerifier(S);
         Letter = new FakePoolLetter(S, Zfs);
+        Lock = new FakeSourceLock(S);
         Planner = new ConversionPlanner(World, DiskTexts.Keys, World.GetSupportedSize, () => Zfs.Pools.Keys.ToList(), Dir);
         Engine = Make();
     }
 
     public ConversionEngine Make() =>
-        new(World, World, Planner, Zfs, Installer, Copy, Verifier, Letter, DiskTexts.Keys, Dir);
+        new(World, World, Planner, Zfs, Installer, Copy, Verifier, Letter, DiskTexts.Keys, Dir, Lock);
 
     public PartitionRef ARef() { var p = World.Part(1); return new PartitionRef(World.Disk, 1, p.Offset, p.GptId); }
 

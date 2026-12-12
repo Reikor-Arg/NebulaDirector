@@ -188,20 +188,32 @@ internal sealed class OperacionConversion : OperacionRaidBase
 {
     private readonly IConversion _conversion; private readonly IReportWriter? _informes; private readonly PartitionRef _origen;
     private readonly ConversionTarget _destino; private readonly Func<ConversionPlan, Task<(string Palabra, string Serie)?>> _preguntar;
-    private ConversionPlan? _plan; private bool _retoma;
+    private ConversionPlan? _plan; private bool _retoma; private readonly ConversionPlan? _pendiente;
 
     /// <param name="preguntar">Se llama cuando el motor va a borrar el NTFS (copia hecha y verificada): devuelve la palabra y la serie, o null si no se confirma.</param>
     public OperacionConversion(IConversion conversion, IReportWriter? informes, PartitionRef origen, ConversionTarget destino,
                                Func<ConversionPlan, Task<(string Palabra, string Serie)?>> preguntar)
     { _conversion = conversion; _informes = informes; _origen = origen; _destino = destino; _preguntar = preguntar; }
 
+    /// <summary>Retoma una conversión que quedó a medias, tal como la guarda su diario (la partición NTFS puede que ya no exista). El disco se ubica por su serie.</summary>
+    public OperacionConversion(IConversion conversion, IReportWriter? informes, ConversionPlan pendiente,
+                               Func<ConversionPlan, Task<(string Palabra, string Serie)?>> preguntar)
+        : this(conversion, informes, pendiente.Source, pendiente.Target, preguntar)
+    { _pendiente = pendiente; }
+
+    /// <summary>Las conversiones que quedaron a medias en cualquier disco (para ofrecer retomarlas aunque la partición NTFS ya no exista).</summary>
+    public static IReadOnlyList<ConversionPlan> Pendientes(IConversion conversion) => conversion.ListPending();
+
     public override async Task<PlanVista> PlanearAsync()
     {
         var plan = await Task.Run(() =>
         {
             // Una conversión a medias de esta misma partición y destino se retoma; si no, se arma el plan de cero.
+            if (_pendiente is not null) { _retoma = true; return _pendiente; }
             var pendiente = _conversion.FindPending(_origen.Disk);
-            if (pendiente is not null && pendiente.Target == _destino && pendiente.Source.Number == _origen.Number) { _retoma = true; return pendiente; }
+            // Misma partición: número y offset (como en la consola); un diario de otra partición del mismo disco no se retoma.
+            if (pendiente is not null && pendiente.Target == _destino && pendiente.Source.Number == _origen.Number
+                && pendiente.Source.Offset == _origen.Offset) { _retoma = true; return pendiente; }
             return _conversion.Plan(_origen, _destino);
         }).ConfigureAwait(false);
         _plan = plan;

@@ -57,6 +57,9 @@ public interface IConversion
     /// <summary>Plan guardado en el diario de una conversión que quedó a medias en ese disco (null si no hay).</summary>
     ConversionPlan? FindPending(DiskInfo disk);
 
+    /// <summary>Todas las conversiones que quedaron a medias (en cualquier disco, aunque ya cambiara de número o la partición NTFS ya no exista). El disco se ubica por su serie al retomar.</summary>
+    IReadOnlyList<ConversionPlan> ListPending() => Array.Empty<ConversionPlan>();
+
     /// <summary>
     /// Corre (o retoma) el plan. Si algo falla antes de borrar A, revierte lo creado y A queda intacta.
     /// Después de borrar A no hay vuelta atrás: el diario queda para retomar.

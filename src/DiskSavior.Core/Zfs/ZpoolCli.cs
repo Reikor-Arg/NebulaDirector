@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DiskSavior.Core.Clone;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
 using DiskSavior.Core.Native;
@@ -16,18 +17,21 @@ public sealed partial class ZpoolCli : IZfs
     private readonly VdevResolver _vdevs;
     private readonly DiskText _t;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+    private readonly ZfsKnownPools _known;
 
     private static readonly TimeSpan Poll = TimeSpan.FromSeconds(2);
     private const int MaxSinArrancar = 5;
 
-    public ZpoolCli(IProcessRunner runner, IZfsRegistry registry, VdevResolver vdevs, DiskText t, Func<TimeSpan, CancellationToken, Task>? delay = null)
+    public ZpoolCli(IProcessRunner runner, IZfsRegistry registry, VdevResolver vdevs, DiskText t, Func<TimeSpan, CancellationToken, Task>? delay = null,
+                    ZfsKnownPools? known = null)
     {
         _runner = runner; _registry = registry; _vdevs = vdevs; _t = t;
         _delay = delay ?? ((d, ct) => Task.Delay(d, ct));
+        _known = known ?? new ZfsKnownPools();
     }
 
     public static ZpoolCli CreateDefault(DiskText t) =>
-        new(ProcessRunner.Default, new WindowsZfsRegistry(), new VdevResolver(new WmiPartitionLookup(), t), t);
+        new(ProcessRunner.Default, new WindowsZfsRegistry(), new VdevResolver(new WmiPartitionLookup(), t, DiskTools.AssertDisk), t);
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
 
@@ -137,6 +141,10 @@ public sealed partial class ZpoolCli : IZfs
         if (target.Disk.IsBoot || target.Disk.IsSystem) throw Err("zfs.err.sistema");
         var dev = _vdevs.Resolve(target);
         ct.ThrowIfCancellationRequested();
+        // Retomar: si el vdev ya es parte del pool (el add terminó y el proceso murió antes de anotarlo), no se repite.
+        var path = "//?/" + dev;
+        var st = ZpoolParsers.ParseStatus(Ok(await RunAsync($"status -P {p}", 120_000).ConfigureAwait(false), "status").StdOut);
+        if (st.Leaves.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
         Ok(await RunAsync($"add {p} {dev}").ConfigureAwait(false), "add");
     }
 
@@ -145,7 +153,13 @@ public sealed partial class ZpoolCli : IZfs
         var p = CheckPool(pool);
         var path = _vdevs.ResolvePath(target);
         ct.ThrowIfCancellationRequested();
-        Ok(await RunAsync($"remove {p} {path}").ConfigureAwait(false), "remove");
+        // Retomar: si el remove ya está en curso solo se espera; si el vdev ya no es hoja (ya se sacó) está dado por hecho.
+        var antes = ZpoolParsers.ParseStatus(Ok(await RunAsync($"status -P {p}", 120_000).ConfigureAwait(false), "status").StdOut);
+        if (!antes.RemoveInProgress)
+        {
+            if (!antes.Leaves.Contains(path, StringComparer.OrdinalIgnoreCase)) return;
+            Ok(await RunAsync($"remove {p} {path}").ConfigureAwait(false), "remove");
+        }
         // zpool remove vuelve enseguida; la evacuación (copiar los datos al otro vdev) sigue en segundo plano.
         while (true)
         {
@@ -177,9 +191,12 @@ public sealed partial class ZpoolCli : IZfs
     public async Task ScrubAsync(string pool, IProgressSink progress, CancellationToken ct)
     {
         var p = CheckPool(pool);
-        var antes = ZpoolParsers.ParseStatus(Ok(await RunAsync($"status {p}", 120_000).ConfigureAwait(false), "status").StdOut).Scan.Raw;
-        Ok(await RunAsync($"scrub {p}").ConfigureAwait(false), "scrub");
-        bool visto = false; int sinArrancar = 0;
+        var statusAntes = ZpoolParsers.ParseStatus(Ok(await RunAsync($"status {p}", 120_000).ConfigureAwait(false), "status").StdOut).Scan;
+        var antes = statusAntes.Raw;
+        // Retomar: si ya hay un scrub corriendo (de la corrida anterior) no se lanza otro: solo se espera.
+        bool yaCorre = statusAntes.Kind == ZpoolScanKind.ScrubInProgress;
+        if (!yaCorre) Ok(await RunAsync($"scrub {p}").ConfigureAwait(false), "scrub");
+        bool visto = yaCorre; int sinArrancar = 0;
         try
         {
             while (true)
@@ -233,5 +250,38 @@ public sealed partial class ZpoolCli : IZfs
         var p = CheckPool(pool);
         ct.ThrowIfCancellationRequested();
         Ok(await RunAsync($"destroy -f {p}").ConfigureAwait(false), "destroy");
+        _known.Forget(p);
+    }
+
+    /// <summary>
+    /// Deja el pool listo para volver a importarse solo: <c>zpool set cachefile= pool</c> (valor por defecto) y lo anota en la lista de pools conocidos
+    /// de Disk Savior (<see cref="ZfsKnownPools"/>). A VALIDAR EN VM: que OpenZFS for Windows acepte cachefile vacío y que tras reiniciar lo importe.
+    /// </summary>
+    public async Task PersistAsync(string pool, CancellationToken ct)
+    {
+        var p = CheckPool(pool);
+        ct.ThrowIfCancellationRequested();
+        Ok(await RunAsync($"set cachefile= {p}").ConfigureAwait(false), "set cachefile");
+        _known.Remember(p);
+    }
+
+    /// <summary>Importa los pools conocidos que no están importados (tras reiniciar, la numeración HarddiskXPartitionY cambia y no hay auto-import). Devuelve los que importó.</summary>
+    public async Task<IReadOnlyList<string>> ImportKnownPoolsAsync(CancellationToken ct)
+    {
+        var wanted = _known.Read();
+        var done = new List<string>();
+        if (wanted.Count == 0 || !_registry.Read().Installed) return done;
+        var imported = ListPools().Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = wanted.Where(n => !imported.Contains(n)).ToList();
+        if (missing.Count == 0) return done;
+        var found = DiscoverImportable().Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var n in missing)
+        {
+            if (!found.Contains(n) || !IsValidPoolName(n)) continue;
+            ct.ThrowIfCancellationRequested();
+            await ImportAsync(n, ct).ConfigureAwait(false);
+            done.Add(n);
+        }
+        return done;
     }
 }

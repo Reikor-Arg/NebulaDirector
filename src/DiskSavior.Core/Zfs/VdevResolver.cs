@@ -33,16 +33,22 @@ public sealed class VdevResolver
 {
     private readonly IPartitionLookup _lookup;
     private readonly DiskText _t;
+    private readonly Action<DiskInfo>? _assertDisk;
 
-    public VdevResolver(IPartitionLookup lookup, DiskText t) { _lookup = lookup; _t = t; }
+    /// <param name="assertDisk">Revalida que el número de disco sigue siendo ese disco (identidad). Lanza si no. null = no se revalida (tests).</param>
+    public VdevResolver(IPartitionLookup lookup, DiskText t, Action<DiskInfo>? assertDisk = null) { _lookup = lookup; _t = t; _assertDisk = assertDisk; }
 
     /// <summary>"HarddiskNPartitionM", el nombre con el que se crea o agrega el vdev.</summary>
     public string Resolve(VdevTarget target)
     {
         if (target.PartitionGptId == Guid.Empty) throw new InvalidOperationException(_t("zfs.err.vdev.singuid"));
+        _assertDisk?.Invoke(target.Disk);
         var found = _lookup.FindByGuid(target.PartitionGptId);
         if (found.Count == 0) throw new InvalidOperationException(_t("zfs.err.vdev.noexiste", target.PartitionGptId));
         if (found.Count > 1) throw new InvalidOperationException(_t("zfs.err.vdev.repetido", target.PartitionGptId));
+        // La partición tiene que estar en el disco del plan (el número ya se revalidó arriba contra la identidad del disco).
+        if (found[0].Disk != target.Disk.Number)
+            throw new InvalidOperationException(_t("zfs.err.vdev.otrodisco", target.PartitionGptId, found[0].Disk, target.Disk.Number));
         return $"Harddisk{found[0].Disk}Partition{found[0].Partition}";
     }
 
