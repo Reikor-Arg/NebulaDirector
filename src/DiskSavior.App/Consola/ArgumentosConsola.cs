@@ -5,7 +5,7 @@ namespace DiskSavior.App.Consola;
 public abstract record ComandoConsola;
 public sealed record ComandoAyuda : ComandoConsola;
 public sealed record ComandoDiscos : ComandoConsola;
-public sealed record ComandoSalud(int Disco) : ComandoConsola;
+public sealed record ComandoSalud(int Disco, bool Completo = false) : ComandoConsola;
 public sealed record ComandoCopia(string Origen, string Destino, ConflictMode Conflictos, bool UsarInstantanea) : ComandoConsola;
 public sealed record ComandoClon(int DiscoOrigen, int DiscoDestino, PartitionStyleKind? Convertir, string ConfirmarSerie) : ComandoConsola;
 
@@ -71,7 +71,7 @@ public static class ArgumentosConsola
             case "health":
                 if (posicionales.Count < 1) return Error("cli.err.faltan", nombre);
                 if (posicionales.Count > 1) return Error("cli.err.sobran", string.Join(' ', posicionales.Skip(1)));
-                return int.TryParse(posicionales[0], out var d) && d >= 0 ? new(new ComandoSalud(d)) : Error("cli.err.disco", posicionales[0]);
+                return int.TryParse(posicionales[0], out var d) && d >= 0 ? new(new ComandoSalud(d, opciones.ContainsKey("--full"))) : Error("cli.err.disco", posicionales[0]);
 
             case "copy":
             {
@@ -116,7 +116,8 @@ public static class ArgumentosConsola
     {
         "copy" => new() { ["--conflicts"] = true, ["--no-snapshot"] = false },
         "clone" => new() { ["--convert"] = true, ["--confirm"] = true, ["--confirm-serial"] = true },
-        "disks" or "health" => new(),
+        "disks" => new(),
+        "health" => new() { ["--full"] = false },
         _ => null,
     };
 

@@ -10,7 +10,8 @@ public sealed record NvmeHealthLog(byte CriticalWarning, int TemperatureKelvin, 
                                    uint CriticalTempMinutes, IReadOnlyList<int> TemperatureSensorsKelvin);
 
 public sealed record HealthDetail(DiskHealth Summary, string Interface, IReadOnlyList<SmartAttribute> Attributes,
-                                  NvmeHealthLog? Nvme, int? TemperatureCelsius, long? PowerOnHours);
+                                  NvmeHealthLog? Nvme, int? TemperatureCelsius, long? PowerOnHours,
+                                  long? PowerCycles = null, long? BytesRead = null, long? BytesWritten = null, string? Firmware = null);
 
 /// <summary>Salud en detalle (estilo CrystalDiskInfo). <see cref="IHealthChecker"/> no cambia.</summary>
 public interface IHealthInspector

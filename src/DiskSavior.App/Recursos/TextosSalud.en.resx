@@ -4,5 +4,35 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="salud.full.interfaz" xml:space="preserve"><value>Interface: {0}</value></data>
+  <data name="salud.full.firmware" xml:space="preserve"><value>Firmware: {0}</value></data>
+  <data name="salud.full.serie" xml:space="preserve"><value>Serial: {0}</value></data>
+  <data name="salud.full.temperatura" xml:space="preserve"><value>Temperature: {0} °C</value></data>
+  <data name="salud.full.horas" xml:space="preserve"><value>Power-on hours: {0}</value></data>
+  <data name="salud.full.ciclos" xml:space="preserve"><value>Power cycles: {0}</value></data>
+  <data name="salud.full.leido" xml:space="preserve"><value>Total read: {0}</value></data>
+  <data name="salud.full.escrito" xml:space="preserve"><value>Total written: {0}</value></data>
+  <data name="salud.full.sinatributos" xml:space="preserve"><value>This disk reports no SMART attributes.</value></data>
+  <data name="salud.full.cabecera" xml:space="preserve"><value>ID  Attribute                                Current Worst Thresh Raw          State</value></data>
+  <data name="salud.full.atr.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="salud.full.atr.falla" xml:space="preserve"><value>FAIL</value></data>
+  <data name="salud.full.nvme.titulo" xml:space="preserve"><value>NVMe health log (0x02)</value></data>
+  <data name="salud.full.nvme.critico" xml:space="preserve"><value>Critical warning: 0x{0:X2}</value></data>
+  <data name="salud.full.nvme.temp" xml:space="preserve"><value>Composite temperature: {0} °C</value></data>
+  <data name="salud.full.nvme.sensor" xml:space="preserve"><value>Sensor {0}: {1} °C</value></data>
+  <data name="salud.full.nvme.reserva" xml:space="preserve"><value>Available spare: {0} % (threshold {1} %)</value></data>
+  <data name="salud.full.nvme.usado" xml:space="preserve"><value>Percentage used: {0} %</value></data>
+  <data name="salud.full.nvme.leidas" xml:space="preserve"><value>Data units read: {0}</value></data>
+  <data name="salud.full.nvme.escritas" xml:space="preserve"><value>Data units written: {0}</value></data>
+  <data name="salud.full.nvme.cmdleer" xml:space="preserve"><value>Host read commands: {0}</value></data>
+  <data name="salud.full.nvme.cmdescribir" xml:space="preserve"><value>Host write commands: {0}</value></data>
+  <data name="salud.full.nvme.ocupado" xml:space="preserve"><value>Controller busy time: {0} min</value></data>
+  <data name="salud.full.nvme.ciclos" xml:space="preserve"><value>Power cycles: {0}</value></data>
+  <data name="salud.full.nvme.horas" xml:space="preserve"><value>Power-on hours: {0}</value></data>
+  <data name="salud.full.nvme.inseguros" xml:space="preserve"><value>Unsafe shutdowns: {0}</value></data>
+  <data name="salud.full.nvme.mediaerr" xml:space="preserve"><value>Media and data integrity errors: {0}</value></data>
+  <data name="salud.full.nvme.errlog" xml:space="preserve"><value>Error information log entries: {0}</value></data>
+  <data name="salud.full.nvme.tadv" xml:space="preserve"><value>Minutes above warning temperature: {0}</value></data>
+  <data name="salud.full.nvme.tcrit" xml:space="preserve"><value>Minutes above critical temperature: {0}</value></data>
   <data name="salud.ejemplo" xml:space="preserve"><value>Example text (salud)</value></data>
 </root>
