@@ -271,7 +271,7 @@ try {
         $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         try { $q = & fsutil.exe devdrv query "${ld}:" 2>&1 | Out-String; $qc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
         Write-Host $q.TrimEnd()
-        Check ($qc -eq 0 -and $q -match '(?i)this is a developer volume') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
+        Check ($qc -eq 0 -and $q -match '(?i)is a (trusted )?developer volume') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
         Expect-Rechazo (Invoke-Part @('format', "$dd", "$(Pn $dd 1)", '--fs', 'ntfs', '--devdrive', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'Dev Drive con NTFS se rechaza'
     }
 }
