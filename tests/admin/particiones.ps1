@@ -26,7 +26,9 @@ New-Item -ItemType Directory -Force -Path $Work | Out-Null
 $script:vhds = @()
 $script:failures = @()
 $script:checks = 0
-$script:isHome = ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID -like 'Core*')
+$script:edition = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+# ReFS comun solo se puede formatear en Enterprise, Pro for Workstations y Server: en Home y Pro se espera el rechazo (Dev Drive si anda en Pro).
+$script:isHome = ($script:edition -notmatch 'Enterprise|Workstation|Server')
 
 function Invoke-Diskpart([string[]]$Lines) {
     $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
@@ -214,7 +216,7 @@ try {
     # =============================================================== ReFS
     Write-Host '=== ReFS ==='
     if ($script:isHome) {
-        Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'ReFS en Home se rechaza'
+        Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'ReFS comun (Home o Pro) se rechaza'
     } else {
         Expect-Ok (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--label', 'REFS', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format ReFS'
         Check ((Get-Vol $d 2).FileSystem -eq 'ReFS') 'format: ReFS'
@@ -269,7 +271,7 @@ try {
         $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         try { $q = & fsutil.exe devdrv query "${ld}:" 2>&1 | Out-String; $qc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
         Write-Host $q.TrimEnd()
-        Check ($qc -eq 0 -and $q -match '(?i)dev') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
+        Check ($qc -eq 0 -and $q -match '(?i)this is a developer volume') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
         Expect-Rechazo (Invoke-Part @('format', "$dd", "$(Pn $dd 1)", '--fs', 'ntfs', '--devdrive', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'Dev Drive con NTFS se rechaza'
     }
 }

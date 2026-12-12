@@ -264,7 +264,7 @@ try {
         $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         try { $q3 = & fsutil.exe devdrv query "${l3}:" 2>&1 | Out-String; $qc3 = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
         Write-Host $q3.TrimEnd()
-        Check ($qc3 -eq 0 -and $q3 -match '(?i)dev') "fsutil devdrv query ${l3}: lo reconoce como Dev Drive"
+        Check ($qc3 -eq 0 -and $q3 -match '(?i)this is a developer volume') "fsutil devdrv query ${l3}: lo reconoce como Dev Drive"
         Check (Same-Hashes $h3 (Get-Hashes "${l3}:\")) 'hashes iguales en el Dev Drive'
         Check (-not (Test-Path $diario3)) 'el diario se borro al terminar (Dev Drive)'
     }
