@@ -218,8 +218,15 @@ try {
     if ($script:isHome) {
         Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'ReFS comun (Home o Pro) se rechaza'
     } else {
-        Expect-Ok (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--label', 'REFS', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format ReFS'
-        Check ((Get-Vol $d 2).FileSystem -eq 'ReFS') 'format: ReFS'
+        # ReFS comun no formatea por debajo de ~2 GB (validado en Server 2025): disco aparte con una particion de 3 GB.
+        $dr = New-TestDisk 'part-refs.vhdx' 4096
+        $serieR = Get-Serie $dr
+        Expect-Ok (Invoke-Part @('init', "$dr", '--style', 'gpt')) 'init gpt (ReFS)'
+        Expect-Ok (Invoke-Part @('create', "$dr", '--length', '3G')) 'create 3G sin formato (ReFS)'
+        Wait-Partitions $dr 1
+        Expect-Ok (Invoke-Part @('format', "$dr", "$(Pn $dr 1)", '--fs', 'refs', '--label', 'REFS', '--confirm', 'BORRAR', '--confirm-serial', $serieR)) 'format ReFS'
+        Start-Sleep -Seconds 2
+        Check ((Get-Vol $dr 1).FileSystem -eq 'ReFS') 'format: ReFS'
     }
 
     # =============================================================== rechazo del disco de sistema

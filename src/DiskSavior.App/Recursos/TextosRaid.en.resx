@@ -31,6 +31,7 @@
   <data name="raid.err.dinamico.home" xml:space="preserve"><value>Windows Home does not include dynamic disks. Use Storage Spaces (raid create-space).</value></data>
   <data name="raid.err.dinamico.minimo" xml:space="preserve"><value>A {0} volume needs at least {1} disks and there are {2}.</value></data>
   <data name="raid.err.dinamico.espejo2" xml:space="preserve"><value>A dynamic mirror uses exactly 2 disks and there are {0}.</value></data>
+  <data name="raid.err.dinamico.raid5.edicion" xml:space="preserve"><value>Dynamic RAID-5 only exists on Windows Server: on this edition diskpart rejects it ("not available with this version of Windows"). Use Storage Spaces with parity (raid create-space --type parity).</value></data>
   <data name="raid.aviso.footprint" xml:space="preserve"><value>In a mirror, a {0} virtual disk takes about {1} of the pool (around {2} times its size, because of the write cache).</value></data>
   <data name="raid.aviso.thin" xml:space="preserve"><value>Thin provisioning: the virtual disk grows as it is used and can run out of room in the pool (raw capacity: {0}).</value></data>
   <data name="raid.aviso.desparejos" xml:space="preserve"><value>The disks have different sizes: estimated usable capacity is {0} of {1} raw; the rest cannot be used.</value></data>
@@ -41,6 +42,7 @@
   <data name="raid.aviso.stripe.sinredundancia" xml:space="preserve"><value>A striped volume has no redundancy: if one disk fails everything is lost.</value></data>
   <data name="raid.aviso.span.sinredundancia" xml:space="preserve"><value>A spanned volume has no redundancy: if one disk fails everything is lost.</value></data>
   <data name="raid.aviso.espejo.resync" xml:space="preserve"><value>The mirror starts in Rebuild state: Windows takes a while to sync both disks.</value></data>
+  <data name="raid.aviso.raid5.resync" xml:space="preserve"><value>RAID-5 starts in Rebuild state: Windows takes a while to compute parity. It survives one disk failure.</value></data>
   <data name="raid.tipo.simple" xml:space="preserve"><value>Simple (no redundancy)</value></data>
   <data name="raid.tipo.espejo" xml:space="preserve"><value>Mirror</value></data>
   <data name="raid.tipo.espejo3" xml:space="preserve"><value>Three-way mirror</value></data>
@@ -49,6 +51,7 @@
   <data name="raid.dinamico.Spanned" xml:space="preserve"><value>spanned</value></data>
   <data name="raid.dinamico.Striped" xml:space="preserve"><value>striped</value></data>
   <data name="raid.dinamico.Mirrored" xml:space="preserve"><value>mirrored</value></data>
+  <data name="raid.dinamico.Raid5" xml:space="preserve"><value>RAID-5</value></data>
   <data name="raid.plan.espacio" xml:space="preserve"><value>Space '{0}' ({1}) with {2} disks: size {3}, takes about {4} of the pool, estimated usable capacity {5}.</value></data>
   <data name="raid.plan.borrar" xml:space="preserve"><value>Delete pool '{0}' ({1} disks, {2} virtual disks).</value></data>
   <data name="raid.plan.dinamico" xml:space="preserve"><value>Dynamic {0} volume with {1} disks, usable capacity {2}.</value></data>
@@ -68,7 +71,7 @@
   <data name="raid.cli.err.leer" xml:space="preserve"><value>I could not read Storage Spaces (administrator needed): {0}</value></data>
   <data name="raid.cli.err.serie.sobra" xml:space="preserve"><value>Serial '{0}' does not belong to any of the chosen disks. Nothing was touched.</value></data>
   <data name="raid.cli.err.sub" xml:space="preserve"><value>Unknown raid subcommand: {0}. Use: list, create-space, delete-space, create-dynamic.</value></data>
-  <data name="raid.cli.err.dinamico" xml:space="preserve"><value>Unknown dynamic volume type: {0}. Use stripe, mirror or span (RAID-5 does not exist on Windows client).</value></data>
+  <data name="raid.cli.err.dinamico" xml:space="preserve"><value>Unknown dynamic volume type: {0}. Use stripe, mirror, span or raid5 (raid5 only exists on Windows Server).</value></data>
   <data name="raid.cli.err.falta" xml:space="preserve"><value>Missing option {0}.</value></data>
   <data name="raid.cli.err.tipo" xml:space="preserve"><value>Unknown type: {0}. Use simple, mirror or parity.</value></data>
   <data name="raid.cli.err.tamano" xml:space="preserve"><value>Invalid size: {0}. Use a number with suffix K, M, G or T (for example 100G).</value></data>
@@ -76,6 +79,6 @@
   DiskSavior raid list
   DiskSavior raid create-space &lt;name&gt; &lt;disks...&gt; --type simple|mirror|parity [--size N] [--thin] --confirm ERASE --confirm-serial &lt;serial&gt; (one per disk)
   DiskSavior raid delete-space &lt;name&gt; --confirm ERASE --confirm-serial &lt;serial&gt; (one per pool disk)
-  DiskSavior raid create-dynamic stripe|mirror|span &lt;disks...&gt; --confirm ERASE --confirm-serial &lt;serial&gt; (one per disk)</value></data>
+  DiskSavior raid create-dynamic stripe|mirror|span|raid5 &lt;disks...&gt; --confirm ERASE --confirm-serial &lt;serial&gt; (one per disk)</value></data>
   <data name="raid.ejemplo" xml:space="preserve"><value>Example text (raid)</value></data>
 </root>

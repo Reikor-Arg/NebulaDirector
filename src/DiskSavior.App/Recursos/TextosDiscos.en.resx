@@ -71,6 +71,8 @@
   <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive only exists with ReFS.</value></data>
   <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive needs at least {0} and the partition has {1}.</value></data>
   <data name="discos.err.refs.cliente" xml:space="preserve"><value>This Windows edition does not format plain ReFS (Windows answers "ReFS file system is not supported on this device"). Use Dev Drive instead.</value></data>
+  <data name="discos.err.refs.minimo" xml:space="preserve"><value>ReFS needs a partition of at least {0} and this one has {1}: Windows does not format a smaller ReFS (it would fail with error 4097 or "Failed").</value></data>
+  <data name="discos.err.devdrive.version" xml:space="preserve"><value>Dev Drive does not exist on this Windows version (it needs Windows 11 22H2 or Windows Server 2025).</value></data>
   <data name="discos.err.integridad.refs" xml:space="preserve"><value>Integrity streams are ReFS only.</value></data>
   <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows does not format FAT32 larger than {0} and the partition has {1}. Use NTFS or exFAT.</value></data>
   <data name="discos.err.sinestilo" xml:space="preserve"><value>Disk {0} is not initialized: initialize it first as MBR or GPT.</value></data>

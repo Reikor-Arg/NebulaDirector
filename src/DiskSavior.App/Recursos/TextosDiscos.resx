@@ -71,6 +71,8 @@
   <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive solo existe con ReFS.</value></data>
   <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive necesita al menos {0} y la partición tiene {1}.</value></data>
   <data name="discos.err.refs.cliente" xml:space="preserve"><value>Esta edición de Windows no formatea ReFS común (Windows contesta "ReFS file system is not supported on this device"). Usá Dev Drive.</value></data>
+  <data name="discos.err.refs.minimo" xml:space="preserve"><value>ReFS necesita una partición de al menos {0} y esta tiene {1}: Windows no formatea ReFS más chico (devolvería un error 4097 o "Failed").</value></data>
+  <data name="discos.err.devdrive.version" xml:space="preserve"><value>Dev Drive no existe en esta versión de Windows (hace falta Windows 11 22H2 o Windows Server 2025).</value></data>
   <data name="discos.err.integridad.refs" xml:space="preserve"><value>Los flujos de integridad son solo de ReFS.</value></data>
   <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows no formatea FAT32 de más de {0} y la partición tiene {1}. Usá NTFS o exFAT.</value></data>
   <data name="discos.err.sinestilo" xml:space="preserve"><value>El disco {0} no está inicializado: inicializalo primero como MBR o GPT.</value></data>

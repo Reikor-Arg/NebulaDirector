@@ -80,6 +80,7 @@
   <data name="error.discos.iguales" xml:space="preserve"><value>The Source and the Destination cannot be the same disk.</value></data>
   <data name="error.cargadiscos" xml:space="preserve"><value>Could not read the disks: {0}</value></data>
   <data name="priv.faltan" xml:space="preserve"><value>These privileges could not be enabled: {0}. The operation may fail on some files.</value></data>
+  <data name="app.servercore" xml:space="preserve"><value>This Windows is Server Core and has no desktop: the window cannot open. Use the console: DiskSavior --help.</value></data>
   <data name="cerrar.enuso" xml:space="preserve"><value>An operation is in progress. Cancel it before closing.</value></data>
   <data name="cli.ayuda.pista" xml:space="preserve"><value>Use DiskSavior --help to see the commands.</value></data>
   <data name="cli.err.desconocido" xml:space="preserve"><value>Unknown command: {0}</value></data>

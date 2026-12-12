@@ -80,6 +80,7 @@
   <data name="error.discos.iguales" xml:space="preserve"><value>El Origen y el Destino no pueden ser el mismo disco.</value></data>
   <data name="error.cargadiscos" xml:space="preserve"><value>No se pudieron leer los discos: {0}</value></data>
   <data name="priv.faltan" xml:space="preserve"><value>No se pudieron habilitar estos privilegios: {0}. La operación puede fallar en algunos archivos.</value></data>
+  <data name="app.servercore" xml:space="preserve"><value>Este Windows es Server Core y no tiene escritorio: la ventana no se puede abrir. Usá la consola: DiskSavior --help.</value></data>
   <data name="cerrar.enuso" xml:space="preserve"><value>Hay una operación en curso. Cancelala antes de cerrar.</value></data>
   <data name="cli.ayuda.pista" xml:space="preserve"><value>Usá DiskSavior --help para ver los comandos.</value></data>
   <data name="cli.err.desconocido" xml:space="preserve"><value>Comando desconocido: {0}</value></data>

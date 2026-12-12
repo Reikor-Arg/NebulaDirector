@@ -69,6 +69,11 @@ public class RaidUiTests
         Assert.Equal(DynamicVolumeKind.Spanned, ReglasRaid.VolumenDinamico(TipoRaid.DinamicoSpan));
         Assert.DoesNotContain(ReglasRaid.Tipos(false), t => ReglasRaid.Familia(t) == FamiliaRaid.Dinamico);
         Assert.Equal(11, ReglasRaid.Tipos(true).Count);
+        Assert.DoesNotContain(TipoRaid.DinamicoRaid5, ReglasRaid.Tipos(true));
+        Assert.Contains(TipoRaid.DinamicoRaid5, ReglasRaid.Tipos(true, raid5: true));
+        Assert.DoesNotContain(TipoRaid.DinamicoRaid5, ReglasRaid.Tipos(false, raid5: true));
+        Assert.Equal(DynamicVolumeKind.Raid5, ReglasRaid.VolumenDinamico(TipoRaid.DinamicoRaid5));
+        Assert.Equal(3, ReglasRaid.Minimo(TipoRaid.DinamicoRaid5));
     }
 
     [Fact]

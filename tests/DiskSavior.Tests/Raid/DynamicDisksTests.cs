@@ -52,6 +52,27 @@ public class DynamicDisksTests
     }
 
     [Fact]
+    public void Raid5SoloEnServerConTresDiscosYCapacidadNMenos1PorElMasChico()
+    {
+        var discos = new List<DiskInfo> { Disk(1, 10), Disk(2, 20), Disk(3, 12) };
+        var (d, scripts, _) = Make(discos, WindowsEditionKind.Server);
+        var per = 10 * GiB - DynamicDisks.Margin;
+        var plan = d.Plan(DynamicVolumeKind.Raid5, discos, WindowsEditionKind.Server);
+        Assert.Equal(per * 2, plan.UsableBytes);
+        Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.raid5.resync"));
+        Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.desparejos"));
+        Assert.StartsWith("raid.err.dinamico.minimo", Assert.Throws<InvalidOperationException>(() => d.Plan(DynamicVolumeKind.Raid5, discos.Take(2).ToList(), WindowsEditionKind.Server)).Message);
+        foreach (var ed in new[] { WindowsEditionKind.Core, WindowsEditionKind.Professional, WindowsEditionKind.Enterprise, WindowsEditionKind.Other })
+            Assert.StartsWith(ed == WindowsEditionKind.Core ? "raid.err.dinamico.home" : "raid.err.dinamico.raid5.edicion",
+                Assert.Throws<InvalidOperationException>(() => d.Plan(DynamicVolumeKind.Raid5, discos, ed)).Message);
+        var s = DynamicDisks.Script(DynamicVolumeKind.Raid5, discos);
+        long mb = (10 * GiB - DynamicDisks.Margin) / (1024 * 1024);
+        Assert.Contains($"create volume raid size={mb} disk=1,2,3", s);
+        Assert.Contains("format fs=ntfs quick", s);
+        Assert.Empty(scripts);
+    }
+
+    [Fact]
     public void ExigeMinimosYRechazaDiscosDeSistemaOConParticiones()
     {
         var (d, _, _) = Make(new());
@@ -94,12 +115,6 @@ public class DynamicDisksTests
         Assert.Contains("extend disk=4", s);
         Assert.Contains("extend disk=5", s);
         Assert.True(Array.IndexOf(s, "extend disk=5") < Array.IndexOf(s, "format fs=ntfs quick"));
-    }
-
-    [Fact]
-    public void NoHayGuionDeRaid5()
-    {
-        Assert.DoesNotContain("Raid5", Enum.GetNames<DynamicVolumeKind>());
     }
 
     [Fact]

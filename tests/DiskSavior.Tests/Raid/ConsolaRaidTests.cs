@@ -86,7 +86,8 @@ public class ConsolaRaidTests
         Assert.Equal(DynamicVolumeKind.Striped, ((ComandoRaidOp)Ok("create-dynamic", "stripe", "1", "2", "--confirm", "BORRAR", "--confirm-serial", "A")).Dinamico);
         Assert.Equal(DynamicVolumeKind.Mirrored, ((ComandoRaidOp)Ok("create-dynamic", "mirror", "1", "2", "--confirm", "BORRAR", "--confirm-serial", "A")).Dinamico);
         Assert.Equal(DynamicVolumeKind.Spanned, ((ComandoRaidOp)Ok("create-dynamic", "span", "1", "2", "--confirm", "BORRAR", "--confirm-serial", "A")).Dinamico);
-        Assert.Equal("raid.cli.err.dinamico", Clave("create-dynamic", "raid5", "1", "2", "--confirm", "BORRAR", "--confirm-serial", "A"));
+        Assert.Equal(DynamicVolumeKind.Raid5, ((ComandoRaidOp)Ok("create-dynamic", "raid5", "1", "2", "3", "--confirm", "BORRAR", "--confirm-serial", "A")).Dinamico);
+        Assert.Equal("raid.cli.err.dinamico", Clave("create-dynamic", "raid6", "1", "2", "--confirm", "BORRAR", "--confirm-serial", "A"));
         Assert.Equal("cli.err.faltan", Clave("create-dynamic", "stripe", "--confirm", "BORRAR", "--confirm-serial", "A"));
     }
 
@@ -218,7 +219,7 @@ public class ConsolaRaidTests
         var claves = Directory.EnumerateFiles(Path.Combine(src, "DiskSavior.Core", "Raid"), "*.cs")
             .SelectMany(f => Regex.Matches(File.ReadAllText(f), "\"(raid\\.[A-Za-z0-9.]+)\"").Select(m => m.Groups[1].Value))
             .Where(k => !k.EndsWith('.')).Distinct().ToList();
-        claves.AddRange(new[] { "raid.dinamico.Spanned", "raid.dinamico.Striped", "raid.dinamico.Mirrored" });
+        claves.AddRange(new[] { "raid.dinamico.Spanned", "raid.dinamico.Striped", "raid.dinamico.Mirrored", "raid.dinamico.Raid5" });
         Assert.NotEmpty(claves);
         foreach (var archivo in new[] { "TextosRaid.resx", "TextosRaid.en.resx" })
         {

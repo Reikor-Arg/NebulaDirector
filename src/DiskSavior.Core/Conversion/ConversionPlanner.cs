@@ -3,6 +3,7 @@ using System.Text;
 using DiskSavior.Core.Clone;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
+using DiskSavior.Core.Native;
 
 namespace DiskSavior.Core.Conversion;
 
@@ -22,11 +23,13 @@ public sealed class ConversionPlanner
     private readonly Func<PartitionRef, (long Min, long Max)> _supportedSize;
     private readonly Func<IReadOnlyList<string>> _poolNames;
     private readonly string? _journalDir;
+    private readonly Func<bool> _devDriveOk;
 
     public ConversionPlanner(IDiskLayout layout, DiskText t, Func<PartitionRef, (long Min, long Max)> supportedSize,
-                             Func<IReadOnlyList<string>> poolNames, string? journalDir = null)
+                             Func<IReadOnlyList<string>> poolNames, string? journalDir = null, Func<bool>? devDriveSupported = null)
     {
         _layout = layout; _t = t; _supportedSize = supportedSize; _poolNames = poolNames; _journalDir = journalDir;
+        _devDriveOk = devDriveSupported ?? WindowsEdition.DevDriveAvailable;
     }
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
@@ -52,6 +55,7 @@ public sealed class ConversionPlanner
     public ConversionPlan Plan(PartitionRef source, ConversionTarget target)
     {
         if (target == ConversionTarget.ReFS) throw Err("discos.conv.err.refs");
+        if (target == ConversionTarget.DevDrive && !_devDriveOk()) throw Err("discos.err.devdrive.version");
 
         var dv = _layout.Read().FirstOrDefault(d => d.Disk.Number == source.Disk.Number)
                  ?? throw Err("discos.err.disco.noexiste", source.Disk.Number);

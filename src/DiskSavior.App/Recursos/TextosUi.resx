@@ -344,6 +344,7 @@ Si todavía no se borró la partición original, se revierte todo y el disco que
   <data name="ui.raid.tipo.dinamicostripe" xml:space="preserve"><value>Disco dinámico: seccionado (stripe)</value></data>
   <data name="ui.raid.tipo.dinamicoespejo" xml:space="preserve"><value>Disco dinámico: espejo</value></data>
   <data name="ui.raid.tipo.dinamicospan" xml:space="preserve"><value>Disco dinámico: distribuido (span)</value></data>
+  <data name="ui.raid.tipo.dinamicoraid5" xml:space="preserve"><value>Disco dinámico: RAID-5 (solo Windows Server)</value></data>
   <data name="ui.raid.motivo.sistema" xml:space="preserve"><value>Disco de arranque o de sistema: no se usa.</value></data>
   <data name="ui.raid.motivo.dinamico" xml:space="preserve"><value>Es un disco dinámico.</value></data>
   <data name="ui.raid.motivo.pool" xml:space="preserve"><value>Ya es miembro de un Espacio de almacenamiento.</value></data>

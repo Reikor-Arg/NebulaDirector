@@ -283,6 +283,30 @@ public class PlannerTests
     }
 
     [Fact]
+    public void ReFsComunBajoElPisoDe2GbSeRechazaConMensajeClaro()
+    {
+        var chica = DataDisk(parts: new[] { Part(1, 1, 1024, "E"), Part(2, 1100, 3 * 1024, "F") });
+        var pl = Planner(chica, WindowsEditionKind.Server).Planner;
+        Assert.StartsWith("discos.err.refs.minimo", Err(() => pl.Plan(new FormatPartition(Ref(chica, 1), VolumeFileSystem.ReFS, null))));
+        Assert.NotNull(pl.Plan(new FormatPartition(Ref(chica, 2), VolumeFileSystem.ReFS, null)));
+        Assert.NotNull(pl.Plan(new FormatPartition(Ref(chica, 1), VolumeFileSystem.Ntfs, null)));
+    }
+
+    [Theory]
+    [InlineData(WindowsEditionKind.Server, 20348, true)]
+    [InlineData(WindowsEditionKind.Server, 26100, false)]
+    [InlineData(WindowsEditionKind.Professional, 19045, true)]
+    [InlineData(WindowsEditionKind.Professional, 22631, false)]
+    public void DevDriveSoloSiElBuildLoSoporta(WindowsEditionKind ed, int build, bool rechaza)
+    {
+        var d = DataDisk(parts: new[] { Part(1, 1, 60 * 1024, "E") });
+        var pl = Planner(d, ed, build: build).Planner;
+        var pedido = new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null, DevDrive: true);
+        if (rechaza) Assert.StartsWith("discos.err.devdrive.version", Err(() => pl.Plan(pedido)));
+        else Assert.NotNull(pl.Plan(pedido));
+    }
+
+    [Fact]
     public void ReFsComunSeRechazaEnHomeYProPeroDevDriveSeAcepta()
     {
         var d = DataDisk(parts: new[] { Part(1, 1, 60 * 1024, "E") });

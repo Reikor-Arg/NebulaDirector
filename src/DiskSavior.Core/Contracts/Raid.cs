@@ -44,12 +44,12 @@ public interface IStorageSpaces
     Task DeleteAsync(StoragePoolInfo expected, CancellationToken ct);
 }
 
-public enum DynamicVolumeKind { Spanned, Striped, Mirrored }
+public enum DynamicVolumeKind { Spanned, Striped, Mirrored, Raid5 }
 
 /// <summary>Discos dinámicos (diskpart). Windows Home no los trae; están obsoletos (Microsoft recomienda Espacios).</summary>
 public interface IDynamicDisks
 {
-    /// <summary>Home: no. Los demás sí. RAID-5 no existe en Windows cliente, por eso no está en <see cref="DynamicVolumeKind"/>.</summary>
+    /// <summary>Home: no. Los demás sí. RAID-5 (<see cref="DynamicVolumeKind.Raid5"/>) solo existe en Windows Server: en Home y Pro diskpart contesta "not available with this version of Windows".</summary>
     bool Supported(WindowsEditionKind edition);
 
     /// <summary>Texto del plan y avisos; lanza InvalidOperationException si no se puede. No toca nada.</summary>
@@ -62,4 +62,4 @@ public interface IDynamicDisks
 public sealed record DynamicPlan(DynamicVolumeKind Kind, long UsableBytes, IReadOnlyList<string> Warnings);
 
 /// <summary>Edición de Windows, según EditionID del registro.</summary>
-public enum WindowsEditionKind { Core, Professional, Enterprise, Education, Other }
+public enum WindowsEditionKind { Core, Professional, Enterprise, Education, Server, Other }

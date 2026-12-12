@@ -12,7 +12,7 @@ public enum TipoRaid
 {
     ZfsStripe, ZfsMirror, ZfsRaidZ1, ZfsRaidZ2, ZfsRaidZ3,
     EspacioSimple, EspacioEspejo, EspacioParidad,
-    DinamicoStripe, DinamicoEspejo, DinamicoSpan,
+    DinamicoStripe, DinamicoEspejo, DinamicoSpan, DinamicoRaid5,
 }
 
 /// <summary>Por qué un disco o una partición no se puede elegir (clave de texto: <c>ui.raid.motivo.&lt;nombre en minúsculas&gt;</c>).</summary>
@@ -55,14 +55,14 @@ internal static class ReglasRaid
 
     public static DynamicVolumeKind VolumenDinamico(TipoRaid t) => t switch
     {
-        TipoRaid.DinamicoStripe => DynamicVolumeKind.Striped, TipoRaid.DinamicoEspejo => DynamicVolumeKind.Mirrored, _ => DynamicVolumeKind.Spanned,
+        TipoRaid.DinamicoStripe => DynamicVolumeKind.Striped, TipoRaid.DinamicoEspejo => DynamicVolumeKind.Mirrored, TipoRaid.DinamicoRaid5 => DynamicVolumeKind.Raid5, _ => DynamicVolumeKind.Spanned,
     };
 
     /// <summary>Los mismos mínimos que valida el motor (ZFS: ZpoolCli; Espacios: SpacePlanner; dinámicos: DynamicDisks).</summary>
     public static int Minimo(TipoRaid t) => t switch
     {
         TipoRaid.ZfsStripe => 1, TipoRaid.ZfsMirror => 2, TipoRaid.ZfsRaidZ1 => 2, TipoRaid.ZfsRaidZ2 => 3, TipoRaid.ZfsRaidZ3 => 4,
-        TipoRaid.EspacioSimple => 1, TipoRaid.EspacioEspejo => 2, TipoRaid.EspacioParidad => 3,
+        TipoRaid.EspacioSimple => 1, TipoRaid.EspacioEspejo => 2, TipoRaid.EspacioParidad => 3, TipoRaid.DinamicoRaid5 => 3,
         _ => 2,
     };
 
@@ -77,8 +77,9 @@ internal static class ReglasRaid
         return null;
     }
 
-    public static IReadOnlyList<TipoRaid> Tipos(bool dinamicosSoportados) =>
-        Enum.GetValues<TipoRaid>().Where(t => dinamicosSoportados || Familia(t) != FamiliaRaid.Dinamico).ToList();
+    /// <summary>RAID-5 dinámico solo se ofrece en Windows Server (<paramref name="raid5"/>); en Home y Pro diskpart lo rechaza.</summary>
+    public static IReadOnlyList<TipoRaid> Tipos(bool dinamicosSoportados, bool raid5 = false) =>
+        Enum.GetValues<TipoRaid>().Where(t => (dinamicosSoportados || Familia(t) != FamiliaRaid.Dinamico) && (raid5 || t != TipoRaid.DinamicoRaid5)).ToList();
 
     /// <summary>Capacidad útil estimada de un pool ZFS (los miembros desparejos aportan lo del más chico).</summary>
     public static long CapacidadZfs(ZpoolLayout layout, IReadOnlyList<long> tamanos)

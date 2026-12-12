@@ -66,7 +66,7 @@ public static class ParserRaid
             if (pos.Count < 1) return Error("cli.err.faltan", "raid " + sub);
             dinamico = pos[0].ToLowerInvariant() switch
             {
-                "stripe" => DynamicVolumeKind.Striped, "mirror" => DynamicVolumeKind.Mirrored, "span" => DynamicVolumeKind.Spanned, _ => null,
+                "stripe" => DynamicVolumeKind.Striped, "mirror" => DynamicVolumeKind.Mirrored, "span" => DynamicVolumeKind.Spanned, "raid5" => DynamicVolumeKind.Raid5, _ => null,
             };
             if (dinamico is null) return Error("raid.cli.err.dinamico", pos[0]);
             primerDisco = 1;

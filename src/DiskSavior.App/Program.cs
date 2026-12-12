@@ -23,6 +23,13 @@ internal static class Program
             return ModoConsola.Ejecutar(args, servicios);
         }
 
+        if (WindowsEdition.IsServerCore())
+        {
+            ConsolaNativa.PrepararSalida();
+            Console.Error.WriteLine(Textos.T("app.servercore"));
+            return 2;
+        }
+
         _ = Arranque.ImportarPoolsAsync(servicios);
         ConsolaNativa.OcultarSiDobleClic();
         ApplicationConfiguration.Initialize();

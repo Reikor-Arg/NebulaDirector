@@ -31,6 +31,7 @@
   <data name="raid.err.dinamico.home" xml:space="preserve"><value>Windows Home no trae discos dinámicos. Usá Espacios de almacenamiento (raid create-space).</value></data>
   <data name="raid.err.dinamico.minimo" xml:space="preserve"><value>Un volumen {0} necesita al menos {1} discos y hay {2}.</value></data>
   <data name="raid.err.dinamico.espejo2" xml:space="preserve"><value>Un espejo dinámico usa exactamente 2 discos y hay {0}.</value></data>
+  <data name="raid.err.dinamico.raid5.edicion" xml:space="preserve"><value>RAID-5 dinámico solo existe en Windows Server: en esta edición diskpart lo rechaza ("not available with this version of Windows"). Usá Espacios de almacenamiento con paridad (raid create-space --type parity).</value></data>
   <data name="raid.aviso.footprint" xml:space="preserve"><value>En espejo, un disco virtual de {0} ocupa en el pool unos {1} (alrededor de {2} veces su tamaño, por la caché de escritura).</value></data>
   <data name="raid.aviso.thin" xml:space="preserve"><value>Aprovisionamiento fino: el disco virtual crece a medida que se usa y puede quedarse sin lugar en el pool (capacidad en bruto: {0}).</value></data>
   <data name="raid.aviso.desparejos" xml:space="preserve"><value>Los discos tienen distinto tamaño: la capacidad útil estimada es {0} de {1} en bruto; el resto no se puede usar.</value></data>
@@ -41,6 +42,7 @@
   <data name="raid.aviso.stripe.sinredundancia" xml:space="preserve"><value>El volumen seccionado no tiene redundancia: si falla un disco se pierde todo.</value></data>
   <data name="raid.aviso.span.sinredundancia" xml:space="preserve"><value>El volumen distribuido no tiene redundancia: si falla un disco se pierde todo.</value></data>
   <data name="raid.aviso.espejo.resync" xml:space="preserve"><value>El espejo empieza en estado Rebuild: Windows tarda en sincronizar los dos discos.</value></data>
+  <data name="raid.aviso.raid5.resync" xml:space="preserve"><value>El RAID-5 empieza en estado Rebuild: Windows tarda en calcular la paridad. Aguanta la falla de un disco.</value></data>
   <data name="raid.tipo.simple" xml:space="preserve"><value>Simple (sin redundancia)</value></data>
   <data name="raid.tipo.espejo" xml:space="preserve"><value>Espejo</value></data>
   <data name="raid.tipo.espejo3" xml:space="preserve"><value>Espejo de tres vías</value></data>
@@ -49,6 +51,7 @@
   <data name="raid.dinamico.Spanned" xml:space="preserve"><value>distribuido</value></data>
   <data name="raid.dinamico.Striped" xml:space="preserve"><value>seccionado</value></data>
   <data name="raid.dinamico.Mirrored" xml:space="preserve"><value>reflejado (espejo)</value></data>
+  <data name="raid.dinamico.Raid5" xml:space="preserve"><value>RAID-5</value></data>
   <data name="raid.plan.espacio" xml:space="preserve"><value>Espacio '{0}' ({1}) con {2} discos: tamaño {3}, ocupa en el pool unos {4}, capacidad útil estimada {5}.</value></data>
   <data name="raid.plan.borrar" xml:space="preserve"><value>Borrar el pool '{0}' ({1} discos, {2} discos virtuales).</value></data>
   <data name="raid.plan.dinamico" xml:space="preserve"><value>Volumen dinámico {0} con {1} discos, capacidad útil {2}.</value></data>
@@ -68,7 +71,7 @@
   <data name="raid.cli.err.leer" xml:space="preserve"><value>No pude leer los Espacios de almacenamiento (hace falta administrador): {0}</value></data>
   <data name="raid.cli.err.serie.sobra" xml:space="preserve"><value>La serie '{0}' no es de ninguno de los discos elegidos. No toqué nada.</value></data>
   <data name="raid.cli.err.sub" xml:space="preserve"><value>Subcomando de raid desconocido: {0}. Usá: list, create-space, delete-space, create-dynamic.</value></data>
-  <data name="raid.cli.err.dinamico" xml:space="preserve"><value>Tipo de volumen dinámico desconocido: {0}. Usá stripe, mirror o span (RAID-5 no existe en Windows cliente).</value></data>
+  <data name="raid.cli.err.dinamico" xml:space="preserve"><value>Tipo de volumen dinámico desconocido: {0}. Usá stripe, mirror, span o raid5 (raid5 solo existe en Windows Server).</value></data>
   <data name="raid.cli.err.falta" xml:space="preserve"><value>Falta la opción {0}.</value></data>
   <data name="raid.cli.err.tipo" xml:space="preserve"><value>Tipo desconocido: {0}. Usá simple, mirror o parity.</value></data>
   <data name="raid.cli.err.tamano" xml:space="preserve"><value>Tamaño inválido: {0}. Usá un número con sufijo K, M, G o T (por ejemplo 100G).</value></data>
@@ -76,6 +79,6 @@
   DiskSavior raid list
   DiskSavior raid create-space &lt;nombre&gt; &lt;discos...&gt; --type simple|mirror|parity [--size N] [--thin] --confirm BORRAR --confirm-serial &lt;serie&gt; (uno por disco)
   DiskSavior raid delete-space &lt;nombre&gt; --confirm BORRAR --confirm-serial &lt;serie&gt; (uno por disco del pool)
-  DiskSavior raid create-dynamic stripe|mirror|span &lt;discos...&gt; --confirm BORRAR --confirm-serial &lt;serie&gt; (uno por disco)</value></data>
+  DiskSavior raid create-dynamic stripe|mirror|span|raid5 &lt;discos...&gt; --confirm BORRAR --confirm-serial &lt;serie&gt; (uno por disco)</value></data>
   <data name="raid.ejemplo" xml:space="preserve"><value>Texto de ejemplo (raid)</value></data>
 </root>

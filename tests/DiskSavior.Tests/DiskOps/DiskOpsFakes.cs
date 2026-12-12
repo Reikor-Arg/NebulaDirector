@@ -83,10 +83,10 @@ internal static class DiskOpsData
         CloneFakes.Disk(n, 100 * GiB, style, parts ?? new[] { Part(1, 1, 10 * 1024, "E"), Part(2, 10 * 1024 + 1, 20 * 1024, "F") }, boot, system);
 
     public static (DiskOpsPlanner Planner, FakeLayout Layout) Planner(DiskInfo disk, WindowsEditionKind ed = WindowsEditionKind.Professional,
-                                                                     Func<PartitionRef, (long, long)>? size = null, LayoutFacts? facts = null)
+                                                                     Func<PartitionRef, (long, long)>? size = null, LayoutFacts? facts = null, int build = 26100)
     {
         var layout = new FakeLayout { Disks = { disk }, Facts = facts ?? new LayoutFacts() };
-        return (new DiskOpsPlanner(layout, DiskTexts.Keys, ed, size), layout);
+        return (new DiskOpsPlanner(layout, DiskTexts.Keys, ed, size, () => build), layout);
     }
 
     public static PartitionRef Ref(DiskInfo d, int number)

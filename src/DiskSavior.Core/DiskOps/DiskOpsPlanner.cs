@@ -15,17 +15,19 @@ public sealed class DiskOpsPlanner
     public const long GiB = 1024 * MiB;
     public const long Fat32MaxBytes = 32 * GiB;       // Windows no formatea FAT32 más grande
     public const long DevDriveMinBytes = 50 * GiB;    // mínimo de Dev Drive
+    public const long RefsMinBytes = 2 * GiB;         // piso real de ReFS común (validado en Server 2025: 200 MB "Size Not Supported", 512 MB y 1 GB "Failed", 2 GB anda)
     public const int MbrMaxPrimary = 4;
 
     private readonly IDiskLayout _layout;
     private readonly DiskText _t;
     private readonly WindowsEditionKind _edition;
     private readonly Func<PartitionRef, (long Min, long Max)>? _supportedSize;
+    private readonly Func<int> _build;
 
     public DiskOpsPlanner(IDiskLayout layout, DiskText t, WindowsEditionKind edition,
-                          Func<PartitionRef, (long Min, long Max)>? supportedSize = null)
+                          Func<PartitionRef, (long Min, long Max)>? supportedSize = null, Func<int>? build = null)
     {
-        _layout = layout; _t = t; _edition = edition; _supportedSize = supportedSize;
+        _layout = layout; _t = t; _edition = edition; _supportedSize = supportedSize; _build = build ?? WindowsEdition.CurrentBuild;
     }
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
@@ -114,9 +116,11 @@ public sealed class DiskOpsPlanner
 
     private void CheckFormat(VolumeFileSystem fs, bool devDrive, bool integrity, long length, string? label)
     {
+        if (devDrive && !WindowsEdition.DevDriveSupported(_edition, _build())) throw Err("discos.err.devdrive.version");
         if (devDrive && fs != VolumeFileSystem.ReFS) throw Err("discos.err.devdrive.refs");
         if (devDrive && length < DevDriveMinBytes) throw Err("discos.err.devdrive.tamano", ByteFormat.FormatCeil(DevDriveMinBytes), ByteFormat.FormatFloor(length));
         if (fs == VolumeFileSystem.ReFS && !devDrive && WindowsEdition.NoPlainRefs(_edition)) throw Err("discos.err.refs.cliente");
+        if (fs == VolumeFileSystem.ReFS && !devDrive && length < RefsMinBytes) throw Err("discos.err.refs.minimo", ByteFormat.FormatCeil(RefsMinBytes), ByteFormat.FormatFloor(length));
         if (integrity && fs != VolumeFileSystem.ReFS) throw Err("discos.err.integridad.refs");
         if (fs == VolumeFileSystem.Fat32 && length > Fat32MaxBytes) throw Err("discos.err.fat32.grande", ByteFormat.FormatFloor(Fat32MaxBytes), ByteFormat.FormatCeil(length));
         CheckLabel(label, FsName(fs));

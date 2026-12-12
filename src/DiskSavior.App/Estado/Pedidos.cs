@@ -1,4 +1,5 @@
 using DiskSavior.Core.Contracts;
+using DiskSavior.Core.Native;
 
 namespace DiskSavior.App.Estado;
 
@@ -32,7 +33,8 @@ internal static class OpcionesFormato
     public const long GiB = 1024L * 1024 * 1024;
     public const long DevDriveMinBytes = 50 * GiB;
 
-    public static bool DevDriveDisponible(VolumeFileSystem fs, long bytes) => fs == VolumeFileSystem.ReFS && bytes >= DevDriveMinBytes;
+    public static bool DevDriveDisponible(VolumeFileSystem fs, long bytes) =>
+        fs == VolumeFileSystem.ReFS && bytes >= DevDriveMinBytes && WindowsEdition.DevDriveAvailable();
 
     public static bool IntegridadDisponible(VolumeFileSystem fs) => fs == VolumeFileSystem.ReFS;
 

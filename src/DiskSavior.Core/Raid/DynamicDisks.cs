@@ -9,13 +9,14 @@ namespace DiskSavior.Core.Raid;
 
 /// <summary>
 /// Discos dinámicos con diskpart (guion en %ProgramData%\DiskSavior\tmp con ACL de Administradores y SYSTEM, lanzado con ruta absoluta
-/// por IProcessRunner). Volumen distribuido (span), seccionado (stripe) y reflejado (mirror). RAID-5 no existe en Windows cliente.
+/// por IProcessRunner). Volumen distribuido (span), seccionado (stripe) reflejado (mirror) y RAID-5 (solo Windows Server).
 /// </summary>
 public sealed class DynamicDisks : IDynamicDisks
 {
     /// <summary>Lo que se deja libre en cada disco para la base de datos LDM si no se puede leer el libre real (medido: un disco de 8 GB queda con 8175 MB libres tras convertir).</summary>
     public const long Margin = 32L * 1024 * 1024;
     public const int MinDisks = 2;
+    public const int MinDisksRaid5 = 3;
 
     private readonly DiskText _t;
     private readonly SpacePlanner _check;
@@ -47,7 +48,9 @@ public sealed class DynamicDisks : IDynamicDisks
     public DynamicPlan Plan(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks, WindowsEditionKind edition)
     {
         if (!Supported(edition)) throw Err("raid.err.dinamico.home");
-        if (disks.Count < MinDisks) throw Err("raid.err.dinamico.minimo", _t("raid.dinamico." + kind), MinDisks, disks.Count);
+        if (kind == DynamicVolumeKind.Raid5 && !WindowsEdition.IsServer(edition)) throw Err("raid.err.dinamico.raid5.edicion");
+        int min = kind == DynamicVolumeKind.Raid5 ? MinDisksRaid5 : MinDisks;
+        if (disks.Count < min) throw Err("raid.err.dinamico.minimo", _t("raid.dinamico." + kind), min, disks.Count);
         if (kind == DynamicVolumeKind.Mirrored && disks.Count != 2) throw Err("raid.err.dinamico.espejo2", disks.Count);
         SpacePlanner.DistinctOrThrow(disks, n => Err("raid.err.duplicado", n));
         foreach (var d in disks) _check.CheckDisk(d);
@@ -57,12 +60,14 @@ public sealed class DynamicDisks : IDynamicDisks
         {
             DynamicVolumeKind.Striped => per * disks.Count,
             DynamicVolumeKind.Mirrored => per,
+            DynamicVolumeKind.Raid5 => per * (disks.Count - 1),
             _ => disks.Sum(d => Math.Max(0, d.SizeBytes - MarginOf(d))),
         };
         var warnings = new List<string> { _t("raid.aviso.dinamico.obsoleto"), _t("raid.aviso.dinamico.convierte") };
         if (kind == DynamicVolumeKind.Striped) warnings.Add(_t("raid.aviso.stripe.sinredundancia"));
         if (kind == DynamicVolumeKind.Spanned) warnings.Add(_t("raid.aviso.span.sinredundancia"));
         if (kind == DynamicVolumeKind.Mirrored) warnings.Add(_t("raid.aviso.espejo.resync"));
+        if (kind == DynamicVolumeKind.Raid5) warnings.Add(_t("raid.aviso.raid5.resync"));
         if (disks.Select(d => d.SizeBytes).Distinct().Count() > 1 && kind != DynamicVolumeKind.Spanned)
             warnings.Add(_t("raid.aviso.desparejos", SpacePlanner.Fmt(usable), SpacePlanner.Fmt(disks.Sum(d => d.SizeBytes))));
         return new DynamicPlan(kind, usable, warnings);
@@ -98,6 +103,9 @@ public sealed class DynamicDisks : IDynamicDisks
         {
             case DynamicVolumeKind.Striped:
                 lines.Add($"create volume stripe size={perMb} disk={ids}");
+                break;
+            case DynamicVolumeKind.Raid5:
+                lines.Add($"create volume raid size={perMb} disk={ids}");
                 break;
             case DynamicVolumeKind.Mirrored:
                 lines.Add($"create volume simple size={perMb} disk={disks[0].Number}");

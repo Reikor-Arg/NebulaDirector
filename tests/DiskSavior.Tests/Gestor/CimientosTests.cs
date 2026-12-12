@@ -80,13 +80,51 @@ public class CimientosTests
     [InlineData("CoreSingleLanguage", WindowsEditionKind.Core)]
     [InlineData("Professional", WindowsEditionKind.Professional)]
     [InlineData("Enterprise", WindowsEditionKind.Enterprise)]
-    [InlineData("ServerStandard", WindowsEditionKind.Other)]
+    [InlineData("ServerStandard", WindowsEditionKind.Server)]
+    [InlineData("ServerDatacenterEval", WindowsEditionKind.Server)]
+    [InlineData("ProfessionalWorkstation", WindowsEditionKind.Other)]
+    [InlineData("EnterpriseEval", WindowsEditionKind.Enterprise)]
     [InlineData(null, WindowsEditionKind.Other)]
     public void EdicionSegunEditionId(string? id, WindowsEditionKind esperada)
     {
         Assert.Equal(esperada, WindowsEdition.Parse(id));
         Assert.Equal(esperada == WindowsEditionKind.Core, WindowsEdition.IsHome(WindowsEdition.Parse(id)));
     }
+
+    [Theory]
+    [InlineData("Core", "WinNT", "Client", WindowsEditionKind.Core)]
+    [InlineData("Professional", "WinNT", "Client", WindowsEditionKind.Professional)]
+    [InlineData("ProfessionalWorkstation", "WinNT", "Client", WindowsEditionKind.Other)]
+    [InlineData("Enterprise", "WinNT", "Client", WindowsEditionKind.Enterprise)]
+    [InlineData("ServerDatacenterEval", "ServerNT", "Server", WindowsEditionKind.Server)]
+    [InlineData("ServerStandard", "ServerNT", "Server", WindowsEditionKind.Server)]
+    [InlineData("ServerStandardCore", "ServerNT", "Server Core", WindowsEditionKind.Server)]
+    [InlineData("Unknown", "LanmanNT", null, WindowsEditionKind.Server)]
+    [InlineData("Unknown", null, "Server Core", WindowsEditionKind.Server)]
+    public void ServerSeDetectaPorProductTypeEInstallationType(string id, string? productType, string? installationType, WindowsEditionKind esperada) =>
+        Assert.Equal(esperada, WindowsEdition.Parse(id, productType, installationType));
+
+    [Theory]
+    [InlineData("Server Core", true)]
+    [InlineData("server core", true)]
+    [InlineData("Server", false)]
+    [InlineData("Client", false)]
+    [InlineData(null, false)]
+    public void ServerCoreSeDetectaPorInstallationType(string? tipo, bool esperado) => Assert.Equal(esperado, WindowsEdition.IsServerCore(tipo));
+
+    [Theory]
+    [InlineData(WindowsEditionKind.Professional, 22000, false)]
+    [InlineData(WindowsEditionKind.Professional, 22621, true)]
+    [InlineData(WindowsEditionKind.Core, 26100, true)]
+    [InlineData(WindowsEditionKind.Server, 17763, false)]   // 2019
+    [InlineData(WindowsEditionKind.Server, 20348, false)]   // 2022
+    [InlineData(WindowsEditionKind.Server, 22621, false)]
+    [InlineData(WindowsEditionKind.Server, 26100, true)]    // 2025
+    public void DevDriveSoloDesdeW11YServer2025(WindowsEditionKind ed, int build, bool esperado) =>
+        Assert.Equal(esperado, WindowsEdition.DevDriveSupported(ed, build));
+
+    [Fact]
+    public void ServerFormateaReFsComun() => Assert.False(WindowsEdition.NoPlainRefs(WindowsEditionKind.Server));
 
     [Fact]
     public void LaEdicionActualSeLee() => Assert.False(string.IsNullOrEmpty(WindowsEdition.ReadEditionId()));
