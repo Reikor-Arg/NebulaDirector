@@ -200,6 +200,15 @@ public sealed unsafe class CloneEngine : ICloneEngine
         int e = dev.Ioctl(CloneNative.IOCTL_DISK_SET_DRIVE_LAYOUT_EX, layout, null, out _);
         if (e != 0) throw new IOException($"IOCTL_DISK_SET_DRIVE_LAYOUT_EX falló ({e}).");
         dev.Ioctl(CloneNative.IOCTL_DISK_UPDATE_PROPERTIES, null, null, out _);
+
+        // Verificar lo escrito contra el plan antes de esperar a Windows.
+        var back = new byte[DriveLayoutBuilder.HeaderSize + 128 * DriveLayoutBuilder.EntrySize + 4096];
+        int re = dev.Ioctl(CloneNative.IOCTL_DISK_GET_DRIVE_LAYOUT_EX, null, back, out int got);
+        if (re != 0) throw new IOException($"IOCTL_DISK_GET_DRIVE_LAYOUT_EX falló al verificar el layout ({re}).");
+        var mismatch = DriveLayoutBuilder.VerifyOffsets(plan, back, got);
+        if (mismatch != null) throw new CloneAbortException(mismatch);
+
+        DiskTools.RefreshStorage();
     }
 
     // ---------------------------------------------------------------- Copia en crudo
@@ -285,7 +294,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
 
     private (int Number, string Letter) EnsureLetter(Ctx cx, long offset)
     {
-        var (num, letter) = DiskTools.WaitPartition(cx.Plan.Destination.Number, offset);
+        var (num, letter) = DiskTools.WaitPartition(cx.Plan.Destination.Number, offset, log: m => cx.Progress.Log(LogLevel.Info, m));
         if (letter == null)
         {
             letter = DiskTools.FreeLetter();
@@ -317,7 +326,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
                 {
                     Revalidate(plan);
                     bool efi = plan.TargetStyle == PartitionStyleKind.Gpt;
-                    var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset);
+                    var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset, log: m => cx.Progress.Log(LogLevel.Info, m));
                     DiskTools.Format(plan.Destination.Number, num, efi ? "fat32" : "ntfs", efi ? "EFI" : "Sistema");
                     cx.Journal.MarkFlag($"fmt{i}");
                 }
@@ -344,7 +353,7 @@ public sealed unsafe class CloneEngine : ICloneEngine
         var plan = cx.Plan;
         var srcRoot = RootOf(pp.Source) ?? throw new CloneAbortException($"La partición {i + 1} no tiene volumen en el Origen: no se puede copiar por archivos.");
         Revalidate(plan);
-        var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset);
+        var (num, _) = DiskTools.WaitPartition(plan.Destination.Number, pp.NewOffset, log: m => cx.Progress.Log(LogLevel.Info, m));
         if (!cx.Journal.HasFlag($"fmt{i}"))
         {
             string label = "";

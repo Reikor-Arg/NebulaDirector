@@ -70,6 +70,31 @@ public static class DriveLayoutBuilder
         return "Basic data partition";
     }
 
+    /// <summary>Offsets de las particiones (largo mayor que 0) de un DRIVE_LAYOUT_INFORMATION_EX leído del disco, en orden.</summary>
+    public static List<long> ReadOffsets(byte[] buf, int returned)
+    {
+        var res = new List<long>();
+        if (returned < HeaderSize) return res;
+        long count = BinaryPrimitives.ReadUInt32LittleEndian(buf.AsSpan(4));
+        for (long i = 0; i < count; i++)
+        {
+            long pos = HeaderSize + i * EntrySize;
+            if (pos + EntrySize > Math.Min(returned, buf.Length)) break;
+            var e = buf.AsSpan((int)pos, EntrySize);
+            if (BinaryPrimitives.ReadInt64LittleEndian(e[16..]) > 0) res.Add(BinaryPrimitives.ReadInt64LittleEndian(e[8..]));
+        }
+        return res;
+    }
+
+    /// <summary>Compara los offsets del plan con los del layout leído. Devuelve null si coinciden, o un mensaje con esperado vs real.</summary>
+    public static string? VerifyOffsets(ClonePlan plan, byte[] buf, int returned)
+    {
+        var expected = plan.Partitions.Select(p => p.NewOffset).OrderBy(x => x).ToList();
+        var actual = ReadOffsets(buf, returned).OrderBy(x => x).ToList();
+        if (expected.SequenceEqual(actual)) return null;
+        return $"El layout escrito en el Destino no coincide con el plan. Offsets esperados: [{string.Join(", ", expected)}]; offsets reales: [{string.Join(", ", actual)}].";
+    }
+
     /// <summary>Buffer de layout MBR. Siempre múltiplo de 4 entradas (lo exige el IOCTL).</summary>
     public static byte[] BuildMbr(ClonePlan plan, uint signature)
     {

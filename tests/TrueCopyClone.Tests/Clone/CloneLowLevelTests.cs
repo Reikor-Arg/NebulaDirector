@@ -43,6 +43,32 @@ public class DriveLayoutBuilderTests
     }
 
     [Fact]
+    public void Layout_leido_coincide_con_el_plan_GPT_y_MBR()
+    {
+        var plan = Plan(SystemGpt(0), EmptyDest(1, 100 * GiB));
+        var gpt = DriveLayoutBuilder.BuildGpt(plan, Guid.NewGuid(), 34 * 512, 100 * GiB - 68 * 512, 128);
+        Assert.Null(DriveLayoutBuilder.VerifyOffsets(plan, gpt, gpt.Length));
+
+        var planM = Plan(SystemGpt(0), EmptyDest(1, 100 * GiB, PartitionStyleKind.Mbr), PartitionStyleKind.Mbr, used: 10 * GiB);
+        var mbr = DriveLayoutBuilder.BuildMbr(planM, 1);          // con entradas vacías de relleno
+        Assert.Null(DriveLayoutBuilder.VerifyOffsets(planM, mbr, mbr.Length));
+        Assert.Equal(planM.Partitions.Count, DriveLayoutBuilder.ReadOffsets(mbr, mbr.Length).Count);
+    }
+
+    [Fact]
+    public void Layout_leido_distinto_del_plan_da_error_con_esperado_y_reales()
+    {
+        var plan = Plan(SystemGpt(0), EmptyDest(1, 100 * GiB));
+        var buf = DriveLayoutBuilder.BuildGpt(plan, Guid.NewGuid(), 34 * 512, 100 * GiB - 68 * 512, 128);
+        BinaryPrimitives.WriteInt64LittleEndian(buf.AsSpan(48 + 8), 12345);   // offset corrido de la primera
+        var msg = DriveLayoutBuilder.VerifyOffsets(plan, buf, buf.Length);
+        Assert.NotNull(msg);
+        Assert.Contains("12345", msg);
+        Assert.Contains(plan.Partitions[0].NewOffset.ToString(), msg);
+        Assert.NotNull(DriveLayoutBuilder.VerifyOffsets(plan, buf, 10));      // buffer truncado: sin particiones
+    }
+
+    [Fact]
     public void GPT_trae_tipos_GUIDs_nuevos_atributos_y_limites_usables()
     {
         var plan = Plan(SystemGpt(0), EmptyDest(1, 100 * GiB));

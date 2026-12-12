@@ -168,15 +168,44 @@ internal static class DiskTools
         return null;
     }
 
-    public static (int Number, string? Letter) WaitPartition(int disk, long offset, int seconds = 60)
+    /// <summary>Fuerza a Windows a releer el almacenamiento (equivale a Update-HostStorageCache). No lanza.</summary>
+    public static void RefreshStorage()
     {
-        var until = DateTime.UtcNow.AddSeconds(seconds);
+        try
+        {
+            using var cls = new ManagementClass(new ManagementScope(StorageScope), new ManagementPath("MSFT_StorageSetting"), null);
+            cls.InvokeMethod("UpdateHostStorageCache", null, null);
+        }
+        catch { }
+    }
+
+    /// <summary>Refresco más fuerte: Update-HostStorageCache y además un rescan de diskpart. No lanza.</summary>
+    public static void RescanDisks()
+    {
+        RefreshStorage();
+        try { Diskpart("rescan"); } catch { }
+    }
+
+    /// <summary>Espera (por offset) a que Windows muestre la partición; reintenta el rescan cada ~20 s.</summary>
+    public static (int Number, string? Letter) WaitPartition(int disk, long offset, int seconds = 300, Action<string>? log = null)
+    {
+        var start = DateTime.UtcNow;
+        var until = start.AddSeconds(seconds);
+        int tick = 0;
         while (true)
         {
             var r = FindPartition(disk, offset);
             if (r != null) return r.Value;
-            if (DateTime.UtcNow > until) throw new IOException($"Windows no muestra la partición en el offset {offset} del disco {disk}.");
+            if (DateTime.UtcNow > until)
+                throw new IOException($"Windows no muestra la partición en el offset {offset} del disco {disk} tras {seconds} s.");
             Thread.Sleep(1000);
+            tick++;
+            if (tick % 20 == 0)
+            {
+                log?.Invoke($"Espero la partición en el offset {offset} del disco {disk} ({(int)(DateTime.UtcNow - start).TotalSeconds} s); reintento el rescan.");
+                RescanDisks();
+            }
+            else if (tick % 5 == 0) RefreshStorage();
         }
     }
 
