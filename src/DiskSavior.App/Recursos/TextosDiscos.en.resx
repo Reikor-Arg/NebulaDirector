@@ -5,4 +5,136 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="discos.ejemplo" xml:space="preserve"><value>Example text (discos)</value></data>
+  <data name="discos.plan.disco" xml:space="preserve"><value>disk {0} ({1}, {2})</value></data>
+  <data name="discos.plan.particion" xml:space="preserve"><value>partition {0} of disk {1} ({2}, {3})</value></data>
+  <data name="discos.rapido" xml:space="preserve"><value>quick</value></data>
+  <data name="discos.completo" xml:space="preserve"><value>full</value></data>
+  <data name="discos.paso.formato" xml:space="preserve"><value>Format as {0} (label "{1}", {2} format)</value></data>
+  <data name="discos.paso.formato.devdrive" xml:space="preserve"><value>Format as Dev Drive (ReFS), label "{0}"</value></data>
+  <data name="discos.paso.integridad" xml:space="preserve"><value>Turn on ReFS integrity streams</value></data>
+  <data name="discos.paso.crear" xml:space="preserve"><value>Create the {0} partition at offset {1}</value></data>
+  <data name="discos.paso.letra" xml:space="preserve"><value>Assign letter {0}:</value></data>
+  <data name="discos.paso.letra.quitar" xml:space="preserve"><value>Remove letter {0}:</value></data>
+  <data name="discos.paso.borrar" xml:space="preserve"><value>Delete partition {0}</value></data>
+  <data name="discos.paso.etiqueta" xml:space="preserve"><value>Set the label "{0}"</value></data>
+  <data name="discos.paso.achicar" xml:space="preserve"><value>Shrink the partition from {0} to {1}</value></data>
+  <data name="discos.paso.agrandar" xml:space="preserve"><value>Grow the partition from {0} to {1}</value></data>
+  <data name="discos.paso.inicializar" xml:space="preserve"><value>Initialize the disk as {0}</value></data>
+  <data name="discos.paso.limpiar" xml:space="preserve"><value>Clean the disk (erases the partition table)</value></data>
+  <data name="discos.paso.mbr2gpt.validar" xml:space="preserve"><value>Validate disk {0} with mbr2gpt /validate</value></data>
+  <data name="discos.paso.mbr2gpt.convertir" xml:space="preserve"><value>Convert disk {0} with mbr2gpt /convert</value></data>
+  <data name="discos.paso.activa" xml:space="preserve"><value>Mark partition {0} as active</value></data>
+  <data name="discos.plan.crear" xml:space="preserve"><value>Create a {0} partition on {1}</value></data>
+  <data name="discos.plan.borrar" xml:space="preserve"><value>Delete {0}</value></data>
+  <data name="discos.plan.formatear" xml:space="preserve"><value>Format {0} as {1}</value></data>
+  <data name="discos.plan.letra" xml:space="preserve"><value>Change the letter of {0} to {1}</value></data>
+  <data name="discos.plan.etiqueta" xml:space="preserve"><value>Change the label of {0} to "{1}"</value></data>
+  <data name="discos.plan.tamano" xml:space="preserve"><value>Resize {0} to {1}</value></data>
+  <data name="discos.plan.inicializar" xml:space="preserve"><value>Initialize {0} as {1}</value></data>
+  <data name="discos.plan.limpiar" xml:space="preserve"><value>Clean {0}</value></data>
+  <data name="discos.plan.convertir" xml:space="preserve"><value>Convert {0} from {1} to {2}</value></data>
+  <data name="discos.plan.activa" xml:space="preserve"><value>Mark {0} as active</value></data>
+  <data name="discos.aviso.borra.datos" xml:space="preserve"><value>All the data in the partition is lost. This cannot be undone.</value></data>
+  <data name="discos.aviso.borra.especial" xml:space="preserve"><value>It is a special partition ({0}): without it the computer may not boot.</value></data>
+  <data name="discos.aviso.bitlocker" xml:space="preserve"><value>It has BitLocker.</value></data>
+  <data name="discos.aviso.usado" xml:space="preserve"><value>It holds {0} of data.</value></data>
+  <data name="discos.aviso.devdrive.letra" xml:space="preserve"><value>It has no letter: a free one is assigned to format it as Dev Drive and it keeps it.</value></data>
+  <data name="discos.aviso.letra.sistema" xml:space="preserve"><value>It belongs to the boot or system disk: changing the letter can break programs and shortcuts.</value></data>
+  <data name="discos.aviso.achicar" xml:space="preserve"><value>Shrinking moves data: have a verified copy first.</value></data>
+  <data name="discos.aviso.tamano.sistema" xml:space="preserve"><value>It is the boot or system disk.</value></data>
+  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR only uses the first 2 TiB of the disk.</value></data>
+  <data name="discos.aviso.limpiar.todo" xml:space="preserve"><value>All {0} partitions of the disk and everything in them are erased. This cannot be undone.</value></data>
+  <data name="discos.aviso.convertir.vacio" xml:space="preserve"><value>The disk has no partitions: it is cleaned and initialized again.</value></data>
+  <data name="discos.aviso.mbr2gpt.uefi" xml:space="preserve"><value>After converting you must switch the firmware to UEFI or the computer will not boot.</value></data>
+  <data name="discos.aviso.mbr2gpt.bitlocker" xml:space="preserve"><value>If you use BitLocker, suspend it before converting.</value></data>
+  <data name="discos.aviso.activa.arranque" xml:space="preserve"><value>If the partition has no boot files, the computer may not boot.</value></data>
+  <data name="discos.aviso.disco.sistema" xml:space="preserve"><value>Disk {0} is the boot or system disk.</value></data>
+  <data name="discos.aviso.offset" xml:space="preserve"><value>Windows created the partition at offset {0}, not at the requested {1}.</value></data>
+  <data name="discos.err.operacion" xml:space="preserve"><value>Unknown disk operation: {0}.</value></data>
+  <data name="discos.err.disco.noexiste" xml:space="preserve"><value>Disk {0} does not exist.</value></data>
+  <data name="discos.err.disco.cambio" xml:space="preserve"><value>Disk {0} is no longer the one in the plan (different model, serial or size). I touched nothing.</value></data>
+  <data name="discos.err.part.noexiste" xml:space="preserve"><value>Partition {1} of disk {0} does not exist.</value></data>
+  <data name="discos.err.part.offset" xml:space="preserve"><value>Partition {0} starts at {1}, not at {2} as in the plan. I touched nothing.</value></data>
+  <data name="discos.err.part.guid" xml:space="preserve"><value>Partition {0} no longer has the GUID of the plan. I touched nothing.</value></data>
+  <data name="discos.err.dinamico" xml:space="preserve"><value>Disk {0} is dynamic: I do not touch it.</value></data>
+  <data name="discos.err.pool" xml:space="preserve"><value>Disk {0} is a member of a Storage Space: I do not touch it.</value></data>
+  <data name="discos.err.zfs" xml:space="preserve"><value>Disk {0} is a member of a ZFS pool: I do not touch it.</value></data>
+  <data name="discos.err.sistema" xml:space="preserve"><value>Disk {0} is the boot disk, the system disk or holds the paging file: it is not touched.</value></data>
+  <data name="discos.err.etiqueta.invalida" xml:space="preserve"><value>The label has control characters or quotes.</value></data>
+  <data name="discos.err.etiqueta.larga" xml:space="preserve"><value>The label allows at most {0} characters on {1}.</value></data>
+  <data name="discos.err.letra.invalida" xml:space="preserve"><value>Invalid letter: {0}. It must be A to Z.</value></data>
+  <data name="discos.err.letra.usada" xml:space="preserve"><value>Letter {0}: is already in use.</value></data>
+  <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive only exists with ReFS.</value></data>
+  <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive needs at least {0} and the partition has {1}.</value></data>
+  <data name="discos.err.refs.home" xml:space="preserve"><value>This Windows edition (Home) does not format ReFS. Only as Dev Drive.</value></data>
+  <data name="discos.err.integridad.refs" xml:space="preserve"><value>Integrity streams are ReFS only.</value></data>
+  <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows does not format FAT32 larger than {0} and the partition has {1}. Use NTFS or exFAT.</value></data>
+  <data name="discos.err.sinestilo" xml:space="preserve"><value>Disk {0} is not initialized: initialize it first as MBR or GPT.</value></data>
+  <data name="discos.err.largo.minimo" xml:space="preserve"><value>The minimum size is 1 MiB.</value></data>
+  <data name="discos.err.alineacion" xml:space="preserve"><value>Offset and size must be multiples of 1 MiB.</value></data>
+  <data name="discos.err.sinhueco" xml:space="preserve"><value>There is no {0} of unallocated space at that offset of disk {1}.</value></data>
+  <data name="discos.err.mbr.cuatro" xml:space="preserve"><value>An MBR disk allows at most 4 primary partitions.</value></data>
+  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR cannot address beyond 2 TiB.</value></data>
+  <data name="discos.err.letra.sinformato" xml:space="preserve"><value>To give the new partition a letter it must be formatted (--fs).</value></data>
+  <data name="discos.err.formato.especial" xml:space="preserve"><value>A {0} partition is not formatted.</value></data>
+  <data name="discos.err.letra.sinletra" xml:space="preserve"><value>Partition {0} has no letter to remove.</value></data>
+  <data name="discos.err.letra.igual" xml:space="preserve"><value>The partition already has letter {0}:.</value></data>
+  <data name="discos.err.etiqueta.sinvolumen" xml:space="preserve"><value>Partition {0} has no volume with a file system: format it first.</value></data>
+  <data name="discos.err.bitlocker.tamano" xml:space="preserve"><value>Partition {0} has BitLocker: its size is not changed.</value></data>
+  <data name="discos.err.tamano.tipo" xml:space="preserve"><value>Partition {0} is not a data partition with a file system: its size is not changed.</value></data>
+  <data name="discos.err.tamano.igual" xml:space="preserve"><value>The partition already has that size.</value></data>
+  <data name="discos.err.tamano.menor" xml:space="preserve"><value>{0} is less than the minimum the partition supports ({1}).</value></data>
+  <data name="discos.err.tamano.mayor" xml:space="preserve"><value>{0} is more than the maximum the partition supports ({1}).</value></data>
+  <data name="discos.err.tamano.rango" xml:space="preserve"><value>{0} bytes is outside the range Windows supports now ({1} to {2}).</value></data>
+  <data name="discos.err.estilo.invalido" xml:space="preserve"><value>The style must be MBR or GPT.</value></data>
+  <data name="discos.err.yainicializado" xml:space="preserve"><value>Disk {0} is already initialized ({1}) or has partitions.</value></data>
+  <data name="discos.err.estilo.igual" xml:space="preserve"><value>Disk {0} is already {1}.</value></data>
+  <data name="discos.err.convertir.gptmbr" xml:space="preserve"><value>Disk {0} has partitions: GPT to MBR with data is not done in place. Use Clone with --convert mbr.</value></data>
+  <data name="discos.err.convertir.datos" xml:space="preserve"><value>Disk {0} has partitions and is not the system disk: use Clone with --convert gpt.</value></data>
+  <data name="discos.err.convertir.bitlocker" xml:space="preserve"><value>Disk {0} has BitLocker: decrypt or suspend it before converting.</value></data>
+  <data name="discos.err.activa.mbr" xml:space="preserve"><value>Disk {0} is not MBR: only MBR has an active partition.</value></data>
+  <data name="discos.err.activa.ya" xml:space="preserve"><value>Partition {0} is already the active one.</value></data>
+  <data name="discos.err.activa.tipo" xml:space="preserve"><value>Partition {0} is not a primary data partition.</value></data>
+  <data name="discos.err.plan.cambio" xml:space="preserve"><value>What is on the disk changed since the plan. I touched nothing: plan again.</value></data>
+  <data name="discos.err.mbr2gpt.validar" xml:space="preserve"><value>mbr2gpt /validate failed (code {0}): {1}</value></data>
+  <data name="discos.err.mbr2gpt.convertir" xml:space="preserve"><value>mbr2gpt /convert failed (code {0}): {1}</value></data>
+  <data name="discos.informe.operacion" xml:space="preserve"><value>Disk operation</value></data>
+  <data name="discos.informe.cancelado" xml:space="preserve"><value>Cancelled before touching the disk.</value></data>
+  <data name="discos.marca.sistema" xml:space="preserve"><value>system</value></data>
+  <data name="discos.marca.dinamico" xml:space="preserve"><value>dynamic</value></data>
+  <data name="discos.marca.pool" xml:space="preserve"><value>Space</value></data>
+  <data name="discos.marca.zfs" xml:space="preserve"><value>ZFS</value></data>
+  <data name="discos.marca.bitlocker" xml:space="preserve"><value>BitLocker</value></data>
+  <data name="discos.cli.lista.disco" xml:space="preserve"><value>Disk {0}: {1} - {2} - {3} - serial {4}{5}</value></data>
+  <data name="discos.cli.lista.part" xml:space="preserve"><value>  Partition {0}: offset {1}, {2}, {3}, {4}, letter {5}, label {6}, used {7}{8}</value></data>
+  <data name="discos.cli.lista.libre" xml:space="preserve"><value>  Unallocated: offset {0}, {1}</value></data>
+  <data name="discos.cli.lista.vacio" xml:space="preserve"><value>  (no partitions)</value></data>
+  <data name="discos.cli.plan" xml:space="preserve"><value>Plan: {0}</value></data>
+  <data name="discos.cli.plan.paso" xml:space="preserve"><value>  - {0}</value></data>
+  <data name="discos.cli.plan.aviso" xml:space="preserve"><value>  ! {0}</value></data>
+  <data name="discos.cli.confirm" xml:space="preserve"><value>This operation erases data: it requires --confirm ERASE (or --confirm BORRAR) and --confirm-serial &lt;disk serial&gt;. See the serial with: DiskSavior part list</value></data>
+  <data name="discos.cli.err.sub" xml:space="preserve"><value>Unknown part subcommand: {0}</value></data>
+  <data name="discos.cli.err.tamano" xml:space="preserve"><value>Invalid size: '{0}'. Use bytes or a K, M, G or T suffix (for example 100G).</value></data>
+  <data name="discos.cli.err.estilo" xml:space="preserve"><value>Invalid style: '{0}'. Use mbr or gpt.</value></data>
+  <data name="discos.cli.err.fs" xml:space="preserve"><value>Invalid file system: '{0}'. Use ntfs, refs, fat32 or exfat.</value></data>
+  <data name="discos.cli.err.letra" xml:space="preserve"><value>Invalid letter: '{0}'. Use a letter from A to Z.</value></data>
+  <data name="discos.cli.err.letraoquitar" xml:space="preserve"><value>It needs --letter X or --remove.</value></data>
+  <data name="discos.cli.err.falta" xml:space="preserve"><value>Missing option {0}.</value></data>
+  <data name="discos.cli.noexiste.disco" xml:space="preserve"><value>Disk {0} does not exist.</value></data>
+  <data name="discos.cli.noexiste.part" xml:space="preserve"><value>Partition {1} does not exist on disk {0}.</value></data>
+  <data name="discos.cli.sinhueco" xml:space="preserve"><value>I cannot find a suitable unallocated space on disk {0}. See: DiskSavior part list</value></data>
+  <data name="discos.cli.hecho" xml:space="preserve"><value>Done.</value></data>
+  <data name="discos.cli.ayuda" xml:space="preserve"><value>Partitions (part):
+  DiskSavior part list                                          layout of all disks
+  DiskSavior part create N [--offset B] [--length T] [--fs ntfs|refs|fat32|exfat] [--label L] [--letter X]
+  DiskSavior part delete N P --confirm ERASE --confirm-serial S
+  DiskSavior part format N P --fs ntfs|refs|fat32|exfat [--label L] [--full] [--devdrive] [--integrity] --confirm ERASE --confirm-serial S
+  DiskSavior part letter N P --letter X | --remove
+  DiskSavior part label N P --label L
+  DiskSavior part resize N P --size T                           new size of the partition
+  DiskSavior part init N --style mbr|gpt                        uninitialized disk
+  DiskSavior part clean N --confirm ERASE --confirm-serial S    erases the partition table
+  DiskSavior part convert N --to mbr|gpt                        empty disk, or system MBR to GPT (mbr2gpt)
+  DiskSavior part active N P                                    MBR only
+Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create uses the first unallocated space.</value></data>
 </root>
