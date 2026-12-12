@@ -5,7 +5,7 @@ namespace DiskSavior.App.Ventana.Controles;
 /// <summary>Tabla de discos y particiones agrupada por disco. La selección se comparte con el Mapa de discos por EstadoDiscos.</summary>
 internal sealed class TablaDiscos : Control
 {
-    private static readonly float[] Pesos = { 26, 12, 12, 12, 14, 24 };
+    private static readonly float[] Pesos = { 22, 14, 12, 14, 14, 24 };
     private static readonly string[] Cabeceras = { "ui.col.particion", "ui.col.capacidad", "ui.col.usado", "ui.col.libre", "ui.col.fs", "ui.col.tipo" };
 
     private readonly EstadoDiscos _estado;

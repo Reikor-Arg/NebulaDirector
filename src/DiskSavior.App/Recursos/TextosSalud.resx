@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="salud.full.interfaz" xml:space="preserve"><value>Interfaz: {0}</value></data>
+  <data name="salud.full.temperatura.sindato" xml:space="preserve"><value>Temperatura: sin dato</value></data>
   <data name="salud.full.firmware" xml:space="preserve"><value>Firmware: {0}</value></data>
   <data name="salud.full.serie" xml:space="preserve"><value>Serie: {0}</value></data>
   <data name="salud.full.temperatura" xml:space="preserve"><value>Temperatura: {0} °C</value></data>
@@ -35,4 +36,21 @@
   <data name="salud.full.nvme.tadv" xml:space="preserve"><value>Minutos sobre la temperatura de advertencia: {0}</value></data>
   <data name="salud.full.nvme.tcrit" xml:space="preserve"><value>Minutos sobre la temperatura crítica: {0}</value></data>
   <data name="salud.ejemplo" xml:space="preserve"><value>Texto de ejemplo (salud)</value></data>
+  <data name="salud.hallazgo.none" xml:space="preserve"><value>Sin problemas detectados.</value></data>
+  <data name="salud.hallazgo.unreadable" xml:space="preserve"><value>No se pudo leer ningún dato de salud de este disco.</value></data>
+  <data name="salud.hallazgo.predict-failure" xml:space="preserve"><value>El disco predice una falla inminente (SMART).</value></data>
+  <data name="salud.hallazgo.windows-unhealthy" xml:space="preserve"><value>Windows informa el disco como no saludable.</value></data>
+  <data name="salud.hallazgo.windows-warning" xml:space="preserve"><value>Windows informa una advertencia de salud del disco.</value></data>
+  <data name="salud.hallazgo.nvme-critical" xml:space="preserve"><value>El NVMe informa una advertencia crítica (código {0}).</value></data>
+  <data name="salud.hallazgo.nvme-media-errors" xml:space="preserve"><value>El NVMe registra {0} errores de integridad de datos.</value></data>
+  <data name="salud.hallazgo.pending-sectors" xml:space="preserve"><value>Hay {0} sectores pendientes de reasignar (atributo 197).</value></data>
+  <data name="salud.hallazgo.uncorrectable-sectors" xml:space="preserve"><value>Hay {0} sectores incorregibles (atributo 198).</value></data>
+  <data name="salud.hallazgo.reported-uncorrectable" xml:space="preserve"><value>Hay {0} errores incorregibles informados (atributo 187).</value></data>
+  <data name="salud.hallazgo.read-errors" xml:space="preserve"><value>Hay {0} errores de lectura no corregidos.</value></data>
+  <data name="salud.hallazgo.write-errors" xml:space="preserve"><value>Hay {0} errores de escritura no corregidos.</value></data>
+  <data name="salud.hallazgo.reallocated-sectors" xml:space="preserve"><value>Hay {0} sectores reasignados (atributo 5).</value></data>
+  <data name="salud.hallazgo.wear-high" xml:space="preserve"><value>Desgaste del {0} %: el disco está cerca del fin de su vida útil.</value></data>
+  <data name="salud.hallazgo.wear" xml:space="preserve"><value>Desgaste: {0} %.</value></data>
+  <data name="salud.hallazgo.temperature" xml:space="preserve"><value>Temperatura: {0} °C.</value></data>
+  <data name="salud.hallazgo.power-on-hours" xml:space="preserve"><value>Horas encendido: {0}.</value></data>
 </root>

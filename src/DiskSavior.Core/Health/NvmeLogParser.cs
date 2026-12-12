@@ -46,7 +46,7 @@ internal static class NvmeLogParser
     public static void ApplyTo(NvmeHealthLog log, SmartData data)
     {
         data.NvmeCriticalWarning = log.CriticalWarning;
-        if (log.TemperatureKelvin > 0) data.TemperatureC ??= log.TemperatureKelvin - 273;
+        if (log.TemperatureKelvin > 0) data.TemperatureC ??= HealthCollector.ValidTemperature(log.TemperatureKelvin - 273);
         data.WearPercent ??= log.PercentageUsed;
         data.PowerOnHours ??= (long)log.PowerOnHours;
         data.NvmeMediaErrors = (long)log.MediaErrors;

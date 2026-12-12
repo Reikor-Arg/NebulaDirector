@@ -3,6 +3,7 @@ using DiskSavior.App;
 
 namespace DiskSavior.Tests.Surface;
 
+[Collection("Textos")]
 public class TextosSuperficieTests
 {
     private static Dictionary<string, string> Leer(string archivo)

@@ -18,7 +18,7 @@ internal sealed class ProgresoConsola : IProgressSink
             var ahora = Environment.TickCount64;
             if (ahora - _ultimo < 200 && p.BytesDone < p.BytesTotal) return;
             _ultimo = ahora;
-            var linea = $"{Formato.Porcentaje(p):0.0}%  {Formato.Bytes(p.BytesDone)}/{Formato.Bytes(p.BytesTotal)}  " +
+            var linea = $"{Formato.Decimal1(Formato.Porcentaje(p))}%  {Formato.Bytes(p.BytesDone)}/{Formato.Bytes(p.BytesTotal)}  " +
                         $"{Formato.Bytes((long)p.BytesPerSecond)}/s  {Textos.T("cli.restante", Formato.Restante(p))}  {p.CurrentItem ?? p.Phase}";
             Escribir(linea);
         }

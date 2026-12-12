@@ -60,7 +60,7 @@ public sealed class DiskOpsPlanner
         var dv = FindDisk(r.Disk);
         var pv = dv.Partitions.FirstOrDefault(p => p.Info.Number == r.Number)
                  ?? throw Err("discos.err.part.noexiste", r.Disk.Number, r.Number);
-        if (pv.Info.Offset != r.Offset) throw Err("discos.err.part.offset", r.Number, pv.Info.Offset, r.Offset);
+        if (pv.Info.Offset != r.Offset) throw Err("discos.err.part.offset", r.Number, Size(pv.Info.Offset), Size(r.Offset));
         if (r.GptId is { } g && pv.Info.GptId is { } cur && g != cur) throw Err("discos.err.part.guid", r.Number);
         return (dv, pv);
     }
@@ -76,9 +76,7 @@ public sealed class DiskOpsPlanner
         if (!allowSystem && (dv.Disk.IsBoot || dv.Disk.IsSystem || m.HasFlag(LayoutMarks.System))) throw Err("discos.err.sistema", n);
     }
 
-    private static string Size(long bytes) =>
-        bytes >= GiB ? (bytes / (double)GiB).ToString("0.##", CultureInfo.InvariantCulture) + " GiB"
-                     : (bytes / (double)MiB).ToString("0.##", CultureInfo.InvariantCulture) + " MiB";
+    private static string Size(long bytes) => ByteFormat.Format(bytes);
 
     private string DiskName(DiskInfo d) => _t("discos.plan.disco", d.Number, d.Model, Size(d.SizeBytes));
 
@@ -122,8 +120,10 @@ public sealed class DiskOpsPlanner
     private List<string> FormatSteps(VolumeFileSystem fs, string? label, bool quick, bool devDrive, bool integrity)
     {
         var steps = new List<string>();
-        steps.Add(devDrive ? _t("discos.paso.formato.devdrive", label ?? "")
-                           : _t("discos.paso.formato", FsName(fs), label ?? "", _t(quick ? "discos.rapido" : "discos.completo")));
+        var sinEtiqueta = string.IsNullOrEmpty(label);
+        steps.Add(devDrive ? (sinEtiqueta ? _t("discos.paso.formato.devdrive.sinetiqueta") : _t("discos.paso.formato.devdrive", label!))
+                           : (sinEtiqueta ? _t("discos.paso.formato.sinetiqueta", FsName(fs), _t(quick ? "discos.rapido" : "discos.completo"))
+                                          : _t("discos.paso.formato", FsName(fs), label!, _t(quick ? "discos.rapido" : "discos.completo"))));
         if (integrity) steps.Add(_t("discos.paso.integridad"));
         return steps;
     }
@@ -149,7 +149,7 @@ public sealed class DiskOpsPlanner
             CheckLetter(l, dv);
         }
         var warnings = new List<string>();
-        var steps = new List<string> { _t("discos.paso.crear", Size(r.Length), r.Offset) };
+        var steps = new List<string> { _t("discos.paso.crear", Size(r.Length), Size(r.Offset)) };
         if (r.Format is { } fs)
         {
             CheckFormat(fs, false, false, r.Length, r.Label);
@@ -220,8 +220,9 @@ public sealed class DiskOpsPlanner
         var (_, pv) = FindPartition(r.Partition);
         if (string.IsNullOrEmpty(pv.Info.FileSystem) || pv.Info.VolumePath is null) throw Err("discos.err.etiqueta.sinvolumen", r.Partition.Number);
         CheckLabel(r.Label, pv.Info.FileSystem);
-        return new DiskOpPlan(r, _t("discos.plan.etiqueta", PartName(r.Partition, pv), r.Label),
-                              new[] { _t("discos.paso.etiqueta", r.Label) }, Array.Empty<string>(), false);
+        var vacia = string.IsNullOrEmpty(r.Label);
+        return new DiskOpPlan(r, vacia ? _t("discos.plan.etiqueta.vacia", PartName(r.Partition, pv)) : _t("discos.plan.etiqueta", PartName(r.Partition, pv), r.Label),
+                              new[] { vacia ? _t("discos.paso.etiqueta.vacia") : _t("discos.paso.etiqueta", r.Label) }, Array.Empty<string>(), false);
     }
 
     private DiskOpPlan PlanResize(ResizePartition r)

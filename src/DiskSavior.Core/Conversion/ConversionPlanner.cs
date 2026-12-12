@@ -37,9 +37,7 @@ public sealed class ConversionPlanner
     /// <summary>Margen sobre lo usado: 5 % y por lo menos 1 GiB.</summary>
     public static long Margin(long used) => Math.Max(GiB, used / 20);
 
-    public static string Size(long bytes) =>
-        bytes >= GiB ? (bytes / (double)GiB).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " GiB"
-                     : (bytes / (double)MiB).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " MiB";
+    public static string Size(long bytes) => ByteFormat.Format(bytes);
 
     public static string JournalPathFor(DiskInfo disk, string? directory = null)
     {

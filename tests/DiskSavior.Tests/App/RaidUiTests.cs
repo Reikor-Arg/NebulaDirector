@@ -8,6 +8,7 @@ using DiskSavior.Core.Raid;
 
 namespace DiskSavior.Tests.App;
 
+[Collection("Textos")]
 public class RaidUiTests
 {
     private static IReadOnlyList<DiskView> Discos { get; } = DatosRaidUi.Discos();

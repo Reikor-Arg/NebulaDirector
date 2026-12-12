@@ -32,10 +32,17 @@ internal static class Operaciones
             try { res.Add(s.Salud.Check(n)); }
             catch (Exception e)
             {
-                res.Add(new DiskHealth(n, "?", null, HealthStatus.Unknown, new[] { e.Message }));
+                res.Add(new DiskHealth(n, "?", null, HealthStatus.Unknown, new[] { new HealthFinding(HealthFindingCodes.Error, e.Message) }));
             }
         }
         return res;
+    }
+
+    /// <summary>Texto de un hallazgo de salud en el idioma elegido (clave <c>salud.hallazgo.&lt;código&gt;</c>; los valores numéricos van con separador de miles).</summary>
+    public static string TextoHallazgo(HealthFinding f)
+    {
+        var args = f.Args.Select(a => a is long or int ? Formato.Numero(Convert.ToInt64(a)) : a).ToArray();
+        return f.Code == HealthFindingCodes.Error ? Textos.T("error.generico", args) : Textos.T("salud.hallazgo." + f.Code, args);
     }
 
     public static bool HayProblemas(IEnumerable<DiskHealth> salud) => salud.Any(h => h.Status != HealthStatus.Ok);
@@ -45,7 +52,7 @@ internal static class Operaciones
         var estado = Textos.TOValor("estado." + h.Status, h.Status.ToString());
         var sb = new System.Text.StringBuilder();
         sb.Append(Textos.T("salud.disco", h.DiskNumber, h.Model, estado));
-        foreach (var f in h.Findings) sb.Append(Environment.NewLine).Append("    - ").Append(f);
+        foreach (var f in h.Findings) sb.Append(Environment.NewLine).Append("    - ").Append(TextoHallazgo(f));
         return sb.ToString();
     }
 

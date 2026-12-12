@@ -4,6 +4,7 @@ using DiskSavior.App;
 
 namespace DiskSavior.Tests.App;
 
+[Collection("Textos")]
 public class RecursosTests
 {
     private static string CarpetaApp()

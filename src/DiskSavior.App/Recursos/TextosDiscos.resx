@@ -11,12 +11,15 @@
   <data name="discos.completo" xml:space="preserve"><value>completo</value></data>
   <data name="discos.paso.formato" xml:space="preserve"><value>Formatear como {0} (etiqueta "{1}", formato {2})</value></data>
   <data name="discos.paso.formato.devdrive" xml:space="preserve"><value>Formatear como Dev Drive (ReFS), etiqueta "{0}"</value></data>
+  <data name="discos.paso.formato.sinetiqueta" xml:space="preserve"><value>Formatear como {0} (sin etiqueta, formato {1})</value></data>
+  <data name="discos.paso.formato.devdrive.sinetiqueta" xml:space="preserve"><value>Formatear como Dev Drive (ReFS), sin etiqueta</value></data>
   <data name="discos.paso.integridad" xml:space="preserve"><value>Activar los flujos de integridad de ReFS</value></data>
   <data name="discos.paso.crear" xml:space="preserve"><value>Crear la partición de {0} en el offset {1}</value></data>
   <data name="discos.paso.letra" xml:space="preserve"><value>Asignar la letra {0}:</value></data>
   <data name="discos.paso.letra.quitar" xml:space="preserve"><value>Quitar la letra {0}:</value></data>
   <data name="discos.paso.borrar" xml:space="preserve"><value>Borrar la partición {0}</value></data>
   <data name="discos.paso.etiqueta" xml:space="preserve"><value>Poner la etiqueta "{0}"</value></data>
+  <data name="discos.paso.etiqueta.vacia" xml:space="preserve"><value>Quitar la etiqueta</value></data>
   <data name="discos.paso.achicar" xml:space="preserve"><value>Achicar la partición de {0} a {1}</value></data>
   <data name="discos.paso.agrandar" xml:space="preserve"><value>Agrandar la partición de {0} a {1}</value></data>
   <data name="discos.paso.inicializar" xml:space="preserve"><value>Inicializar el disco como {0}</value></data>
@@ -29,6 +32,7 @@
   <data name="discos.plan.formatear" xml:space="preserve"><value>Formatear la {0} como {1}</value></data>
   <data name="discos.plan.letra" xml:space="preserve"><value>Cambiar la letra de la {0} a {1}</value></data>
   <data name="discos.plan.etiqueta" xml:space="preserve"><value>Cambiar la etiqueta de la {0} a "{1}"</value></data>
+  <data name="discos.plan.etiqueta.vacia" xml:space="preserve"><value>Quitar la etiqueta de la {0}</value></data>
   <data name="discos.plan.tamano" xml:space="preserve"><value>Cambiar el tamaño de la {0} a {1}</value></data>
   <data name="discos.plan.inicializar" xml:space="preserve"><value>Inicializar el {0} como {1}</value></data>
   <data name="discos.plan.limpiar" xml:space="preserve"><value>Limpiar el {0}</value></data>

@@ -53,7 +53,7 @@ internal sealed class VistaSuperficie : Panel
         _datos.Text = Textos.T("ui.sup.inactivo");
         _barra.AccessibleName = Textos.T("ui.sup.progreso");
 
-        var cabecera = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Tema.Fondo };
+        var cabecera = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 48), FlowDirection = FlowDirection.LeftToRight, WrapContents = true, BackColor = Tema.Fondo };   // los botones pasan a otra línea si no entran
         _titulo.Margin = new Padding(0, 6, 24, 0); _selector.Margin = new Padding(0, 6, 10, 0);
         _iniciar.Margin = new Padding(0, 2, 8, 0); _cancelar.Margin = new Padding(0, 2, 8, 0); _volver.Margin = new Padding(0, 2, 0, 0);
         cabecera.Controls.AddRange(new Control[] { _titulo, _selector, _iniciar, _cancelar, _volver });
@@ -129,7 +129,7 @@ internal sealed class VistaSuperficie : Panel
         _leyenda.Poner(GrillaSuperficie.Contar(celdas), true);
         if (p is null) return;
         _barra.Value = (int)Math.Clamp(Formato.Porcentaje(p) * 10, 0, 1000);
-        _datos.Text = Textos.T("ui.sup.datos", $"{Formato.Porcentaje(p):0.0}", Formato.Bytes((long)p.BytesPerSecond), Formato.Duracion(_reloj.Elapsed), Formato.Restante(p));
+        _datos.Text = Textos.T("ui.sup.datos", Formato.Decimal1(Formato.Porcentaje(p)), Formato.Bytes((long)p.BytesPerSecond), Formato.Duracion(_reloj.Elapsed), Formato.Restante(p));
     }
 
     private void Terminar(ResultadoSuperficie fin)
@@ -139,10 +139,10 @@ internal sealed class VistaSuperficie : Panel
         var cuenta = GrillaSuperficie.Contar(r.Map.Blocks);
         _leyenda.Poner(cuenta, true);
         _barra.Value = r.Completed ? _barra.Maximum : _barra.Value;
-        _datos.Text = Textos.T("ui.sup.total", r.Map.Blocks.Count, Formato.Duracion(_reloj.Elapsed));
+        _datos.Text = Textos.T("ui.sup.total", Formato.Numero(r.Map.Blocks.Count), Formato.Duracion(_reloj.Elapsed));
         if (!r.Completed) { _resultado.Text = Textos.T("ui.sup.fin.cancelada"); _resultado.ForeColor = ColoresEstado.Precaucion; }
-        else if (r.BadBlocks > 0) { _resultado.Text = Textos.T("ui.sup.fin.malos", r.BadBlocks, r.SlowBlocks); _resultado.ForeColor = ColoresEstado.Malo; }
-        else if (r.SlowBlocks > 0) { _resultado.Text = Textos.T("ui.sup.fin.lentos", r.SlowBlocks); _resultado.ForeColor = ColoresEstado.Precaucion; }
+        else if (r.BadBlocks > 0) { _resultado.Text = Textos.T("ui.sup.fin.malos", Formato.Numero(r.BadBlocks), Formato.Numero(r.SlowBlocks)); _resultado.ForeColor = ColoresEstado.Malo; }
+        else if (r.SlowBlocks > 0) { _resultado.Text = Textos.T("ui.sup.fin.lentos", Formato.Numero(r.SlowBlocks)); _resultado.ForeColor = ColoresEstado.Precaucion; }
         else { _resultado.Text = Textos.T("ui.sup.fin.ok"); _resultado.ForeColor = ColoresEstado.Bueno; }
         if (fin.ErrorInforme is { } err) _resultado.Text += "  " + Textos.T("superficie.informe.error", err);
         _rutaInforme = fin.RutaInforme;
@@ -157,7 +157,7 @@ internal sealed class VistaSuperficie : Panel
         _grilla.Poner(fin.Resultado.Map.Blocks);
         _leyenda.Poner(GrillaSuperficie.Contar(fin.Resultado.Map.Blocks), true);
         _barra.Value = 420;
-        _datos.Text = Textos.T("ui.sup.datos", "42,0", "118 MB", "3:25", "4:42");
+        _datos.Text = Textos.T("ui.sup.datos", Formato.Decimal1(42.0), Formato.Bytes(118L * 1024 * 1024), "3:25", "4:42");
         Ocupado(true);
     }
 
@@ -182,7 +182,7 @@ internal sealed class LeyendaBloques : Control
     public void Poner(ConteoBloques c, bool datos)
     {
         _conteo = c; _hayDatos = datos;
-        AccessibleDescription = Textos.T("ui.sup.conteo", c.Ok, c.Lentos, c.Ilegibles, c.Pendientes);
+        AccessibleDescription = Textos.T("ui.sup.conteo", Formato.Numero(c.Ok), Formato.Numero(c.Lentos), Formato.Numero(c.Ilegibles), Formato.Numero(c.Pendientes));
         Invalidate();
     }
 
@@ -201,7 +201,7 @@ internal sealed class LeyendaBloques : Control
         {
             Tema.Rellenar(g, new RectangleF(x, (Height - lado) / 2f, lado, lado), Tema.EscF(this, 3), ColoresEstado.Bloque(estado));
             x += lado + Tema.Esc(this, 8);
-            var texto = _hayDatos ? $"{Textos.T(clave)} ({cuenta:N0})" : Textos.T(clave);
+            var texto = _hayDatos ? $"{Textos.T(clave)} ({Formato.Numero(cuenta)})" : Textos.T(clave);
             var tam = TextRenderer.MeasureText(texto, Tema.Fuente(this, fuente), new Size(int.MaxValue, Height), TextFormatFlags.NoPadding);
             Tema.Dibujar(g, texto, Tema.Fuente(this, fuente), new Rectangle(x, 0, tam.Width + 2, Height), Tema.Texto);
             x += tam.Width + Tema.Esc(this, 26);

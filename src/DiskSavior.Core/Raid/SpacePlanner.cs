@@ -39,9 +39,7 @@ public sealed class SpacePlanner
         _ => 7,
     };
 
-    public static string Fmt(long bytes) =>
-        bytes >= GiB ? (bytes / (double)GiB).ToString("0.##", CultureInfo.InvariantCulture) + " GiB"
-                     : (bytes / (double)MiB).ToString("0.##", CultureInfo.InvariantCulture) + " MiB";
+    public static string Fmt(long bytes) => ByteFormat.Format(bytes);
 
     public static bool ValidName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name.Length <= MaxNameLength && name == name.Trim()

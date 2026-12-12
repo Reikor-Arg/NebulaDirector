@@ -32,6 +32,44 @@ internal sealed class VentanaPrincipal : Form
     private readonly BotonTema _idiomaEs = new() { Text = "Español", Size = new Size(84, 26), Disposicion = Disposicion.IconoIzquierda };
     private readonly BotonTema _idiomaEn = new() { Text = "English", Size = new Size(84, 26), Disposicion = Disposicion.IconoIzquierda };
 
+    // Tamaño preferido y mínimo del área de cliente, en píxeles a 96 ppp. Si la pantalla es más chica, se achican (ver AjustarAlArea).
+    internal const int PreferidoAncho = 1280, PreferidoAlto = 780, MinimoAncho = 900, MinimoAlto = 600;
+
+    /// <summary>
+    /// Tamaño y posición de la ventana: lo preferido, pero nunca más grande que el área de trabajo de la pantalla (sin barra de tareas),
+    /// y centrada en ella. El mínimo también se recorta al área, para que la ventana siempre se pueda ver entera.
+    /// </summary>
+    internal static (Rectangle Limites, Size Minimo) AjustarAlArea(Size preferido, Size minimo, Rectangle area)
+    {
+        var tam = new Size(Math.Min(preferido.Width, area.Width), Math.Min(preferido.Height, area.Height));
+        var min = new Size(Math.Min(minimo.Width, tam.Width), Math.Min(minimo.Height, tam.Height));
+        var pos = new Point(area.X + (area.Width - tam.Width) / 2, area.Y + (area.Height - tam.Height) / 2);
+        return (new Rectangle(pos, tam), min);
+    }
+
+    private void AjustarAPantalla()
+    {
+        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+        float f = DeviceDpi / 96f;
+        // El tamaño exterior preferido = área de cliente preferida + marcos (la diferencia entre Size y ClientSize).
+        var marcos = Size - ClientSize;
+        var preferido = new Size((int)(PreferidoAncho * f) + marcos.Width, (int)(PreferidoAlto * f) + marcos.Height);
+        var minimo = new Size((int)(MinimoAncho * f) + marcos.Width, (int)(MinimoAlto * f) + marcos.Height);
+        var (limites, min) = AjustarAlArea(preferido, minimo, area);
+        MinimumSize = min;
+        Bounds = limites;
+    }
+
+    /// <summary>Las capturas y pruebas fijan el tamaño a mano: con false no se ajusta a la pantalla real.</summary>
+    [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool AjustarAlAbrir { get; set; } = true;
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        if (AjustarAlAbrir) AjustarAPantalla();
+    }
+
     /// <summary>True si se cerró para recrearla con otro idioma.</summary>
     public bool Reiniciar { get; private set; }
 
@@ -62,8 +100,8 @@ internal sealed class VentanaPrincipal : Form
         ForeColor = Tema.Texto;
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1280, 780);
-        MinimumSize = new Size(1000, 640);
+        ClientSize = new Size(PreferidoAncho, PreferidoAlto);
+        MinimumSize = new Size(MinimoAncho, MinimoAlto);
         StartPosition = FormStartPosition.CenterScreen;
 
         Construir();
@@ -80,6 +118,8 @@ internal sealed class VentanaPrincipal : Form
     {
         _tabla.Dock = DockStyle.Fill;
         _mapa.Dock = DockStyle.Bottom; _mapa.Height = 270;
+        // El mapa ocupa lo mismo que antes en pantallas grandes y cede alto a la tabla en las chicas.
+        _vistaDiscos.Resize += (_, _) => _mapa.Height = (int)Math.Clamp(_vistaDiscos.Height * 0.38, 160 * DeviceDpi / 96.0, 270 * DeviceDpi / 96.0);
         _panel.Dock = DockStyle.Left;
 
         _idiomaEtiqueta.Text = Textos.T("idioma.etiqueta");

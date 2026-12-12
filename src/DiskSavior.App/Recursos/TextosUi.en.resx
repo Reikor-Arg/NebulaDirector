@@ -44,6 +44,7 @@
   <data name="ui.motivo.noaplica" xml:space="preserve"><value>Does not apply to this selection.</value></data>
   <data name="ui.motivo.solombr" xml:space="preserve"><value>Only on MBR disks.</value></data>
   <data name="ui.motivo.yainicializado" xml:space="preserve"><value>The disk is already initialized.</value></data>
+  <data name="ui.motivo.sininicializar" xml:space="preserve"><value>The disk is not initialized: initialize it first to create partitions.</value></data>
   <data name="ui.tabla.nombre" xml:space="preserve"><value>Table of disks and partitions</value></data>
   <data name="ui.col.particion" xml:space="preserve"><value>Partition</value></data>
   <data name="ui.col.capacidad" xml:space="preserve"><value>Capacity</value></data>
@@ -165,6 +166,7 @@
   <data name="ui.salud.estado.bad" xml:space="preserve"><value>Bad</value></data>
   <data name="ui.salud.estado.unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="ui.salud.temperatura" xml:space="preserve"><value>Temperature</value></data>
+  <data name="ui.salud.sindato" xml:space="preserve"><value>No data</value></data>
   <data name="ui.salud.info" xml:space="preserve"><value>Disk information</value></data>
   <data name="ui.salud.interfaz" xml:space="preserve"><value>Interface</value></data>
   <data name="ui.salud.firmware" xml:space="preserve"><value>Firmware</value></data>

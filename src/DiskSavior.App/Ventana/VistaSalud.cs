@@ -48,7 +48,7 @@ internal sealed class VistaSalud : Panel
         _info.AccessibleName = Textos.T("ui.salud.info");
         _tabla.AccessibleName = Textos.T("ui.salud.atributos");
 
-        var cabecera = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Tema.Fondo };
+        var cabecera = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 48), FlowDirection = FlowDirection.LeftToRight, WrapContents = true, BackColor = Tema.Fondo };   // los botones pasan a otra línea si no entran
         _titulo.Margin = new Padding(0, 6, 24, 0);
         _selector.Margin = new Padding(0, 6, 10, 0);
         _actualizar.Margin = new Padding(0, 2, 10, 0); _volver.Margin = new Padding(0, 2, 0, 0);
@@ -65,6 +65,8 @@ internal sealed class VistaSalud : Panel
         _contenido.Controls.Add(_tituloTabla, 0, 1); _contenido.SetColumnSpan(_tituloTabla, 2);
         _contenido.Controls.Add(_tabla, 0, 2); _contenido.SetColumnSpan(_tabla, 2);
 
+        // Con poco alto, el bloque de estado/temperatura cede lugar a la tabla de atributos (que tiene su propio desplazamiento).
+        _contenido.Resize += (_, _) => _contenido.RowStyles[0].Height = Math.Clamp(_contenido.Height * 0.5f, 200f * DeviceDpi / 96, 270f * DeviceDpi / 96);
         Controls.Add(_contenido); Controls.Add(_mensaje); Controls.Add(cabecera);
         _actualizar.Click += async (_, _) => await CargarAsync();
         _volver.Click += (_, _) => Volver?.Invoke();
@@ -118,7 +120,7 @@ internal sealed class VistaSalud : Panel
         var (fondo, color) = ColoresEstado.Salud(m.Estado);
         _estado.Poner(Textos.T("ui.salud.estadoetq"), ModeloSalud.TextoEstado(m.Estado), m.Modelo, fondo, color, 34);
         var (tf, tc) = ColoresEstado.Salud(m.EstadoTemperatura);
-        _temperatura.Poner(Textos.T("ui.salud.temperatura"), m.Temperatura is { } t ? $"{t} °C" : "-", "", tf, tc, 30);
+        _temperatura.Poner(Textos.T("ui.salud.temperatura"), m.Temperatura is { } t ? $"{t} °C" : "—", m.Temperatura is null ? Textos.T("ui.salud.sindato") : "", tf, tc, 30);
 
         var filas = m.Campos.Select(c => new[] { new CeldaSimple(c.Etiqueta, Tema.TextoSuave), new CeldaSimple(c.Valor, null, true) }).ToList();
         foreach (var h in m.Hallazgos)

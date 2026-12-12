@@ -40,7 +40,7 @@ internal static class Composicion
         var api = new WmiStorageApi(ProcessRunner.Default);
         DiskText t = (k, a) => Textos.T(k, a);
         var zpool = ZpoolCli.CreateDefault(t);
-        return new Servicios(copia, clon, new SmartHealthChecker(), discos, new HtmlReportWriter(),
+        return new Servicios(copia, clon, new SmartHealthChecker(), discos, new HtmlReportWriter(Operaciones.TextoHallazgo),
             DiskOpsService.CreateDefault(t), new InspectorConIdioma(), new SurfaceTest(), new VolumeCheck(), api.GetSupportedSize,
             zpool, ZfsInstaller.CreateDefault(t), zpool.DiscoverImportable,
             StorageSpaces.CreateDefault(t), DynamicDisks.CreateDefault(t), ConversionEngine.CreateDefault(t), WindowsEdition.Current);

@@ -18,7 +18,7 @@ public class ReportWriterTests
             r.Add(new ReportEntry("ok.txt", ReportStatus.Ok, null));
             r.Add(new ReportEntry("<b>skip</b>.txt", ReportStatus.Skipped, "x\"y"));
             r.Add(new ReportEntry("fail.txt", ReportStatus.Failed, "acceso denegado"));
-            r.Health.Add(new DiskHealth(0, "Mod<el>", "S&N", HealthStatus.Warning, new[] { "uno" }));
+            r.Health.Add(new DiskHealth(0, "Mod<el>", "S&N", HealthStatus.Warning, new[] { new HealthFinding("uno") }));
 
             var path = new HtmlReportWriter().WriteHtml(r, dir);
 

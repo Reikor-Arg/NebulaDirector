@@ -79,7 +79,7 @@ public sealed class DiskOpsExecutor
             {
                 Revalidate(plan, null, r.Disk);
                 var created = _api.CreatePartition(r.Disk, r.Offset, r.Length, r.Format);
-                if (created.Offset != r.Offset) progress.Log(LogLevel.Warning, _t("discos.aviso.offset", created.Offset, r.Offset));
+                if (created.Offset != r.Offset) progress.Log(LogLevel.Warning, _t("discos.aviso.offset", ByteFormat.Format(created.Offset), ByteFormat.Format(r.Offset)));
                 Done(progress, report, plan.Steps[0]);
                 var p = new PartitionRef(r.Disk, created.Number, created.Offset, null);
                 int i = 1;

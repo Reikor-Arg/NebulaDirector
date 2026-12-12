@@ -23,6 +23,7 @@ internal sealed class ProgresoNulo : IProgressSink
     public void Log(LogLevel level, string message) { }
 }
 
+[Collection("Textos")]
 public class OperacionesUiTests
 {
     private static IReadOnlyList<DiskView> Discos() => new DiscosDeEjemplo().Read();
@@ -396,7 +397,7 @@ public class OperacionesUiTests
     [Fact]
     public void ElModeloDeSaludMarcaLosAtributosEnFallaYArmaLosCampos()
     {
-        var resumen = new DiskHealth(1, "SSD Prueba", "SN123", HealthStatus.Warning, new[] { "Sectores reasignados: 12" });
+        var resumen = new DiskHealth(1, "SSD Prueba", "SN123", HealthStatus.Warning, new[] { new HealthFinding(HealthFindingCodes.ReallocatedSectors, 12L) });
         var d = new HealthDetail(resumen, "SATA", new[]
         {
             new SmartAttribute(0x05, "Reallocated", 90, 90, 36, 12, 0),
@@ -419,7 +420,7 @@ public class OperacionesUiTests
     public void ElModeloDeSaludNvmeTrae18LineasYSinDatosOpcionalesNoInventaCampos()
     {
         var nvme = new NvmeHealthLog(0, 310, 100, 10, 3, 1000, 2000, 5, 6, 7, 8, 9, 1, 0, 2, 0, 0, new[] { 311, 312 });
-        var d = new HealthDetail(new DiskHealth(2, "NVMe", null, HealthStatus.Ok, Array.Empty<string>()), "NVMe", Array.Empty<SmartAttribute>(), nvme, 37, null);
+        var d = new HealthDetail(new DiskHealth(2, "NVMe", null, HealthStatus.Ok, Array.Empty<HealthFinding>()), "NVMe", Array.Empty<SmartAttribute>(), nvme, 37, null);
         var m = ModeloSalud.Crear(d);
         Assert.Equal(18, m.Nvme.Count);   // crítico, temperatura, 2 sensores y las 14 restantes
         Assert.Single(m.Campos);          // solo la interfaz

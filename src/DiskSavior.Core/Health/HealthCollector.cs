@@ -57,7 +57,7 @@ internal static class HealthCollector
                         data.WearPercent = ToInt(rc["Wear"]);
                         data.ReadErrorsUncorrected = ToLong(rc["ReadErrorsUncorrected"]);
                         data.WriteErrorsUncorrected = ToLong(rc["WriteErrorsUncorrected"]);
-                        data.TemperatureC = ToInt(rc["Temperature"]);
+                        data.TemperatureC = ValidTemperature(ToInt(rc["Temperature"]));
                         data.PowerOnHours = ToLong(rc["PowerOnHours"]);
                         rc.Dispose();
                     }
@@ -74,6 +74,9 @@ internal static class HealthCollector
             TrySataSmart(diskNumber, s);
         return s;
     }
+
+    /// <summary>Windows informa 0 cuando el disco no tiene sensor (discos virtuales, USB): eso es "sin dato", no 0 grados.</summary>
+    internal static int? ValidTemperature(int? celsius) => celsius is > 0 and < 150 ? celsius : null;
 
     private static int? ToInt(object? o) => o is null ? null : (int?)Convert.ToInt32(o);
     private static long? ToLong(object? o) => o is null ? null : (long?)Convert.ToInt64(o);

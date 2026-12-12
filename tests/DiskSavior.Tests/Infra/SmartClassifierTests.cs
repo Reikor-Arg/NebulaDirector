@@ -12,7 +12,7 @@ public class SmartClassifierTests
     {
         var (s, f) = SmartClassifier.Classify(new SmartData { WmiHealthStatus = "Healthy", WearPercent = 10, Reallocated = 0, Pending = 0 });
         Assert.Equal(HealthStatus.Ok, s);
-        Assert.Contains("Sin problemas detectados.", f);
+        Assert.Contains(f, x => x.Code == HealthFindingCodes.None);
     }
 
     [Fact] public void Prediccion_de_falla_es_Bad() =>

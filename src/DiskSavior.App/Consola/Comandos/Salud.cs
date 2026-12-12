@@ -21,11 +21,11 @@ internal static class Salud
         yield return Textos.T("salud.full.interfaz", d.Interface);
         if (!string.IsNullOrEmpty(d.Firmware)) yield return Textos.T("salud.full.firmware", d.Firmware);
         if (!string.IsNullOrEmpty(d.Summary.Serial)) yield return Textos.T("salud.full.serie", d.Summary.Serial);
-        if (d.TemperatureCelsius is { } t) yield return Textos.T("salud.full.temperatura", t);
-        if (d.PowerOnHours is { } h) yield return Textos.T("salud.full.horas", h);
-        if (d.PowerCycles is { } c) yield return Textos.T("salud.full.ciclos", c);
-        if (d.BytesRead is { } r) yield return Textos.T("salud.full.leido", Bytes(r));
-        if (d.BytesWritten is { } w) yield return Textos.T("salud.full.escrito", Bytes(w));
+        yield return d.TemperatureCelsius is { } t ? Textos.T("salud.full.temperatura", t) : Textos.T("salud.full.temperatura.sindato");
+        if (d.PowerOnHours is { } h) yield return Textos.T("salud.full.horas", Formato.Numero(h));
+        if (d.PowerCycles is { } c) yield return Textos.T("salud.full.ciclos", Formato.Numero(c));
+        if (d.BytesRead is { } r) yield return Textos.T("salud.full.leido", Formato.Bytes(r));
+        if (d.BytesWritten is { } w) yield return Textos.T("salud.full.escrito", Formato.Bytes(w));
 
         if (d.Attributes.Count > 0)
         {
@@ -67,12 +67,4 @@ internal static class Salud
     }
 
     private static string Cortar(string s, int max) => s.Length <= max ? s : s[..max];
-
-    private static string Bytes(long b)
-    {
-        string[] u = { "B", "KB", "MB", "GB", "TB", "PB" };
-        double v = b; var i = 0;
-        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-        return string.Format(Textos.Cultura, "{0:0.##} {1}", v, u[i]);
-    }
 }

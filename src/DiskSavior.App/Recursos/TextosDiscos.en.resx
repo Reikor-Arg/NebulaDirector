@@ -11,12 +11,15 @@
   <data name="discos.completo" xml:space="preserve"><value>full</value></data>
   <data name="discos.paso.formato" xml:space="preserve"><value>Format as {0} (label "{1}", {2} format)</value></data>
   <data name="discos.paso.formato.devdrive" xml:space="preserve"><value>Format as Dev Drive (ReFS), label "{0}"</value></data>
+  <data name="discos.paso.formato.sinetiqueta" xml:space="preserve"><value>Format as {0} (no label, {1} format)</value></data>
+  <data name="discos.paso.formato.devdrive.sinetiqueta" xml:space="preserve"><value>Format as Dev Drive (ReFS), no label</value></data>
   <data name="discos.paso.integridad" xml:space="preserve"><value>Turn on ReFS integrity streams</value></data>
   <data name="discos.paso.crear" xml:space="preserve"><value>Create the {0} partition at offset {1}</value></data>
   <data name="discos.paso.letra" xml:space="preserve"><value>Assign letter {0}:</value></data>
   <data name="discos.paso.letra.quitar" xml:space="preserve"><value>Remove letter {0}:</value></data>
   <data name="discos.paso.borrar" xml:space="preserve"><value>Delete partition {0}</value></data>
   <data name="discos.paso.etiqueta" xml:space="preserve"><value>Set the label "{0}"</value></data>
+  <data name="discos.paso.etiqueta.vacia" xml:space="preserve"><value>Remove the label</value></data>
   <data name="discos.paso.achicar" xml:space="preserve"><value>Shrink the partition from {0} to {1}</value></data>
   <data name="discos.paso.agrandar" xml:space="preserve"><value>Grow the partition from {0} to {1}</value></data>
   <data name="discos.paso.inicializar" xml:space="preserve"><value>Initialize the disk as {0}</value></data>
@@ -29,6 +32,7 @@
   <data name="discos.plan.formatear" xml:space="preserve"><value>Format {0} as {1}</value></data>
   <data name="discos.plan.letra" xml:space="preserve"><value>Change the letter of {0} to {1}</value></data>
   <data name="discos.plan.etiqueta" xml:space="preserve"><value>Change the label of {0} to "{1}"</value></data>
+  <data name="discos.plan.etiqueta.vacia" xml:space="preserve"><value>Remove the label of {0}</value></data>
   <data name="discos.plan.tamano" xml:space="preserve"><value>Resize {0} to {1}</value></data>
   <data name="discos.plan.inicializar" xml:space="preserve"><value>Initialize {0} as {1}</value></data>
   <data name="discos.plan.limpiar" xml:space="preserve"><value>Clean {0}</value></data>

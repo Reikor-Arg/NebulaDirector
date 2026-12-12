@@ -22,12 +22,21 @@ internal static class ConsolaNativa
         FreeConsole();
     }
 
+    /// <summary>
+    /// Salida en UTF-8 (sin BOM) siempre. En una consola real se fija la página de códigos; con la salida redirigida
+    /// (tubería o archivo) Windows usaría la página OEM y "°C" saldría "øC", así que se reemplazan los escritores estándar.
+    /// </summary>
     public static void PrepararSalida()
     {
+        var utf8 = new System.Text.UTF8Encoding(false);
         try
         {
-            if (!Console.IsOutputRedirected) Console.OutputEncoding = System.Text.Encoding.UTF8;
+            if (!Console.IsOutputRedirected || !Console.IsErrorRedirected) Console.OutputEncoding = utf8;
         }
-        catch { /* sin consola real */ }
+        catch (IOException) { /* sin consola real */ }
+        if (Console.IsOutputRedirected)
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true });
+        if (Console.IsErrorRedirected)
+            Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
     }
 }

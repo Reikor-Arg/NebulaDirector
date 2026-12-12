@@ -1,17 +1,18 @@
+using DiskSavior.Core;
 using DiskSavior.Core.Contracts;
 
 namespace DiskSavior.App;
 
 internal static class Formato
 {
-    public static string Bytes(long bytes)
-    {
-        string[] unidades = { "B", "KB", "MB", "GB", "TB", "PB" };
-        double v = bytes;
-        var i = 0;
-        while (v >= 1024 && i < unidades.Length - 1) { v /= 1024; i++; }
-        return i == 0 ? $"{bytes} B" : string.Format(Textos.Cultura, "{0:0.##} {1}", v, unidades[i]);
-    }
+    /// <summary>Tamaño en base 1024 con unidades IEC (KiB, MiB, GiB...) y los decimales del idioma elegido. Único formato de tamaños de la app.</summary>
+    public static string Bytes(long bytes) => ByteFormat.Format(bytes, Textos.Cultura);
+
+    /// <summary>Entero con separador de miles del idioma elegido (12.288 en es, 12,288 en en).</summary>
+    public static string Numero(long n) => n.ToString("N0", Textos.Cultura);
+
+    /// <summary>Número con un decimal en el idioma elegido.</summary>
+    public static string Decimal1(double v) => v.ToString("0.0", Textos.Cultura);
 
     public static string Duracion(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";

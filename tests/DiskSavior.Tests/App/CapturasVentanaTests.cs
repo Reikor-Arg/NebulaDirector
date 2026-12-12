@@ -17,6 +17,7 @@ namespace DiskSavior.Tests.App;
 /// Crea la ventana principal SIN mostrarla y la dibuja a un bitmap (DrawToBitmap) con discos de ejemplo.
 /// Con DISKSAVIOR_CAPTURAS=1 guarda los PNG en F:\tmp\DiskSavior\capturas para mirarlos; sin esa variable solo comprueba que dibuja.
 /// </summary>
+[Collection("Textos")]
 public class CapturasVentanaTests
 {
     private const string Carpeta = @"F:\tmp\DiskSavior\capturas";
@@ -41,6 +42,7 @@ public class CapturasVentanaTests
                 DiskSavior.App.Ventana.Tema.EscalaPrueba = escala;
                 var servicios = new Servicios(null!, null!, null!, null!, null!);
                 using var v = new VentanaPrincipal(servicios, Array.Empty<string>(), new DiscosDeEjemplo());
+                v.AjustarAlAbrir = false;
                 v.MinimumSize = Size.Empty;
                 v.ClientSize = new Size((int)(ancho / escala), (int)(alto / escala));
                 if (escala != 1f) v.Scale(new SizeF(escala, escala));
@@ -251,7 +253,7 @@ public class CapturasVentanaTests
             new(0xC7, "UDMA CRC Error Count", 100, 100, 0, 3, 0), new(0xE9, "Media Wearout Indicator", 99, 99, 0, 14, 0),
             new(0xF1, "Total LBAs Written", 99, 99, 0, 22145187, 0), new(0xF2, "Total LBAs Read", 99, 99, 0, 31998120, 0),
         };
-        var hallazgos = conFalla ? new[] { "Atributo 05 (Sectores reasignados) por debajo del umbral.", "Hay 1840 sectores reasignados." } : Array.Empty<string>();
+        var hallazgos = conFalla ? new[] { new HealthFinding(HealthFindingCodes.ReallocatedSectors, 1840L), new HealthFinding(HealthFindingCodes.PendingSectors, 12L) } : new[] { new HealthFinding(HealthFindingCodes.None), new HealthFinding(HealthFindingCodes.Temperature, 36) };
         return new HealthDetail(new DiskHealth(0, "Samsung SSD 840 EVO 500GB", "S1DHNSAF123456X", estado, hallazgos), "SATA 6 Gb/s (ATA)", atr, null,
             conFalla ? 58 : 36, 14233, 1204, 31L << 40, 22L << 40, "EXT0DB6Q");
     }
@@ -264,7 +266,7 @@ public class CapturasVentanaTests
         Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Bad, true)))), "51-salud-sata-malo.png");
         Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), ingles: true, despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Warning, false)))), "52-salud-precaucion-ingles.png");
         var nvme = new NvmeHealthLog(0, 312, 100, 10, 4, 52_000_000, 38_000_000, 900_000_000, 700_000_000, 3_200, 410, 5_120, 17, 0, 3, 0, 0, new[] { 312, 318 });
-        var det = new HealthDetail(new DiskHealth(1, "WD Black SN770 1TB", "23101A800123", HealthStatus.Ok, Array.Empty<string>()), "NVMe", Array.Empty<SmartAttribute>(), nvme, 39, 5120, 410, null, null, "731130WD");
+        var det = new HealthDetail(new DiskHealth(1, "WD Black SN770 1TB", "23101A800123", HealthStatus.Ok, Array.Empty<HealthFinding>()), "NVMe", Array.Empty<SmartAttribute>(), nvme, 39, 5120, 410, null, null, "731130WD");
         Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(det))), "53-salud-nvme.png");
         Captura(DibujarForm(() => Contenedor(new VistaSalud(disco), 1180, 760), 1.5f, despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Ok, false)))), "54-salud-escala-150.png");
         Captura(Dibujar(1400, 860, 1f, new ElementoRef(0), despues: v => { v.MostrarVista(VentanaPrincipal.VistaActiva.Salud); v.Salud.Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Ok, false))); }), "55-salud-en-la-ventana.png");
@@ -301,6 +303,33 @@ public class CapturasVentanaTests
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), ingles: true, despues: f => Preparar(f, ResultadoSup(true, true), false)), "63-superficie-ingles.png");
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s), 1180, 760), 1.5f, despues: f => Preparar(f, ResultadoSup(true, true), false)), "64-superficie-escala-150.png");
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => ((VistaSuperficie)f.Controls[0]).Mostrar(Fijos, 1)), "65-superficie-inicial.png");
+    }
+
+    /// <summary>Pantallas chicas: el área de cliente de una ventana maximizada en 1024x768 y en 1366x768 (menos barra de tareas y título).</summary>
+    [Fact]
+    public void LaVentanaEntraEnPantallasDe1024x768Y1366x768()
+    {
+        var sinSensor = new HealthDetail(new DiskHealth(0, "VMware Virtual SATA Hard Drive", "10000000000000000001", HealthStatus.Ok,
+            new[] { new HealthFinding(HealthFindingCodes.None), new HealthFinding(HealthFindingCodes.Wear, 0) }), "SATA", Array.Empty<SmartAttribute>(), null, null, null, null, null, null, "00000001");
+        foreach (var (ancho, alto, tam) in new[] { (1008, 689, "1024x768"), (1350, 689, "1366x768") })
+        {
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(4, null, new DiscosDeEjemplo().Read().Single(d => d.Disk.Number == 4).Unallocated[0].Offset), idiomaIngles: true), $"80-{tam}-principal-disco-sin-inicializar.png");
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(1, 3)), $"81-{tam}-principal-particion.png");
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(0), idiomaIngles: true, despues: v => { v.MostrarVista(VentanaPrincipal.VistaActiva.Salud); v.Salud.Poner(ModeloSalud.Crear(sinSensor)); }), $"82-{tam}-salud-sin-sensor-ingles.png");
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(0), despues: v => { v.MostrarVista(VentanaPrincipal.VistaActiva.Salud); v.Salud.Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Bad, true))); }), $"83-{tam}-salud-atributos.png");
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(1), idiomaIngles: true, despues: v =>
+            {
+                v.MostrarVista(VentanaPrincipal.VistaActiva.Superficie);
+                v.Superficie.Mostrar(Fijos, 1);
+                v.Superficie.MostrarResultado(ResultadoSup(true, false), true);
+            }), $"84-{tam}-superficie-en-curso-ingles.png");
+            Captura(Dibujar(ancho, alto, 1f, new ElementoRef(1), despues: v =>
+            {
+                v.MostrarVista(VentanaPrincipal.VistaActiva.Superficie);
+                v.Superficie.Mostrar(Fijos, 1);
+                v.Superficie.MostrarResultado(ResultadoSup(true, true), false);
+            }), $"85-{tam}-superficie-fin.png");
+        }
     }
 
     // ---------- ZFS / RAID / Conversión ----------

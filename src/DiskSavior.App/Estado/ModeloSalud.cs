@@ -19,8 +19,8 @@ internal sealed record ModeloSalud(string Modelo, HealthStatus Estado, IReadOnly
         Agregar("ui.salud.interfaz", d.Interface);
         Agregar("ui.salud.firmware", d.Firmware);
         Agregar("ui.salud.serie", d.Summary.Serial);
-        if (d.PowerOnHours is { } h) Agregar("ui.salud.horas", h.ToString("N0", Textos.Cultura));
-        if (d.PowerCycles is { } c) Agregar("ui.salud.ciclos", c.ToString("N0", Textos.Cultura));
+        if (d.PowerOnHours is { } h) Agregar("ui.salud.horas", Formato.Numero(h));
+        if (d.PowerCycles is { } c) Agregar("ui.salud.ciclos", Formato.Numero(c));
         if (d.BytesRead is { } r) Agregar("ui.salud.leido", Formato.Bytes(r));
         if (d.BytesWritten is { } w) Agregar("ui.salud.escrito", Formato.Bytes(w));
 
@@ -28,7 +28,7 @@ internal sealed record ModeloSalud(string Modelo, HealthStatus Estado, IReadOnly
             a.Id.ToString("X2"), a.Name, a.Current.ToString(), a.Worst.ToString(), a.Threshold.ToString(), a.Raw.ToString("X12"),
             a.Threshold > 0 && a.Current <= a.Threshold ? EstadoAtributo.Falla : EstadoAtributo.Ok)).ToList();
 
-        return new ModeloSalud(d.Summary.Model, d.Summary.Status, d.Summary.Findings, d.TemperatureCelsius,
+        return new ModeloSalud(d.Summary.Model, d.Summary.Status, d.Summary.Findings.Select(Operaciones.TextoHallazgo).ToList(), d.TemperatureCelsius,
                                ColoresEstado.Temperatura(d.TemperatureCelsius), campos, atributos, d.Nvme is { } n ? LineasNvme(n) : Array.Empty<string>());
     }
 

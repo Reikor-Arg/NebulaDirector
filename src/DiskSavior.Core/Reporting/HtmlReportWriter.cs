@@ -8,16 +8,21 @@ namespace DiskSavior.Core.Reporting;
 /// <summary>Escribe el Informe como un HTML autocontenido (CSS inline, sin recursos externos).</summary>
 public sealed class HtmlReportWriter : IReportWriter
 {
+    private readonly Func<HealthFinding, string>? _findingText;
+
+    /// <param name="findingText">Traduce un hallazgo de salud a texto (lo pone la aplicación, en su idioma). Sin él se escribe el código y sus valores.</param>
+    public HtmlReportWriter(Func<HealthFinding, string>? findingText = null) => _findingText = findingText;
+
     public string WriteHtml(Report report, string directory)
     {
         Directory.CreateDirectory(directory);
         var when = report.StartedUtc == default ? DateTime.Now : report.StartedUtc.ToLocalTime();
         string path = Path.Combine(directory, $"informe-{when:yyyyMMdd-HHmmss}.html");
-        File.WriteAllText(path, Render(report), new UTF8Encoding(false));
+        File.WriteAllText(path, Render(report, _findingText), new UTF8Encoding(false));
         return path;
     }
 
-    internal static string Render(Report r)
+    internal static string Render(Report r, Func<HealthFinding, string>? findingText = null)
     {
         var sb = new StringBuilder();
         var dur = r.FinishedUtc > r.StartedUtc ? r.FinishedUtc - r.StartedUtc : TimeSpan.Zero;
@@ -56,7 +61,7 @@ public sealed class HtmlReportWriter : IReportWriter
             {
                 sb.Append("<tr><td>").Append(h.DiskNumber).Append("</td><td>").Append(E(h.Model)).Append("</td><td>")
                   .Append(E(h.Serial ?? "")).Append("</td><td class=\"").Append(h.Status).Append("\">").Append(h.Status)
-                  .Append("</td><td>").Append(string.Join("<br>", h.Findings.Select(E))).Append("</td></tr>");
+                  .Append("</td><td>").Append(string.Join("<br>", h.Findings.Select(f => E(findingText?.Invoke(f) ?? DefaultText(f))))).Append("</td></tr>");
             }
             sb.Append("</table>");
         }
@@ -82,6 +87,8 @@ public sealed class HtmlReportWriter : IReportWriter
         sb.Append("<tr><td><b>").Append(E(k)).Append("</b></td><td>").Append(E(v)).Append("</td></tr>");
 
     private static string E(string s) => WebUtility.HtmlEncode(s);
+
+    private static string DefaultText(HealthFinding f) => f.Args.Count == 0 ? f.Code : f.Code + ": " + string.Join(", ", f.Args);
 
     private static string Bytes(long b) => $"{b.ToString("N0", CultureInfo.InvariantCulture)} ({Human(b)})";
 

@@ -42,6 +42,7 @@ public static class Textos
     public static void Establecer(string codigo)
     {
         Cultura = CultureInfo.GetCultureInfo(codigo == "en" ? "en" : "es");
+        DiskSavior.Core.ByteFormat.Culture = Cultura;   // los planes que arma Core formatean los tamaños con el mismo idioma
         CultureInfo.DefaultThreadCurrentUICulture = Cultura;
         Thread.CurrentThread.CurrentUICulture = Cultura;
     }

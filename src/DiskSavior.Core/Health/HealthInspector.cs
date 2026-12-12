@@ -21,13 +21,13 @@ public sealed class HealthInspector : IHealthInspector
             && s.Data.WearPercent is null && s.Data.TemperatureC is null && s.Data.PowerOnHours is null)
         {
             status = HealthStatus.Unknown;
-            findings = new List<string> { "No se pudo leer ningún dato de salud de este disco." };
+            findings = new List<HealthFinding> { new(HealthFindingCodes.Unreadable) };
         }
 
         SmartAttribute? A(params int[] ids) => ids.Select(i => attrs.FirstOrDefault(a => a.Id == i)).FirstOrDefault(a => a != null);
 
         int? temp = s.Data.TemperatureC;
-        if (temp is null && A(194, 190) is { } t) temp = (int)(t.Raw & 0xFF);
+        if (temp is null && A(194, 190) is { } t) temp = HealthCollector.ValidTemperature((int)(t.Raw & 0xFF));
         long? hours = s.Data.PowerOnHours;
         if (hours is null && A(9) is { } h) hours = h.Raw & 0xFFFFFFFF;
 

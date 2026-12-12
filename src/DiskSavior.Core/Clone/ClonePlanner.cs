@@ -51,14 +51,7 @@ public static class ClonePlanner
     public static long AlignUp(long v, long a) => (v + a - 1) / a * a;
     public static long AlignDown(long v, long a) => v / a * a;
 
-    public static string Fmt(long bytes)
-    {
-        var ci = CultureInfo.GetCultureInfo("es-AR");
-        string[] u = { "B", "KiB", "MiB", "GiB", "TiB" };
-        double v = bytes; int i = 0;
-        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-        return v.ToString(i == 0 ? "0" : "0.##", ci) + " " + u[i];
-    }
+    public static string Fmt(long bytes) => ByteFormat.Format(bytes);
 
     /// <summary>Último byte usable para particiones: en GPT se reserva la tabla de respaldo (33 sectores).</summary>
     public static long UsableEnd(DiskInfo dst, PartitionStyleKind style) =>

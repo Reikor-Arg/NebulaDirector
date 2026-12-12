@@ -13,7 +13,7 @@ public enum AccionId
 }
 
 /// <summary>Por qué una acción no está disponible (clave de texto: <c>ui.motivo.&lt;nombre en minúsculas&gt;</c>).</summary>
-public enum Motivo { SinSeleccion, SinParticion, SinLibre, Sistema, Dinamico, Pool, Zfs, BitLocker, NoAplica, SoloMbr, YaInicializado }
+public enum Motivo { SinSeleccion, SinParticion, SinLibre, Sistema, Dinamico, Pool, Zfs, BitLocker, NoAplica, SoloMbr, YaInicializado, SinInicializar }
 
 public sealed record Accion(AccionId Id, GrupoAccion Grupo, Motivo? NoDisponible)
 {
@@ -81,7 +81,7 @@ public static class AccionesDisponibles
     {
         if (s.Disco is not { } d) return null;
         if (Destructiva(s) is { } m) return m;
-        if (d.Disk.Style == PartitionStyleKind.Raw) return Motivo.NoAplica;
+        if (d.Disk.Style == PartitionStyleKind.Raw) return Motivo.SinInicializar;   // hay que inicializarlo antes: "Inicializar disco" sí está habilitado
         var hayLibre = s.Libre is not null || (s.Particion is null && d.Unallocated.Count > 0);
         return hayLibre ? null : Motivo.SinLibre;
     }
