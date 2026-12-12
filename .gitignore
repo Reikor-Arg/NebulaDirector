@@ -36,3 +36,6 @@ Thumbs.db
 CLAUDE.md
 **/CLAUDE.md
 .keys/
+
+# Índice local de codegraph
+.codegraph/
