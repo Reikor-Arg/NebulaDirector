@@ -59,6 +59,7 @@
   <data name="zfs.err.inst.firmante" xml:space="preserve"><value>The installer is signed by '{0}' (thumbprint {1}), which is not the expected signer. I did not run it.</value></data>
   <data name="zfs.err.inst.hash" xml:space="preserve"><value>The downloaded installer's SHA-256 ({0}) is not the expected one. I did not run it.</value></data>
   <data name="zfs.err.inst.https" xml:space="preserve"><value>The download did not end at an https address. I installed nothing.</value></data>
+  <data name="zfs.err.version" xml:space="preserve"><value>ZFS is not available on this version of Windows; it requires Windows 10 1809 / Server 2019 or later.</value></data>
   <data name="zfs.err.inst.noregistro" xml:space="preserve"><value>The installer finished but OpenZFS is not listed as installed in the registry. Log: {0}</value></data>
   <data name="zfs.err.inst.preflight" xml:space="preserve"><value>The installer refused to install because a pool is imported (code 7). Export the pools and try again. Log: {0}</value></data>
   <data name="zfs.err.inst.tamano" xml:space="preserve"><value>The installer size ({0} bytes) is not the expected one ({1}). I did not run it.</value></data>

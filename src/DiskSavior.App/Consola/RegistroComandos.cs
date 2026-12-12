@@ -19,14 +19,23 @@ internal static class RegistroComandos
         Registrar<ComandoPartAchicar>(PartAchicar.Ejecutar);
         Registrar<ComandoSuperficie>(Superficie.Ejecutar);
         Registrar<ComandoChequeo>(Chequeo.Ejecutar);
-        Registrar<ComandoZfsInstalar>(ZfsInstalar.Ejecutar);
-        Registrar<ComandoZfsEstado>(ZfsEstado.Ejecutar);
-        Registrar<ComandoZfsCrear>(ZfsCrear.Ejecutar);
-        Registrar<ComandoZfsPool>(ZfsPool.Ejecutar);
+        Registrar<ComandoZfsInstalar>(SoloConZfs<ComandoZfsInstalar>(ZfsInstalar.Ejecutar));
+        Registrar<ComandoZfsEstado>(SoloConZfs<ComandoZfsEstado>(ZfsEstado.Ejecutar));
+        Registrar<ComandoZfsCrear>(SoloConZfs<ComandoZfsCrear>(ZfsCrear.Ejecutar));
+        Registrar<ComandoZfsPool>(SoloConZfs<ComandoZfsPool>(ZfsPool.Ejecutar));
         Registrar<ComandoRaidListar>(RaidListar.Ejecutar);
         Registrar<ComandoRaidOp>(RaidOp.Ejecutar);
         Registrar<ComandoConvertir>(Convertir.Ejecutar);
     }
+
+    /// <summary>Los comandos zfs no corren donde OpenZFS no anda (compilación &lt; 17763): mensaje claro y salida 2. La ayuda (zfs sin subcomando) sí se muestra.</summary>
+    internal static Func<Servicios, T, CancellationToken, int> SoloConZfs<T>(Func<Servicios, T, CancellationToken, int> f) where T : ComandoConsola =>
+        (s, c, ct) =>
+        {
+            if (s.ZfsSoportado || c is ComandoZfsEstado { Ayuda: true }) return f(s, c, ct);
+            Console.Error.WriteLine(Textos.T("zfs.err.version"));
+            return 2;
+        };
 
     private static void Registrar<T>(Func<Servicios, T, CancellationToken, int> f) where T : ComandoConsola =>
         Comandos[typeof(T)] = (s, c, ct) => f(s, (T)c, ct);

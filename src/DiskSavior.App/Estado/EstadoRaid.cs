@@ -78,8 +78,9 @@ internal static class ReglasRaid
     }
 
     /// <summary>RAID-5 dinámico solo se ofrece en Windows Server (<paramref name="raid5"/>); en Home y Pro diskpart lo rechaza.</summary>
-    public static IReadOnlyList<TipoRaid> Tipos(bool dinamicosSoportados, bool raid5 = false) =>
-        Enum.GetValues<TipoRaid>().Where(t => (dinamicosSoportados || Familia(t) != FamiliaRaid.Dinamico) && (raid5 || t != TipoRaid.DinamicoRaid5)).ToList();
+    public static IReadOnlyList<TipoRaid> Tipos(bool dinamicosSoportados, bool raid5 = false, bool zfs = true) =>
+        Enum.GetValues<TipoRaid>().Where(t => (dinamicosSoportados || Familia(t) != FamiliaRaid.Dinamico) && (raid5 || t != TipoRaid.DinamicoRaid5)
+                                              && (zfs || Familia(t) != FamiliaRaid.Zfs)).ToList();
 
     /// <summary>Capacidad útil estimada de un pool ZFS (los miembros desparejos aportan lo del más chico).</summary>
     public static long CapacidadZfs(ZpoolLayout layout, IReadOnlyList<long> tamanos)

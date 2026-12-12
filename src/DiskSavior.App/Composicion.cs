@@ -20,7 +20,8 @@ internal sealed record Servicios(ICopyEngine Copia, ICloneEngine Clon, IHealthCh
                                  Func<PartitionRef, (long Min, long Max)>? TamanoSoportado = null,
                                  IZfs? Zfs = null, IZfsInstaller? ZfsInstalador = null, Func<IReadOnlyList<ZpoolImportable>>? ZfsImportables = null,
                                  IStorageSpaces? Espacios = null, IDynamicDisks? Dinamicos = null, IConversion? Conversion = null,
-                                 Func<WindowsEditionKind>? Edicion = null, ShrinkSystemService? Achicar = null);
+                                 Func<WindowsEditionKind>? Edicion = null, ShrinkSystemService? Achicar = null,
+                                 bool ZfsSoportado = true);
 
 /// <summary>Salud en detalle con los textos en el idioma que tenga la App en cada lectura (la ventana se recrea al cambiar de idioma).</summary>
 internal sealed class InspectorConIdioma : IHealthInspector
@@ -47,6 +48,6 @@ internal static class Composicion
         return new Servicios(copia, clon, new SmartHealthChecker(), discos, new HtmlReportWriter(Operaciones.TextoHallazgo),
             ops, new InspectorConIdioma(), new SurfaceTest(), new VolumeCheck(), api.GetSupportedSize,
             zpool, ZfsInstaller.CreateDefault(t), zpool.DiscoverImportable,
-            StorageSpaces.CreateDefault(t), DynamicDisks.CreateDefault(t), ConversionEngine.CreateDefault(t), WindowsEdition.Current, achicar);
+            StorageSpaces.CreateDefault(t), DynamicDisks.CreateDefault(t), ConversionEngine.CreateDefault(t), WindowsEdition.Current, achicar, WindowsEdition.ZfsAvailable());
     }
 }

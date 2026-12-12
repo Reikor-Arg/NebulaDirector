@@ -72,6 +72,13 @@ public static class WindowsEdition
     /// <summary>Dev Drive existe desde Windows 11 22H2 (compilación 22621) y Windows Server 2025 (26100); antes no hay.</summary>
     public static bool DevDriveSupported(WindowsEditionKind e, int build) => build >= (IsServer(e) ? 26100 : 22621);
 
+    /// <summary>OpenZFS for Windows solo anda desde la compilación 17763 (Windows 10 1809 / Server 2019): en 14393 (Server 2016) el pool se crea pero la letra nunca aparece y zpool destroy se cuelga (validado en la VM).</summary>
+    public const int ZfsMinBuild = 17763;
+
+    public static bool ZfsSupported(int build) => build >= ZfsMinBuild;
+
+    public static bool ZfsAvailable() => ZfsSupported(CurrentBuild());
+
     public static bool DevDriveAvailable() => DevDriveSupported(Current(), CurrentBuild());
 
     public static bool IsHome(WindowsEditionKind e) => e == WindowsEditionKind.Core;

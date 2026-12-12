@@ -30,9 +30,9 @@ internal sealed class AsistenteConversion : DialogoOp
     {
         ClientSize = new Size(680, 640);
         _discos = discos;
-        _destino.Items.Add(new ItemDestino(ConversionTarget.Zfs));
+        if (servicios.ZfsSoportado) _destino.Items.Add(new ItemDestino(ConversionTarget.Zfs));
         if (WindowsEdition.DevDriveAvailable()) _destino.Items.Add(new ItemDestino(ConversionTarget.DevDrive));
-        _destino.SelectedIndex = 0;
+        if (_destino.Items.Count > 0) _destino.SelectedIndex = 0;
         _destino.SelectedIndexChanged += (_, _) => ActualizarNota();
 
         _lista.AccessibleName = Textos.T("ui.conv.lista.nombre");

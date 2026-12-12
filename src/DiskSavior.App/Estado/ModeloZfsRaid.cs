@@ -16,7 +16,8 @@ internal sealed record ModeloZfsRaid(
     public static ModeloZfsRaid Leer(Servicios s, IReadOnlyList<DiskView> discos)
     {
         ZfsInstallState? zfs = null; var pools = (IReadOnlyList<ZpoolInfo>)Array.Empty<ZpoolInfo>(); string? errZfs = null;
-        try
+        if (!s.ZfsSoportado) errZfs = Textos.T("zfs.err.version");
+        else try
         {
             zfs = s.ZfsInstalador?.GetState();
             if (zfs == ZfsInstallState.Installed && s.Zfs is not null) pools = s.Zfs.ListPools();

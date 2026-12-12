@@ -9,7 +9,7 @@ internal static class Arranque
     /// <summary>Importa los pools ZFS conocidos que no están importados (si OpenZFS está instalado). Nunca lanza.</summary>
     public static Task ImportarPoolsAsync(Servicios s) => Task.Run(async () =>
     {
-        if (s.Zfs is null) return;
+        if (s.Zfs is null || !s.ZfsSoportado) return;
         try
         {
             var hechos = await s.Zfs.ImportKnownPoolsAsync(CancellationToken.None).ConfigureAwait(false);

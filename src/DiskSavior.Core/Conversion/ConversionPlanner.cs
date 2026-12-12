@@ -24,12 +24,14 @@ public sealed class ConversionPlanner
     private readonly Func<IReadOnlyList<string>> _poolNames;
     private readonly string? _journalDir;
     private readonly Func<bool> _devDriveOk;
+    private readonly Func<bool> _zfsOk;
 
     public ConversionPlanner(IDiskLayout layout, DiskText t, Func<PartitionRef, (long Min, long Max)> supportedSize,
-                             Func<IReadOnlyList<string>> poolNames, string? journalDir = null, Func<bool>? devDriveSupported = null)
+                             Func<IReadOnlyList<string>> poolNames, string? journalDir = null, Func<bool>? devDriveSupported = null, Func<bool>? zfsSupported = null)
     {
         _layout = layout; _t = t; _supportedSize = supportedSize; _poolNames = poolNames; _journalDir = journalDir;
         _devDriveOk = devDriveSupported ?? WindowsEdition.DevDriveAvailable;
+        _zfsOk = zfsSupported ?? WindowsEdition.ZfsAvailable;
     }
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
@@ -55,6 +57,7 @@ public sealed class ConversionPlanner
     public ConversionPlan Plan(PartitionRef source, ConversionTarget target)
     {
         if (target == ConversionTarget.ReFS) throw Err("discos.conv.err.refs");
+        if (target == ConversionTarget.Zfs && !_zfsOk()) throw Err("zfs.err.version");
         if (target == ConversionTarget.DevDrive && !_devDriveOk()) throw Err("discos.err.devdrive.version");
 
         var dv = _layout.Read().FirstOrDefault(d => d.Disk.Number == source.Disk.Number)

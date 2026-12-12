@@ -4,6 +4,7 @@ using DiskSavior.App.Ventana.Controles;
 using DiskSavior.App.Ventana.DialogosOp;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
+using DiskSavior.Core.Native;
 
 namespace DiskSavior.App.Ventana;
 
@@ -259,6 +260,7 @@ internal sealed class VentanaPrincipal : Form
             case AccionId.AsistenteCopia: AbrirAsistente(new AsistenteCopia(_s)); break;
             case AccionId.AsistenteClon: AbrirAsistente(new AsistenteClon(_s)); break;
             case AccionId.AsistenteZfs:
+                if (!_s.ZfsSoportado && !WindowsEdition.DevDriveAvailable()) { MessageBox.Show(this, Textos.T("zfs.err.version"), Text); break; }
                 _ = EjecutarRaidAsync(new AsistenteConversion(_s, todos, sel.Disco is not null && sel.Particion is not null ? Pedidos.Ref(sel.Disco, sel.Particion) : null));
                 break;
             case AccionId.AsistenteAchicarWindows:

@@ -37,7 +37,7 @@ internal sealed class AsistenteRaid : DialogoOp
         _discos = discos;
         _edicion = servicios.Edicion?.Invoke() ?? WindowsEditionKind.Other;
         bool dinamicos = servicios.Dinamicos?.Supported(_edicion) ?? true;
-        foreach (var t in ReglasRaid.Tipos(dinamicos, dinamicos && WindowsEdition.IsServer(_edicion))) _tipo.Items.Add(new ItemTipo(t));
+        foreach (var t in ReglasRaid.Tipos(dinamicos, dinamicos && WindowsEdition.IsServer(_edicion), servicios.ZfsSoportado)) _tipo.Items.Add(new ItemTipo(t));
         _tipo.SelectedIndex = Math.Max(0, _tipo.Items.Cast<ItemTipo>().ToList().FindIndex(i => i.Tipo == inicial));
 
         var libres = Letras.Libres(discos);

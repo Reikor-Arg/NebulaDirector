@@ -42,13 +42,15 @@ public sealed class ZfsInstaller : IZfsInstaller
     private readonly Func<string> _tempDir;
     private readonly ZfsRelease _release;
     private readonly Action<string>? _releaseDir;
+    private readonly Func<bool> _zfsOk;
 
     public ZfsInstaller(HttpClient http, IAuthenticodeVerifier verifier, IZfsRegistry registry, IProcessRunner runner,
                         IInstallerLauncher launcher, DiskText t, Func<string> tempDir, ZfsRelease release,
-                        Action<string>? releaseDir = null)
+                        Action<string>? releaseDir = null, Func<bool>? zfsSupported = null)
     {
         _http = http; _verifier = verifier; _registry = registry; _runner = runner; _launcher = launcher; _t = t;
         _tempDir = tempDir; _release = release; _releaseDir = releaseDir;
+        _zfsOk = zfsSupported ?? WindowsEdition.ZfsAvailable;
     }
 
     /// <summary>Instalador real: ZfsRelease.Pinned, carpeta privada y aleatoria de SecureDir (ProgramData\DiskSavior\tmp\guid, solo Administradores y SYSTEM), que se borra si todo salió bien.</summary>
@@ -86,6 +88,7 @@ public sealed class ZfsInstaller : IZfsInstaller
 
     public async Task InstallAsync(IProgressSink progress, CancellationToken ct)
     {
+        if (!_zfsOk()) throw Err("zfs.err.version");
         var before = _registry.Read();
         if (before.Installed && before.DriverService && before.Version == _release.Version)
         {
