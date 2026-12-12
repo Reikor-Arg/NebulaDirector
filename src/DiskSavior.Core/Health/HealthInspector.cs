@@ -14,15 +14,7 @@ public sealed class HealthInspector : IHealthInspector
     internal HealthDetail Build(int diskNumber, HealthSnapshot s)
     {
         var attrs = AtaSmartParser.Parse(s.AtaAttributes, s.AtaThresholds, _english);
-        var (status, findings) = SmartClassifier.Classify(s.Data);
-
-        // Un USB sin SMART ni contadores no permite afirmar que está sano: Desconocido.
-        if (s.BusType == 7 && attrs.Count == 0 && s.Nvme is null && s.Data.PredictFailure is null
-            && s.Data.WearPercent is null && s.Data.TemperatureC is null && s.Data.PowerOnHours is null)
-        {
-            status = HealthStatus.Unknown;
-            findings = new List<HealthFinding> { new(HealthFindingCodes.Unreadable) };
-        }
+        var (status, findings) = SmartClassifier.Classify(s, attrs.Count);
 
         SmartAttribute? A(params int[] ids) => ids.Select(i => attrs.FirstOrDefault(a => a.Id == i)).FirstOrDefault(a => a != null);
 

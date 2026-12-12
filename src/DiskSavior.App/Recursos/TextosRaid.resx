@@ -22,6 +22,7 @@
   <data name="raid.err.pool.cambio" xml:space="preserve"><value>El pool '{0}' ya no tiene los mismos discos que cuando lo elegiste. No toqué nada.</value></data>
   <data name="raid.err.pool.sinvdisk" xml:space="preserve"><value>Creé el pool '{0}' pero el disco virtual falló: {1}. El pool quedó creado (raid list); borralo con raid delete-space si no lo querés.</value></data>
   <data name="raid.err.vdisk.existe" xml:space="preserve"><value>Ya existe un disco virtual llamado '{0}' en ese pool.</value></data>
+  <data name="raid.aviso.tamano.menor" xml:space="preserve"><value>Pedí {1} para '{0}' pero Windows creó el disco de {2}: es lo máximo que soporta este pool con ese tipo.</value></data>
   <data name="raid.err.formato" xml:space="preserve"><value>Creé el disco virtual '{0}' (disco {1}) pero no pude prepararlo: {2}</value></data>
   <data name="raid.err.disco.noexiste" xml:space="preserve"><value>El disco {0} ya no existe. No toqué nada.</value></data>
   <data name="raid.err.disco.cambio" xml:space="preserve"><value>El disco {0} ya no es el que elegiste (cambió su modelo, serie, tamaño o contenido). No toqué nada.</value></data>

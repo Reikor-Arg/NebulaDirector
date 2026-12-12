@@ -68,7 +68,7 @@ public class EstadoTests
         Assert.True(A(datos, AccionId.ParticionFormatear).Habilitada);
         Assert.True(A(datos, AccionId.ParticionRedimensionar).Habilitada);
         Assert.True(A(datos, AccionId.ParticionVerificar).Habilitada);
-        Assert.True(A(datos, AccionId.ParticionActiva).Habilitada);                                    // MBR, básica y no activa
+        Assert.Equal(Motivo.Sistema, A(datos, AccionId.ParticionActiva).NoDisponible);                     // disco de arranque MBR: otra activa = la PC no arranca
         Assert.Equal(Motivo.NoAplica, A(Elegir(Discos(), 0, 1), AccionId.ParticionActiva).NoDisponible);   // ya es la activa
         Assert.Equal(Motivo.Sistema, A(Elegir(Discos(), 0, 2), AccionId.ParticionActiva).NoDisponible);    // C: es del sistema
     }

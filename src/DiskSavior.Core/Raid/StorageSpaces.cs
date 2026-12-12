@@ -68,6 +68,9 @@ public sealed class StorageSpaces : IStorageSpaces
     private static bool SerialMismatch(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && !string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Avisos de una creación que anduvo pero no salió exactamente como se pidió (p. ej. el disco Fixed quedó más chico).</summary>
+    public event Action<string>? Notice;
+
     public Task CreatePoolAsync(string name, IReadOnlyList<DiskInfo> disks, CancellationToken ct) => Task.Run(() =>
     {
         if (!SpacePlanner.ValidName(name)) throw Err("raid.err.nombre", SpacePlanner.MaxNameLength);
@@ -89,7 +92,11 @@ public sealed class StorageSpaces : IStorageSpaces
         if (p.VirtualDisks?.Any(v => string.Equals(v.Name, spec.Name, StringComparison.OrdinalIgnoreCase)) == true) throw Err("raid.err.vdisk.existe", spec.Name);
         ct.ThrowIfCancellationRequested();
         int columns = spec.Resiliency == ResiliencyKind.Parity ? (copies == 2 ? 3 : 7) : 0;
-        int n = _api.CreateVirtualDisk(pool, spec.Name, spec.Resiliency, copies, columns, sizeBytes, spec.Thin);
+        var made = _api.CreateVirtualDisk(pool, p.Id, spec.Name, spec.Resiliency, copies, columns, sizeBytes, spec.Thin);
+        int n = made.DiskNumber;
+        // Un Fixed puede salir más chico que lo pedido (Windows recorta al máximo que soporta el pool): se avisa, no se calla.
+        if (!spec.Thin && made.SizeBytes > 0 && made.SizeBytes < sizeBytes - 16L * 1024 * 1024)
+            Notice?.Invoke(_t("raid.aviso.tamano.menor", spec.Name, SpacePlanner.Fmt(sizeBytes), SpacePlanner.Fmt(made.SizeBytes)));
         try { _api.InitializeAndFormat(n, spec.FileSystem, spec.Name, spec.Letter); }
         catch (Exception ex) { throw new IOException(_t("raid.err.formato", spec.Name, n, ex.Message), ex); }
     }, ct);
@@ -107,12 +114,14 @@ public sealed class StorageSpaces : IStorageSpaces
 
     public Task DeleteAsync(StoragePoolInfo expected, CancellationToken ct) => Task.Run(() =>
     {
-        var cur = _api.Pools().FirstOrDefault(p => string.Equals(p.Name, expected.Name, StringComparison.OrdinalIgnoreCase))
+        var pools = _api.Pools();
+        var cur = (expected.Id is not null ? pools.FirstOrDefault(p => string.Equals(p.Id, expected.Id, StringComparison.OrdinalIgnoreCase))
+                                          : pools.FirstOrDefault(p => string.Equals(p.Name, expected.Name, StringComparison.OrdinalIgnoreCase)))
                   ?? throw Err("raid.err.pool.noexiste", expected.Name);
         if (!SameMembers(cur, expected)) throw Err("raid.err.pool.cambio", expected.Name);
         ct.ThrowIfCancellationRequested();
-        foreach (var v in cur.VirtualDisks ?? Array.Empty<VirtualDiskInfo>()) _api.DeleteVirtualDisk(cur.Name, v.Name);
-        _api.DeletePool(cur.Name);
+        foreach (var v in cur.VirtualDisks ?? Array.Empty<VirtualDiskInfo>()) _api.DeleteVirtualDisk(cur, v);
+        _api.DeletePool(cur);
     }, ct);
 
     private static string Key(PoolMemberInfo m) => $"{m.DiskNumber}|{m.UniqueId}|{m.SizeBytes}";

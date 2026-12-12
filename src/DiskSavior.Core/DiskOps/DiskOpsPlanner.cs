@@ -115,10 +115,10 @@ public sealed class DiskOpsPlanner
     private void CheckFormat(VolumeFileSystem fs, bool devDrive, bool integrity, long length, string? label)
     {
         if (devDrive && fs != VolumeFileSystem.ReFS) throw Err("discos.err.devdrive.refs");
-        if (devDrive && length < DevDriveMinBytes) throw Err("discos.err.devdrive.tamano", Size(DevDriveMinBytes), Size(length));
+        if (devDrive && length < DevDriveMinBytes) throw Err("discos.err.devdrive.tamano", ByteFormat.FormatCeil(DevDriveMinBytes), ByteFormat.FormatFloor(length));
         if (fs == VolumeFileSystem.ReFS && !devDrive && WindowsEdition.NoPlainRefs(_edition)) throw Err("discos.err.refs.cliente");
         if (integrity && fs != VolumeFileSystem.ReFS) throw Err("discos.err.integridad.refs");
-        if (fs == VolumeFileSystem.Fat32 && length > Fat32MaxBytes) throw Err("discos.err.fat32.grande", Size(Fat32MaxBytes), Size(length));
+        if (fs == VolumeFileSystem.Fat32 && length > Fat32MaxBytes) throw Err("discos.err.fat32.grande", ByteFormat.FormatFloor(Fat32MaxBytes), ByteFormat.FormatCeil(length));
         CheckLabel(label, FsName(fs));
     }
 
@@ -237,14 +237,17 @@ public sealed class DiskOpsPlanner
         if (pv.Marks.HasFlag(LayoutMarks.BitLocker)) throw Err("discos.err.bitlocker.tamano", r.Partition.Number);
         if (pv.Kind is not (PartitionKind.Basic or PartitionKind.Unknown) || string.IsNullOrEmpty(pv.Info.FileSystem))
             throw Err("discos.err.tamano.tipo", r.Partition.Number);
-        if (r.NewLength <= 0) throw Err("discos.err.largo.minimo");
-        if (r.NewLength == pv.Info.Length) throw Err("discos.err.tamano.igual");
+        // Windows trabaja en MiB: un largo que no es múltiplo se alinea al MiB más cercano, y un cambio de menos de 1 MiB no hace nada y se rechaza.
+        long aligned = (r.NewLength + MiB / 2) / MiB * MiB;
+        if (aligned < MiB) throw Err("discos.err.largo.minimo");
+        if (Math.Abs(aligned - pv.Info.Length) < MiB) throw Err("discos.err.tamano.igual");
+        r = r with { NewLength = aligned };
         var warnings = new List<string>();
         if (_supportedSize is not null)
         {
             var (min, max) = _supportedSize(r.Partition);
-            if (r.NewLength < min) throw Err("discos.err.tamano.menor", Size(r.NewLength), Size(min));
-            if (r.NewLength > max) throw Err("discos.err.tamano.mayor", Size(r.NewLength), Size(max));
+            if (r.NewLength < min) throw Err("discos.err.tamano.menor", ByteFormat.FormatFloor(r.NewLength), ByteFormat.FormatCeil(min));
+            if (r.NewLength > max) throw Err("discos.err.tamano.mayor", ByteFormat.FormatCeil(r.NewLength), ByteFormat.FormatFloor(max));
         }
         bool shrink = r.NewLength < pv.Info.Length;
         if (shrink) warnings.Add(_t("discos.aviso.achicar"));
@@ -316,6 +319,7 @@ public sealed class DiskOpsPlanner
         if (dv.Disk.Style != PartitionStyleKind.Mbr) throw Err("discos.err.activa.mbr", dv.Disk.Number);
         if (pv.Info.IsActive) throw Err("discos.err.activa.ya", r.Partition.Number);
         if (pv.Kind != PartitionKind.Basic) throw Err("discos.err.activa.tipo", r.Partition.Number);
+        RejectProtected(dv); // otra partición activa en el disco de arranque MBR = la PC no arranca
         var warnings = new List<string> { _t("discos.aviso.activa.arranque") };
         return new DiskOpPlan(r, _t("discos.plan.activa", PartName(r.Partition, pv)),
                               new[] { _t("discos.paso.activa", r.Partition.Number) }, warnings, false);

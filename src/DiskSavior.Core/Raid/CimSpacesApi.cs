@@ -82,6 +82,25 @@ public sealed class CimSpacesApi : ISpacesApi
     private static string Operational(object? v) => v is ushort[] a && a.Length > 0
         ? a[0] switch { 2 => "OK", 3 => "Degraded", 5 => "PredictiveFailure", 10 => "Stopped", _ => a[0].ToString() } : "Unknown";
 
+    /// <summary>Identificador estable del pool o del disco virtual (UniqueId, o ObjectId si no hay): el nombre se puede repetir.</summary>
+    private static string? IdOf(ManagementBaseObject o) => TrimOrNull(o["UniqueId"]) ?? TrimOrNull(o["ObjectId"]);
+
+    /// <summary>Copias en la convención de la app: simple 1; espejo 2 o 3 (NumberOfDataCopies); paridad 2 = simple, 3 = doble (PhysicalDiskRedundancy + 1).
+    /// NumberOfDataCopies vale 1 en paridad: usarlo hacía listar "Doble paridad" para una paridad simple.</summary>
+    internal static int Copies(ManagementBaseObject vd, ResiliencyKind kind)
+    {
+        int? red = vd["PhysicalDiskRedundancy"] is { } r ? Convert.ToInt32(r) : null;
+        int? nc = vd["NumberOfDataCopies"] is { } c ? Convert.ToInt32(c) : null;
+        return CopiesFrom(kind, red, nc);
+    }
+
+    internal static int CopiesFrom(ResiliencyKind kind, int? physicalDiskRedundancy, int? numberOfDataCopies) => kind switch
+    {
+        ResiliencyKind.Simple => 1,
+        ResiliencyKind.Parity => Math.Max(2, (physicalDiskRedundancy ?? 1) + 1),
+        _ => Math.Max(2, numberOfDataCopies is > 1 ? numberOfDataCopies.Value : (physicalDiskRedundancy ?? 1) + 1),
+    };
+
     public IReadOnlyList<StoragePoolInfo> Pools()
     {
         var result = new List<StoragePoolInfo>();
@@ -106,12 +125,11 @@ public sealed class CimSpacesApi : ISpacesApi
                                 using (d) diskNumber = Convert.ToInt32(d["Number"]);
                         }
                         catch (ManagementException) { /* el disco virtual no tiene disco visible (desconectado) */ }
-                        vdisks.Add(new VirtualDiskInfo(Trim(vd["FriendlyName"]), kind,
-                            vd["NumberOfDataCopies"] is { } nc ? Convert.ToInt32(nc) : 1, Long(vd["Size"]), Long(vd["FootprintOnPool"]),
-                            vd["ProvisioningType"] is { } pt && Convert.ToInt32(pt) == 1, Health(vd["HealthStatus"]), Operational(vd["OperationalStatus"]), diskNumber));
+                        vdisks.Add(new VirtualDiskInfo(Trim(vd["FriendlyName"]), kind, Copies(vd, kind), Long(vd["Size"]), Long(vd["FootprintOnPool"]),
+                            vd["ProvisioningType"] is { } pt && Convert.ToInt32(pt) == 1, Health(vd["HealthStatus"]), Operational(vd["OperationalStatus"]), diskNumber, IdOf(vd)));
                     }
                 result.Add(new StoragePoolInfo(Trim(pool["FriendlyName"]), Long(pool["Size"]), Long(pool["AllocatedSize"]),
-                    members.Select(m => m.DiskNumber).OrderBy(x => x).ToList(), vdisks, members));
+                    members.Select(m => m.DiskNumber).OrderBy(x => x).ToList(), vdisks, members, IdOf(pool)));
             }
         }
         return result;
@@ -161,32 +179,39 @@ public sealed class CimSpacesApi : ISpacesApi
         finally { ss?.Dispose(); }
     }
 
-    private static ManagementObject? FindPool(ManagementScope scope, string name)
+    /// <summary>Busca el pool por id (si se conoce) y solo si no, por nombre. Con dos pools del mismo nombre y sin id, no adivina: falla.</summary>
+    private static ManagementObject? FindPool(ManagementScope scope, string name, string? id)
     {
-        ManagementObject? found = null;
+        ManagementObject? found = null; int byName = 0;
         foreach (ManagementObject p in Query(scope, "SELECT * FROM MSFT_StoragePool WHERE IsPrimordial = FALSE"))
         {
-            if (found is null && string.Equals(Trim(p["FriendlyName"]), name, StringComparison.OrdinalIgnoreCase)) found = p; else p.Dispose();
+            bool match = id is not null ? string.Equals(IdOf(p), id, StringComparison.OrdinalIgnoreCase)
+                                        : string.Equals(Trim(p["FriendlyName"]), name, StringComparison.OrdinalIgnoreCase);
+            if (match) byName++;
+            if (match && found is null) found = p; else p.Dispose();
         }
+        if (id is null && byName > 1) { found?.Dispose(); throw new IOException($"Hay {byName} pools llamados '{name}': no sé cuál es. No toqué nada."); }
         return found;
     }
 
-    private static ManagementObject? FindVirtualDisk(ManagementObject pool, string name)
+    private static ManagementObject? FindVirtualDisk(ManagementObject pool, string name, string? id)
     {
         ManagementObject? found = null;
         foreach (ManagementObject v in pool.GetRelated("MSFT_VirtualDisk", "MSFT_StoragePoolToVirtualDisk", null, null, null, null, false, null))
         {
-            if (found is null && string.Equals(Trim(v["FriendlyName"]), name, StringComparison.OrdinalIgnoreCase)) found = v; else v.Dispose();
+            bool match = id is not null ? string.Equals(IdOf(v), id, StringComparison.OrdinalIgnoreCase)
+                                        : string.Equals(Trim(v["FriendlyName"]), name, StringComparison.OrdinalIgnoreCase);
+            if (match && found is null) found = v; else v.Dispose();
         }
         return found;
     }
 
     // ------------------------------------------------------------ disco virtual
 
-    public int CreateVirtualDisk(string pool, string name, ResiliencyKind resiliency, int dataCopies, int columns, long sizeBytes, bool thin)
+    public VirtualDiskCreated CreateVirtualDisk(string pool, string? poolId, string name, ResiliencyKind resiliency, int dataCopies, int columns, long sizeBytes, bool thin)
     {
         var scope = Scope();
-        using var p = FindPool(scope, pool) ?? throw new IOException($"No existe el pool '{pool}'.");
+        using var p = FindPool(scope, pool, poolId) ?? throw new IOException($"No existe el pool '{pool}'.");
         var args = new List<(string, object)>
         {
             ("FriendlyName", name), ("Size", (ulong)sizeBytes),
@@ -219,10 +244,10 @@ public sealed class CimSpacesApi : ISpacesApi
         var until = DateTime.UtcNow.AddSeconds(60);
         while (true)
         {
-            using var vd = FindVirtualDisk(p, name);
+            using var vd = FindVirtualDisk(p, name, null);
             if (vd is not null)
                 foreach (ManagementObject d in vd.GetRelated("MSFT_Disk", "MSFT_VirtualDiskToDisk", null, null, null, null, false, null))
-                    using (d) return Convert.ToInt32(d["Number"]);
+                    using (d) return new VirtualDiskCreated(Convert.ToInt32(d["Number"]), Long(vd["Size"]));
             if (DateTime.UtcNow > until) throw new IOException($"Creé el disco virtual '{name}' pero Windows no le muestra un disco (revisá con: raid list).");
             Thread.Sleep(1000);
             DiskTools.RefreshStorage();
@@ -274,17 +299,17 @@ public sealed class CimSpacesApi : ISpacesApi
 
     // ------------------------------------------------------------ borrado
 
-    public void DeleteVirtualDisk(string pool, string name)
+    public void DeleteVirtualDisk(StoragePoolInfo pool, VirtualDiskInfo disk)
     {
         var scope = Scope();
-        using var p = FindPool(scope, pool) ?? throw new IOException($"No existe el pool '{pool}'.");
-        using var vd = FindVirtualDisk(p, name) ?? throw new IOException($"No existe el disco virtual '{name}' en el pool '{pool}'.");
+        using var p = FindPool(scope, pool.Name, pool.Id) ?? throw new IOException($"No existe el pool '{pool.Name}'.");
+        using var vd = FindVirtualDisk(p, disk.Name, disk.Id) ?? throw new IOException($"No existe el disco virtual '{disk.Name}' en el pool '{pool.Name}'.");
         Call(vd, "DeleteObject");
     }
 
-    public void DeletePool(string name)
+    public void DeletePool(StoragePoolInfo pool)
     {
-        using var p = FindPool(Scope(), name) ?? throw new IOException($"No existe el pool '{name}'.");
+        using var p = FindPool(Scope(), pool.Name, pool.Id) ?? throw new IOException($"No existe el pool '{pool.Name}'.");
         Call(p, "DeleteObject");
     }
 }

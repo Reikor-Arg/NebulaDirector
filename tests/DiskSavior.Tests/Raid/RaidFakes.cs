@@ -25,27 +25,35 @@ internal sealed class FakeSpacesApi : ISpacesApi
     {
         Rec($"CreatePool:{name}:{string.Join(",", disks.Select(d => d.Number))}", "CreatePool");
         PoolList.Add(new StoragePoolInfo(name, disks.Sum(d => d.SizeBytes), 0, disks.Select(d => d.Number).ToList(), new List<VirtualDiskInfo>(),
-            disks.Select(d => new PoolMemberInfo(d.Number, d.Model, d.Serial, d.UniqueId, d.SizeBytes)).ToList()));
+            disks.Select(d => new PoolMemberInfo(d.Number, d.Model, d.Serial, d.UniqueId, d.SizeBytes)).ToList(), "pool-" + name));
     }
 
-    public int CreateVirtualDisk(string pool, string name, ResiliencyKind resiliency, int dataCopies, int columns, long sizeBytes, bool thin)
+    public long? CreatedSizeOverride { get; set; }
+    public List<string> DeletedIds { get; } = new();
+
+    public VirtualDiskCreated CreateVirtualDisk(string pool, string? poolId, string name, ResiliencyKind resiliency, int dataCopies, int columns, long sizeBytes, bool thin)
     {
         Rec($"CreateVirtualDisk:{pool}:{name}:{resiliency}:{dataCopies}:{columns}:{sizeBytes}:{thin}", "CreateVirtualDisk");
         var i = PoolList.FindIndex(p => p.Name == pool);
-        var vd = new VirtualDiskInfo(name, resiliency, dataCopies, sizeBytes, sizeBytes * 2, thin, "Healthy", "OK", 9);
+        var vd = new VirtualDiskInfo(name, resiliency, dataCopies, CreatedSizeOverride ?? sizeBytes, sizeBytes * 2, thin, "Healthy", "OK", 9, "vd-" + name);
         PoolList[i] = PoolList[i] with { VirtualDisks = PoolList[i].VirtualDisks!.Append(vd).ToList() };
-        return 9;
+        return new VirtualDiskCreated(9, CreatedSizeOverride ?? sizeBytes);
     }
 
     public void InitializeAndFormat(int diskNumber, VolumeFileSystem fs, string label, char? letter) =>
         Rec($"InitializeAndFormat:{diskNumber}:{fs}:{label}:{letter}", "InitializeAndFormat");
 
-    public void DeleteVirtualDisk(string pool, string name) => Rec($"DeleteVirtualDisk:{pool}:{name}", "DeleteVirtualDisk");
-
-    public void DeletePool(string name)
+    public void DeleteVirtualDisk(StoragePoolInfo pool, VirtualDiskInfo disk)
     {
-        Rec($"DeletePool:{name}", "DeletePool");
-        PoolList.RemoveAll(p => p.Name == name);
+        Rec($"DeleteVirtualDisk:{pool.Name}:{disk.Name}", "DeleteVirtualDisk");
+        DeletedIds.Add(disk.Id ?? "-");
+    }
+
+    public void DeletePool(StoragePoolInfo pool)
+    {
+        Rec($"DeletePool:{pool.Name}", "DeletePool");
+        DeletedIds.Add(pool.Id ?? "-");
+        PoolList.RemoveAll(p => pool.Id is not null ? p.Id == pool.Id : p.Name == pool.Name);
     }
 }
 

@@ -4,6 +4,24 @@ namespace DiskSavior.Core.Health;
 
 internal static class SmartClassifier
 {
+    /// <summary>
+    /// Lo mismo que <see cref="Classify(SmartData)"/> más la regla común a `health`, al chequeo previo de Copia/Clon y a la ventana:
+    /// sin atributos SMART, sin log NVMe y sin ningún contador, el "Healthy" de Windows no alcanza para decir Sano (típico de un USB): Desconocido.
+    /// Un Warning/Unhealthy de Windows se respeta igual.
+    /// </summary>
+    public static (HealthStatus Status, List<HealthFinding> Findings) Classify(HealthSnapshot s, int attributeCount)
+    {
+        var r = Classify(s.Data);
+        var d = s.Data;
+        bool sinDatos = attributeCount == 0 && s.Nvme is null
+            && d.PredictFailure is null && d.WearPercent is null && d.TemperatureC is null && d.PowerOnHours is null
+            && d.ReadErrorsUncorrected is null && d.WriteErrorsUncorrected is null && d.Reallocated is null && d.Pending is null
+            && d.Uncorrectable is null && d.ReportedUncorrectable is null && d.NvmeCriticalWarning is null && d.NvmeMediaErrors is null;
+        if (sinDatos && r.Status == HealthStatus.Ok)
+            return (HealthStatus.Unknown, new List<HealthFinding> { new(HealthFindingCodes.Unreadable) });
+        return r;
+    }
+
     public static (HealthStatus Status, List<HealthFinding> Findings) Classify(SmartData d)
     {
         var findings = new List<HealthFinding>();

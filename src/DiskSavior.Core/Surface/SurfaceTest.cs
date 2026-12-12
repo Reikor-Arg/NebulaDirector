@@ -51,6 +51,7 @@ public sealed class SurfaceTest : ISurfaceTest
         long badBlocks = 0, slowBlocks = 0, done = 0;
         bool completed = true;
         var total = Stopwatch.StartNew();
+        long lastOkOff = -1; int lastOkLen = 0;
 
         using var reader = _open(disk);
         for (long i = 0; i < count; i++)
@@ -64,9 +65,19 @@ public sealed class SurfaceTest : ISurfaceTest
                 ms[i] = t.TotalMilliseconds;
                 if (t.TotalMilliseconds > _opt.SlowMs) { states[i] = SurfaceBlockState.Slow; slowBlocks++; }
                 else states[i] = SurfaceBlockState.Ok;
+                lastOkOff = off; lastOkLen = len;
             }
             catch (IOException e)
             {
+                // Si el último tramo que se leyó bien ahora tampoco se lee, no es un sector malo: el dispositivo desapareció (USB sacado).
+                // Lo que falta no se cuenta como sectores ilegibles: queda Pendiente y la prueba termina Incompleta.
+                if (lastOkOff >= 0 && !Responds(reader, lastOkOff, lastOkLen))
+                {
+                    progress.Log(Contracts.LogLevel.Error,
+                        $"El disco {disk.Number} dejó de responder en el byte {off} (¿se desconectó?): la prueba queda incompleta; el resto no se cuenta como sectores malos. {e.Message}");
+                    completed = false;
+                    break;
+                }
                 states[i] = SurfaceBlockState.Error; badBlocks++;
                 int antes = bad.Count;
                 Bisect(reader, off, len, sector, bad, ref truncated, ct);
@@ -82,6 +93,12 @@ public sealed class SurfaceTest : ISurfaceTest
         var read = ms.Where((_, k) => states[k] is SurfaceBlockState.Ok or SurfaceBlockState.Slow).ToList();
         var detail = new SurfaceDetail(ms, bad, truncated, read.Count == 0 ? 0 : read.Max(), read.Count == 0 ? 0 : read.Average(), total.Elapsed);
         return (new SurfaceResult(new SurfaceMap(bs, states), badBlocks, slowBlocks, completed), detail);
+    }
+
+    private static bool Responds(IBlockReader r, long off, int len)
+    {
+        try { r.Read(off, len); return true; }
+        catch (IOException) { return false; }
     }
 
     /// <summary>Parte el tramo ilegible en mitades alineadas hasta llegar al sector. Un tramo que ya no falla (error intermitente) no se anota.</summary>

@@ -70,6 +70,7 @@ public sealed class WmiStorageApi : IStorageApi
     public CreatedPartition CreatePartition(DiskInfo disk, long offset, long length, VolumeFileSystem? fs)
     {
         bool gpt = disk.Style == PartitionStyleKind.Gpt;
+        ManagementBaseObject? created = null;
         DiskTools.WithDisk(Scope(), disk, d =>
         {
             var args = new List<(string, object)>
@@ -78,11 +79,14 @@ public sealed class WmiStorageApi : IStorageApi
             };
             if (gpt) args.Add(("GptType", "{" + GptBasic + "}"));
             else args.Add(("MbrType", (ushort)(fs == VolumeFileSystem.Fat32 ? 0x0C : 0x07)));
-            Call(d, "CreatePartition", args.ToArray());
+            created = Call(d, "CreatePartition", args.ToArray());
             return 0;
         });
-        var (n, _) = DiskTools.WaitPartition(disk.Number, offset, 120);
-        return new CreatedPartition(n, offset);
+        // Windows puede alinear o mover la partición: se devuelve el offset REAL (el que informa la partición creada), no el pedido.
+        long real = offset;
+        if (created?["CreatedPartition"] is ManagementBaseObject cp && cp["Offset"] is { } o && Convert.ToInt64(o) > 0) real = Convert.ToInt64(o);
+        var (n, _) = DiskTools.WaitPartition(disk.Number, real, 120);
+        return new CreatedPartition(n, real);
     }
 
     public void DeletePartition(PartitionRef p) => WithPartition(p, o => { Call(o, "DeleteObject"); return 0; });
@@ -162,6 +166,10 @@ public sealed class WmiStorageApi : IStorageApi
         letter = char.ToUpperInvariant(letter);
         if (letter is < 'A' or > 'Z') throw new ArgumentException($"Letra inválida: {letter}");
         AssertPartition(p);
+        // format.com formatea por letra: justo antes se comprueba que esa letra sea el volumen de la partición validada (no otra que la ganó de mano).
+        var volume = CurrentVolumePath(p) ?? throw new IOException($"La partición {p.Number} del disco {p.Disk.Number} no tiene volumen: no formateo.");
+        if (CurrentLetter(p) != letter || !string.Equals(VolumeOfLetter(letter), volume, StringComparison.OrdinalIgnoreCase))
+            throw new IOException($"La letra {letter}: ya no apunta a la partición {p.Number} del disco {p.Disk.Number}. No formateé nada.");
         var exe = DiskTools.SystemExe("format.com");
         // format.com no acepta "/V:etiqueta" entre comillas (devuelve 4): sin espacios ni símbolos va así; si no, se pone después.
         bool inline = !string.IsNullOrEmpty(label) && SafeInlineLabel(label);
@@ -170,6 +178,16 @@ public sealed class WmiStorageApi : IStorageApi
         if (r.ExitCode != 0) throw new IOException($"format.com devolvió {r.ExitCode}: {r.Output.Trim()}");
         if (!string.IsNullOrEmpty(label) && !inline && !SetVolumeLabelW(letter + @":\", label))
             throw new IOException($"Formateé el Dev Drive pero SetVolumeLabelW falló: error {Marshal.GetLastWin32Error()}.");
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetVolumeNameForVolumeMountPointW(string mountPoint, System.Text.StringBuilder volumeName, int bufferLength);
+
+    /// <summary>El nombre de volumen (\?\Volume{GUID}\) al que apunta hoy la letra, o null.</summary>
+    private static string? VolumeOfLetter(char letter)
+    {
+        var sb = new System.Text.StringBuilder(64);
+        return GetVolumeNameForVolumeMountPointW(letter + @":\", sb, sb.Capacity) ? sb.ToString() : null;
     }
 
     public static bool SafeInlineLabel(string label) => label.Length > 0 && label.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.');

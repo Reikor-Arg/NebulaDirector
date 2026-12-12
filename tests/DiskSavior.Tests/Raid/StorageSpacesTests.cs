@@ -126,6 +126,42 @@ public class StorageSpacesTests
     }
 
     [Fact]
+    public async Task BorraPorIdYNoPorNombreConDosPoolsDelMismoNombre()
+    {
+        var (s, api, disks, _) = Make(8, 12);
+        await s.CreateSpaceAsync(Spec(), disks, CancellationToken.None);
+        var mio = s.ListPools().Single();
+        // otro pool con el mismo nombre y otro Id, primero en la lista
+        api.PoolList.Insert(0, mio with { Id = "pool-OTRO", Members = null, DiskNumbers = new[] { 77 }, VirtualDisks = new List<VirtualDiskInfo>() });
+        api.DeletedIds.Clear();
+        await s.DeleteAsync(mio, CancellationToken.None);
+        Assert.All(api.DeletedIds, id => Assert.NotEqual("pool-OTRO", id));
+        Assert.Contains("pool-OTRO", api.PoolList.Select(p => p.Id));
+        Assert.DoesNotContain(mio.Id, api.PoolList.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task AvisaSiUnFixedSalioMasChicoQueLoPedido()
+    {
+        var (s, api, disks, _) = Make(8, 12);
+        api.CreatedSizeOverride = 4 * GiB;
+        var avisos = new List<string>();
+        s.Notice += avisos.Add;
+        await s.CreateSpaceAsync(Spec(), disks, CancellationToken.None);
+        Assert.Single(avisos);
+        Assert.StartsWith("raid.aviso.tamano.menor", avisos[0]);
+    }
+
+    [Theory]
+    [InlineData(ResiliencyKind.Parity, 1, 1, 2)]   // paridad simple: NumberOfDataCopies vale 1
+    [InlineData(ResiliencyKind.Parity, 2, 1, 3)]   // doble paridad
+    [InlineData(ResiliencyKind.Mirror, 1, 2, 2)]
+    [InlineData(ResiliencyKind.Mirror, 2, 3, 3)]
+    [InlineData(ResiliencyKind.Simple, 0, 1, 1)]
+    public void LeeLasCopiasDeParidadPorRedundancia(ResiliencyKind k, int redundancia, int copiasWindows, int esperado) =>
+        Assert.Equal(esperado, CimSpacesApi.CopiesFrom(k, redundancia, copiasWindows));
+
+    [Fact]
     public async Task NoBorraSiElPoolCambioDeMiembros()
     {
         var (s, api, disks, _) = Make(8, 12);

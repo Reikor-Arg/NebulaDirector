@@ -22,4 +22,19 @@ public static class ByteFormat
         if (bytes < 0) v = -v;
         return i == 0 ? $"{bytes.ToString(cultura)} B" : v.ToString("0.##", cultura) + " " + Unidades[i];
     }
+
+    /// <summary>Como <see cref="Format(long)"/> pero truncando (nunca sube): para un valor que "no llega" a un mínimo (49,996 GB no se muestra como 50 GB).</summary>
+    public static string FormatFloor(long bytes) => Rounded(bytes, Math.Floor);
+
+    /// <summary>Como <see cref="Format(long)"/> pero redondeando hacia arriba: para el mínimo que se pide (nunca muestra menos de lo necesario).</summary>
+    public static string FormatCeil(long bytes) => Rounded(bytes, Math.Ceiling);
+
+    private static string Rounded(long bytes, Func<double, double> round)
+    {
+        if (bytes <= 0) return Format(bytes);
+        double v = bytes; var i = 0;
+        while (v >= 1024 && i < Unidades.Length - 1) { v /= 1024; i++; }
+        if (i == 0) return Format(bytes);
+        return (round(v * 100) / 100).ToString("0.##", Culture) + " " + Unidades[i];
+    }
 }

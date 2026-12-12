@@ -14,8 +14,14 @@ public sealed record ChkdskSummary(ChkdskOutcome Outcome, long BadSectorKb, bool
 public static partial class ChkdskOutput
 {
     // Frases de chkdsk en es/en. Si Windows está en otro idioma, decide el código de salida.
-    [GeneratedRegex(@"next time the system restarts|pr[oó]ximo reinicio|siguiente reinicio|se comprobar[aá] .*reinici|se programar[aá]|will be checked", RegexOptions.IgnoreCase)]
+    // Solo la CONFIRMACION real ("This volume will be checked the next time the system restarts"), no la pregunta
+    // "Would you like to schedule this volume to be checked the next time the system restarts? (Y/N)".
+    [GeneratedRegex(@"volume will be checked|se comprobar[aá] (este|el) volumen|volumen se comprobar[aá]", RegexOptions.IgnoreCase)]
     private static partial Regex Scheduled();
+
+    // Pregunta de chkdsk con su "(Y/N)" / "(S/N)": "desmontar a la fuerza" o "programar para el reinicio".
+    [GeneratedRegex(@"\((?<si>[A-Za-z])/(?<no>[A-Za-z])\)")]
+    private static partial Regex YesNoQuestion();
 
     [GeneratedRegex(@"cannot run because|cannot lock current drive|no se puede ejecutar|no puede ejecutarse|no se puede bloquear", RegexOptions.IgnoreCase)]
     private static partial Regex CannotRun();
@@ -23,10 +29,10 @@ public static partial class ChkdskOutput
     [GeneratedRegex(@"has made corrections|ha corregido|made corrections|correcciones en el sistema", RegexOptions.IgnoreCase)]
     private static partial Regex Corrected();
 
-    [GeneratedRegex(@"found problems|encontr[oó] problemas|se encontraron problemas|found errors|errors found|se encontraron errores", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"found problems|encontr[oó] problemas|ha encontrado problemas|se encontraron problemas|found errors|errors found|se encontraron errores", RegexOptions.IgnoreCase)]
     private static partial Regex Problems();
 
-    [GeneratedRegex(@"no problems|no ha encontrado problemas|no se encontraron problemas|found no problems", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"no problems|found no problems|no ha encontrado (problemas|ning[uú]n problema)|no encontr[oó] (problemas|ning[uú]n problema)|no se encontraron problemas", RegexOptions.IgnoreCase)]
     private static partial Regex NoProblems();
 
     // Validado en la VM (Windows 11 Pro): /spotfix en un volumen sano sale con 3 y dice "0 corruption records processed".
@@ -35,6 +41,15 @@ public static partial class ChkdskOutput
 
     [GeneratedRegex(@"(?<n>\d[\d.,]*)\s*KB\s+(in|en)\s+(bad sectors|sectores defectuosos)", RegexOptions.IgnoreCase)]
     private static partial Regex BadSectors();
+
+    // Primero NoProblems: "no encontró problemas" / "found no problems" también contiene la frase de Problems.
+    private static bool HasProblems(string output) => !NoProblems().IsMatch(output) && Problems().IsMatch(output);
+
+    /// <summary>La salida trae una pregunta (Y/N) sin la confirmación de que quedó programado: chkdsk la contestó con No (stdin vacío).</summary>
+    public static bool UnansweredQuestion(string output) => YesNoQuestion().IsMatch(output) && !Scheduled().IsMatch(output);
+
+    /// <summary>La letra de "sí" de la pregunta (Y/N) o (S/N), en el idioma real de la salida de chkdsk.</summary>
+    public static string? YesLetter(string output) => YesNoQuestion().Match(output) is { Success: true } m ? m.Groups["si"].Value : null;
 
     public static ChkdskSummary Parse(string output, int exitCode)
     {
@@ -47,10 +62,11 @@ public static partial class ChkdskOutput
         }
         ChkdskOutcome o; bool note = false;
         if (Scheduled().IsMatch(output)) o = ChkdskOutcome.ScheduledOnRestart;
+        else if (UnansweredQuestion(output)) o = ChkdskOutcome.CouldNotRun;
         else if (CannotRun().IsMatch(output) && exitCode != 0 && exitCode != 1) o = ChkdskOutcome.CouldNotRun;
         else
         {
-            note = exitCode == 3 && ZeroRecords().IsMatch(output) && kb == 0 && !Problems().IsMatch(output);
+            note = exitCode == 3 && ZeroRecords().IsMatch(output) && kb == 0 && !HasProblems(output);
             o = note ? ChkdskOutcome.Clean : exitCode switch
             {
                 0 => ChkdskOutcome.Clean,
@@ -58,7 +74,7 @@ public static partial class ChkdskOutput
                 2 => ChkdskOutcome.ErrorsFound,
                 _ => ChkdskOutcome.CouldNotRun,
             };
-            if (o == ChkdskOutcome.Clean && Problems().IsMatch(output) && !NoProblems().IsMatch(output)) o = ChkdskOutcome.ErrorsFound;
+            if (o == ChkdskOutcome.Clean && HasProblems(output)) o = ChkdskOutcome.ErrorsFound;
             if (o == ChkdskOutcome.Clean && Corrected().IsMatch(output)) o = ChkdskOutcome.Repaired;
         }
         return new ChkdskSummary(o, kb, note);
@@ -121,10 +137,23 @@ public sealed class VolumeCheck : IVolumeCheck
                 progress.Log(Contracts.LogLevel.Warning, $"{target} es el volumen del sistema: /f /r no puede correr ahora, queda programado para el próximo reinicio.");
             progress.Log(Contracts.LogLevel.Info, $"chkdsk {args}");
             progress.Report(new ProgressInfo("Chequeo", target, 0, 1, 0, 1, 0));
-            // Sin stdin redirigido chkdsk puede quedar esperando una respuesta; /f contesta "sí" a "¿desmontar / programar?".
-            string yes = CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "es" ? "S" : "Y";
-            string? stdin = mode == VolumeCheckMode.Fix ? $"{yes}\r\n{yes}\r\n" : "";
-            var r = _runner.Run(_chkdsk, args, stdin, MaxMs);
+            // stdin cerrado y vacío: chkdsk contesta "No" a toda pregunta (desmontar / programar). Nunca queda esperando.
+            var r = _runner.Run(_chkdsk, args, "", MaxMs, ct);
+            if (ChkdskOutput.UnansweredQuestion(r.Output))
+            {
+                if (mode == VolumeCheckMode.Fix && ChkdskOutput.YesLetter(r.Output) is { } yes)
+                {
+                    // /f /r con el volumen en uso: se contesta "sí" (con la letra del idioma de la propia pregunta) para desmontar o programar.
+                    progress.Log(Contracts.LogLevel.Info, $"chkdsk pidió confirmación; contesto '{yes}' para desmontar o programar el chequeo.");
+                    r = _runner.Run(_chkdsk, args, $"{yes}\r\n{yes}\r\n", MaxMs, ct);
+                }
+                else
+                {
+                    const string nota = "No se pudo bloquear el volumen: chkdsk no corrió y no se programó nada. Para programarlo en el próximo reinicio usá el modo --fix.";
+                    progress.Log(Contracts.LogLevel.Warning, nota);
+                    r = r with { StdOut = r.StdOut + Environment.NewLine + nota };
+                }
+            }
             progress.Report(new ProgressInfo("Chequeo", target, 1, 1, 1, 1, 0));
             return new VolumeCheckResult(r.ExitCode, r.Output);
         }, CancellationToken.None);

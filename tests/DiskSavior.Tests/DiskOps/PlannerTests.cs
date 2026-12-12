@@ -339,4 +339,34 @@ public class PlannerTests
         Assert.False(pl.Plan(new SetActive(Ref(mbr, 2))).Destructive);
         Assert.StartsWith("discos.err.activa.ya", Err(() => pl.Plan(new SetActive(Ref(mbr, 1)))));
     }
+
+    [Fact]
+    public void NoSeMarcaActivaOtraParticionDelDiscoDeArranque()
+    {
+        var sistema = DataDisk(0, boot: true, system: true, style: PartitionStyleKind.Mbr,
+            parts: new[] { Part(1, 1, 100, "C", "NTFS", null, 7, active: true), Part(2, 101, 100, "D", "NTFS", null, 7) });
+        Assert.StartsWith("discos.err.sistema", Err(() => Planner(sistema).Planner.Plan(new SetActive(Ref(sistema, 2)))));
+    }
+
+    [Fact]
+    public void ResizeAlineaAMibYRechazaCambiosMenoresAUnMib()
+    {
+        var d = DataDisk();
+        var pl = Planner(d, size: _ => (1L << 20, 100 * GiB)).Planner;
+        Assert.StartsWith("discos.err.tamano.igual", Err(() => pl.Plan(new ResizePartition(Ref(d, 1), 10 * GiB - 512 * 1024))));
+        Assert.StartsWith("discos.err.tamano.igual", Err(() => pl.Plan(new ResizePartition(Ref(d, 1), 10 * GiB + 1))));
+        Assert.StartsWith("discos.err.largo.minimo", Err(() => pl.Plan(new ResizePartition(Ref(d, 1), 1000))));
+        var plan = pl.Plan(new ResizePartition(Ref(d, 1), 6 * GiB + 12345));
+        Assert.Equal(6 * GiB, ((ResizePartition)plan.Request).NewLength);
+    }
+
+    [Fact]
+    public void ElMensajeDeMinimoDeDevDriveNoRedondeaA50()
+    {
+        var d = DataDisk(parts: new[] { Part(1, 1, 51190, "E", "NTFS") });   // 49,99 GB
+        var pro = Planner(d).Planner;
+        var msg = Err(() => pro.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null, DevDrive: true)));
+        Assert.StartsWith("discos.err.devdrive.tamano", msg);
+        Assert.Contains("49.99 GB", msg);
+    }
 }

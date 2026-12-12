@@ -199,7 +199,7 @@ internal static class PlanesRaid
         (ResiliencyKind.Simple, _) => "raid.tipo.simple",
         (ResiliencyKind.Mirror, 2) => "raid.tipo.espejo",
         (ResiliencyKind.Mirror, _) => "raid.tipo.espejo3",
-        (ResiliencyKind.Parity, 2) => "raid.tipo.paridad",
+        (ResiliencyKind.Parity, <= 2) => "raid.tipo.paridad",
         _ => "raid.tipo.paridad2",
     };
 }

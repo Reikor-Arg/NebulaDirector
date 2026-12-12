@@ -111,6 +111,7 @@ public static class AccionesDisponibles
         if (s.Particion is not { } p) return Motivo.SinParticion;
         if (d.Disk.Style != PartitionStyleKind.Mbr) return Motivo.SoloMbr;
         if (p.Info.IsActive || p.Kind != PartitionKind.Basic) return Motivo.NoAplica;
+        if (d.Disk.IsBoot || d.Disk.IsSystem) return Motivo.Sistema;
         return p.Marks.HasFlag(LayoutMarks.System) ? Motivo.Sistema : null;
     }
 

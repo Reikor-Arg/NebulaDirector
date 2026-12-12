@@ -7,10 +7,10 @@ public sealed record PoolMemberInfo(int DiskNumber, string Model, string? Serial
 
 /// <summary>Disco virtual de un pool. FootprintBytes = lo que ocupa de verdad en el pool (en espejo ronda 2,5 veces el tamaño por la caché).</summary>
 public sealed record VirtualDiskInfo(string Name, ResiliencyKind Resiliency, int DataCopies, long SizeBytes, long FootprintBytes, bool Thin,
-                                     string Health, string Operational, int? DiskNumber);
+                                     string Health, string Operational, int? DiskNumber, string? Id = null);
 
 public sealed record StoragePoolInfo(string Name, long SizeBytes, long AllocatedBytes, IReadOnlyList<int> DiskNumbers,
-                                     IReadOnlyList<VirtualDiskInfo>? VirtualDisks = null, IReadOnlyList<PoolMemberInfo>? Members = null);
+                                     IReadOnlyList<VirtualDiskInfo>? VirtualDisks = null, IReadOnlyList<PoolMemberInfo>? Members = null, string? Id = null);
 
 /// <summary>
 /// Qué Espacio crear. DataCopies = NumberOfDataCopies de Windows: 1 simple; 2 o 3 espejo (3 = tres vías); 2 o 3 paridad (3 = doble paridad).

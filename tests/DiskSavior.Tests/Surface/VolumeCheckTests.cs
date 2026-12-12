@@ -48,8 +48,9 @@ public class VolumeCheckTests
     {
         var (fs, _) = await Correr(Part("D"), VolumeCheckMode.Scan);
         Assert.Equal("", fs.Stdin);
+        // Fix: primero con stdin vacío (contesta "No" a todo); solo si chkdsk pregunta se contesta (ver RevisionCoreTests).
         var (ff, _) = await Correr(Part("D"), VolumeCheckMode.Fix);
-        Assert.Contains("\r\n", ff.Stdin);
+        Assert.Equal("", ff.Stdin);
     }
 
     [Fact]

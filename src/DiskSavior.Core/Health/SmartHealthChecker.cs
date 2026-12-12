@@ -8,7 +8,8 @@ public sealed class SmartHealthChecker : IHealthChecker
     public DiskHealth Check(int diskNumber)
     {
         var s = HealthCollector.Collect(diskNumber);
-        var (status, findings) = SmartClassifier.Classify(s.Data);
+        // Los atributos SMART ATA también cuentan como dato (los mismos que usa el detalle de salud).
+        var (status, findings) = SmartClassifier.Classify(s, AtaSmartParser.Parse(s.AtaAttributes, s.AtaThresholds, false).Count);
         return new DiskHealth(diskNumber, s.Model, s.Serial, status, findings);
     }
 

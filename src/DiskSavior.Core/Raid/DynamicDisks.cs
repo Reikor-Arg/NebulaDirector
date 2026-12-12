@@ -38,7 +38,11 @@ public sealed class DynamicDisks : IDynamicDisks
     public bool Supported(WindowsEditionKind edition) => !WindowsEdition.IsHome(edition);
 
 
-    private static long PerDisk(IReadOnlyList<DiskInfo> disks) => Math.Max(0, disks.Min(d => d.SizeBytes) - Margin);
+    /// <summary>Margen del disco: <see cref="Margin"/> más lo que ocupa la MSR (un GPT con solo MSR cuenta como vacío y su MSR de 128 MB sigue ahí al convertir).</summary>
+    public static long MarginOf(DiskInfo d) =>
+        Margin + (d.Partitions?.Where(ClonePlanner.IsMsr).Sum(p => p.Length) ?? 0);
+
+    private static long PerDisk(IReadOnlyList<DiskInfo> disks) => Math.Max(0, disks.Min(d => d.SizeBytes - MarginOf(d)));
 
     public DynamicPlan Plan(DynamicVolumeKind kind, IReadOnlyList<DiskInfo> disks, WindowsEditionKind edition)
     {
@@ -53,7 +57,7 @@ public sealed class DynamicDisks : IDynamicDisks
         {
             DynamicVolumeKind.Striped => per * disks.Count,
             DynamicVolumeKind.Mirrored => per,
-            _ => disks.Sum(d => Math.Max(0, d.SizeBytes - Margin)),
+            _ => disks.Sum(d => Math.Max(0, d.SizeBytes - MarginOf(d))),
         };
         var warnings = new List<string> { _t("raid.aviso.dinamico.obsoleto"), _t("raid.aviso.dinamico.convierte") };
         if (kind == DynamicVolumeKind.Striped) warnings.Add(_t("raid.aviso.stripe.sinredundancia"));
@@ -110,7 +114,7 @@ public sealed class DynamicDisks : IDynamicDisks
     }
 
     private static readonly System.Text.RegularExpressions.Regex ListDiskRow = new(
-        @"^\s*[^\d\s]+\s+(\d+)\s+.+?\s(\d+)\s+(B|KB|MB|GB|TB)\s+(\d+)\s+(B|KB|MB|GB|TB)(\s|$)",
+        @"^\s*(?:\*\s+)?[^\d\s]+\s+(\d+)\s+.+?\s(\d+)\s+(B|KB|MB|GB|TB)\s+(\d+)\s+(B|KB|MB|GB|TB)(\s|$)",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
 
     /// <summary>
@@ -130,7 +134,7 @@ public sealed class DynamicDisks : IDynamicDisks
         long best = long.MaxValue;
         foreach (var d in disks)
         {
-            long fallback = Math.Max(0, d.SizeBytes - Margin) / SpacePlanner.MiB;
+            long fallback = Math.Max(0, d.SizeBytes - MarginOf(d)) / SpacePlanner.MiB;
             long mb = free.TryGetValue(d.Number, out var f) && f > 1 ? f - 1 : fallback;
             best = Math.Min(best, mb);
         }
