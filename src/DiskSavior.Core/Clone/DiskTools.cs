@@ -34,7 +34,7 @@ internal static class DiskTools
     /// Carpeta para los guiones de diskpart con ACL solo Administradores y SYSTEM (no %TEMP%, que escribe cualquier usuario).
     /// Si ya existe con otro dueño no se confía en ella.
     /// </summary>
-    private static string PrivateScriptDir()
+    internal static string PrivateScriptDir()
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "DiskSavior", "tmp");
         var sec = new DirectorySecurity();

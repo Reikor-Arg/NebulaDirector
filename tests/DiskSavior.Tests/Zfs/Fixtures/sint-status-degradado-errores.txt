@@ -1,0 +1,13 @@
+  pool: tank
+ state: DEGRADED
+status: One or more devices could not be used because the label is missing or invalid.
+  scan: scrub repaired 12K in 00:00:05 with 3 errors on Fri Dec 11 21:20:09 2026
+config:
+
+	NAME                       STATE     READ WRITE CKSUM
+	tank                       DEGRADED     0     0     0
+	  mirror-0                 DEGRADED     0     0     0
+	    //?/Harddisk1Partition2  ONLINE       0     0     0
+	    //?/Harddisk2Partition2  UNAVAIL      0     0     0  cannot open
+
+errors: 3 data errors, use '-v' for a list

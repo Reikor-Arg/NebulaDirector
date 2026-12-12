@@ -1,0 +1,12 @@
+  pool: tank
+ state: ONLINE
+  scan: scrub in progress since Fri Dec 11 21:20:01 2026
+	1.20G scanned at 120M/s, 1.10G issued at 110M/s, 4.00G total
+	0B repaired, 27.50% done, 0 days 00:00:26 to go
+config:
+
+	NAME                       STATE     READ WRITE CKSUM
+	tank                       ONLINE       0     0     0
+	  //?/Harddisk1Partition2  ONLINE       0     0     0
+
+errors: No known data errors

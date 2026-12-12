@@ -1,0 +1,13 @@
+  pool: tank
+ state: ONLINE
+  scan: scrub repaired 0B in 00:00:00 with 0 errors on Fri Dec 11 21:13:22 2026
+remove: Evacuation of //?/Harddisk1Partition2 in progress since Fri Dec 11 21:14:30 2026
+	100M copied out of 160M at 50M/s, 62.50% done, 0h0m to go
+config:
+
+	NAME                       STATE     READ WRITE CKSUM
+	tank                       ONLINE       0     0     0
+	  //?/Harddisk1Partition2  ONLINE       0     0     0
+	  //?/Harddisk0Partition2  ONLINE       0     0     0
+
+errors: No known data errors

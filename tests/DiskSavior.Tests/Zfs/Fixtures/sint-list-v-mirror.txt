@@ -1,0 +1,4 @@
+tank	12884901888	1048576	12883853312	-	-	0	0	1.00	ONLINE	-
+	mirror-0	12884901888	1048576	12883853312	-	-	0	0	-	ONLINE	-
+	  Harddisk1Partition2	12884901888	-	-	-	-	-	-	-	ONLINE	-
+	  Harddisk2Partition2	12884901888	-	-	-	-	-	-	-	ONLINE	-

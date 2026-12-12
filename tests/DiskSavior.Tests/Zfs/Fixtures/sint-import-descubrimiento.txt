@@ -1,0 +1,21 @@
+   pool: tank
+     id: 7202308475313835760
+  state: ONLINE
+ action: The pool can be imported using its name or numeric identifier.
+ config:
+
+	tank                       ONLINE
+	  //?/Harddisk3Partition2  ONLINE
+
+   pool: datos
+     id: 11111111111111111
+  state: DEGRADED
+ status: One or more devices are missing from the system.
+ action: The pool can be imported despite missing or damaged devices.  The
+	fault tolerance of the pool may be compromised if imported.
+ config:
+
+	datos                      DEGRADED
+	  mirror-0                 DEGRADED
+	    //?/Harddisk4Partition2  ONLINE
+	    //?/Harddisk5Partition2  UNAVAIL  cannot open

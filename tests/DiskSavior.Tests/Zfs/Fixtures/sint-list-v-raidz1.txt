@@ -1,0 +1,5 @@
+data	38654705664	1048576	38653657088	-	-	0	0	1.00	ONLINE	-
+	raidz1-0	38654705664	1048576	38653657088	-	-	0	0	-	ONLINE	-
+	  Harddisk1Partition2	12884901888	-	-	-	-	-	-	-	ONLINE	-
+	  Harddisk2Partition2	12884901888	-	-	-	-	-	-	-	ONLINE	-
+	  Harddisk3Partition2	12884901888	-	-	-	-	-	-	-	ONLINE	-

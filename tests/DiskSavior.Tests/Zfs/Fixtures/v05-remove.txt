@@ -1,0 +1,16 @@
+rc=0
+  pool: tank
+ state: ONLINE
+  scan: scrub repaired 0B in 00:00:00 with 0 errors on Fri Dec 11 21:13:22 2026
+remove: Removal of vdev 0 copied 160M in 0h0m, completed on Fri Dec 11 21:14:35 2026
+	1.31K memory used for removed device mappings
+config:
+
+	NAME                       STATE     READ WRITE CKSUM
+	tank                       ONLINE       0     0     0
+	  //?/Harddisk0Partition2  ONLINE       0     0     0
+
+errors: No known data errors
+tank	5100273664	168673280	4931600384	-	-	0	3	1.00	ONLINE	-
+	indirect-0	-	-	-	-	-	-	-	-	ONLINE	-
+	Harddisk0Partition2	5368709120	168673280	4931600384	-	-	0	3	-	ONLINE	-
