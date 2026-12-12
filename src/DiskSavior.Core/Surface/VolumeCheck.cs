@@ -46,7 +46,19 @@ public static partial class ChkdskOutput
     private static bool HasProblems(string output) => !NoProblems().IsMatch(output) && Problems().IsMatch(output);
 
     /// <summary>La salida trae una pregunta (Y/N) sin la confirmación de que quedó programado: chkdsk la contestó con No (stdin vacío).</summary>
-    public static bool UnansweredQuestion(string output) => YesNoQuestion().IsMatch(output) && !Scheduled().IsMatch(output);
+    public static bool UnansweredQuestion(string output)
+    {
+        var ms = YesNoQuestion().Matches(output);
+        if (ms.Count == 0 || Scheduled().IsMatch(output)) return false;
+        // Validado en la VM: si se contestó, chkdsk sigue después de la pregunta ("(Y/N) Y", "Volume dismounted", las etapas...) y no hay que tratarla como sin contestar.
+        // Sin contestar, la salida termina en la pregunta (o en la nota propia que se le agrega).
+        var last = ms[^1];
+        var tail = output[(last.Index + last.Length)..].Trim();
+        if (tail.Length > 0 && char.IsLetter(tail[0]) && (tail.Length == 1 || char.IsWhiteSpace(tail[1]))) tail = tail[1..].Trim();
+        return tail.Length == 0 || tail.StartsWith(NoLockNote, StringComparison.Ordinal);
+    }
+
+    public const string NoLockNote = "No se pudo bloquear el volumen: chkdsk no corrió y no se programó nada. Para programarlo en el próximo reinicio usá el modo --fix.";
 
     /// <summary>La letra de "sí" de la pregunta (Y/N) o (S/N), en el idioma real de la salida de chkdsk.</summary>
     public static string? YesLetter(string output) => YesNoQuestion().Match(output) is { Success: true } m ? m.Groups["si"].Value : null;
@@ -149,7 +161,7 @@ public sealed class VolumeCheck : IVolumeCheck
                 }
                 else
                 {
-                    const string nota = "No se pudo bloquear el volumen: chkdsk no corrió y no se programó nada. Para programarlo en el próximo reinicio usá el modo --fix.";
+                    const string nota = ChkdskOutput.NoLockNote;
                     progress.Log(Contracts.LogLevel.Warning, nota);
                     r = r with { StdOut = r.StdOut + Environment.NewLine + nota };
                 }

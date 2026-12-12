@@ -19,6 +19,29 @@ public class EstadoPrivadoTests
     }
 }
 
+public class ChkdskContestadoTests
+{
+    [Fact]
+    public void UnaPreguntaContestadaYSeguidaDeLasEtapasNoEsCouldNotRun()
+    {
+        // Salida real de la VM (Windows 11 Pro, en-US): /f /r sobre un volumen en uso, contestada con Y; sale con 0.
+        var salida = "The type of the file system is NTFS.\r\n\r\nChkdsk cannot run because the volume is in use by another\r\nprocess.  Chkdsk may run if this volume is dismounted first.\r\n" +
+                     "ALL OPENED HANDLES TO THIS VOLUME WOULD THEN BE INVALID.\r\nWould you like to force a dismount on this volume? (Y/N) Y\r\nVolume dismounted.  All opened handles to this volume are now invalid.\r\n" +
+                     "Stage 1: Examining basic file system structure ...\r\nWindows has scanned the file system and found no problems.\r\nNo further action is required.\r\n";
+        Assert.False(DiskSavior.Core.Surface.ChkdskOutput.UnansweredQuestion(salida));
+        Assert.Equal(DiskSavior.Core.Surface.ChkdskOutcome.Clean, DiskSavior.Core.Surface.ChkdskOutput.Parse(salida, 0).Outcome);
+    }
+
+    [Fact]
+    public void UnaPreguntaSinContestarOConSuNotaSigueSiendoCouldNotRun()
+    {
+        var pregunta = "Chkdsk cannot run because the volume is in use by another\r\nprocess.  Would you like to schedule this volume to be\r\nchecked the next time the system restarts? (Y/N) ";
+        Assert.True(DiskSavior.Core.Surface.ChkdskOutput.UnansweredQuestion(pregunta));
+        Assert.True(DiskSavior.Core.Surface.ChkdskOutput.UnansweredQuestion(pregunta + "\r\n" + DiskSavior.Core.Surface.ChkdskOutput.NoLockNote));
+        Assert.Equal(DiskSavior.Core.Surface.ChkdskOutcome.CouldNotRun, DiskSavior.Core.Surface.ChkdskOutput.Parse(pregunta + "\r\n" + DiskSavior.Core.Surface.ChkdskOutput.NoLockNote, 0).Outcome);
+    }
+}
+
 public class MapPathVssTests
 {
     private const string Shadow = @"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy9";
