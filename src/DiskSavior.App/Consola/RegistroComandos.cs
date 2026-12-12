@@ -24,6 +24,7 @@ internal static class RegistroComandos
         Registrar<ComandoZfsPool>(ZfsPool.Ejecutar);
         Registrar<ComandoRaidListar>(RaidListar.Ejecutar);
         Registrar<ComandoRaidOp>(RaidOp.Ejecutar);
+        Registrar<ComandoConvertir>(Convertir.Ejecutar);
     }
 
     private static void Registrar<T>(Func<Servicios, T, CancellationToken, int> f) where T : ComandoConsola =>

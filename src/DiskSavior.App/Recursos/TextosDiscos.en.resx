@@ -137,4 +137,79 @@
   DiskSavior part convert N --to mbr|gpt                        empty disk, or system MBR to GPT (mbr2gpt)
   DiskSavior part active N P                                    MBR only
 Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create uses the first unallocated space.</value></data>
+  <data name="discos.conv.aviso.borra" xml:space="preserve"><value>Partition {0}: is deleted only after the verified copy and after you type ERASE.</value></data>
+  <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Close any programs using {0}: during the conversion it is read in full and at the end it is deleted.</value></data>
+  <data name="discos.conv.aviso.devdrive" xml:space="preserve"><value>A Dev Drive cannot be moved: it stays where it is and the space in front of it ({0}) is left unallocated. To use it, create an NTFS partition there.</value></data>
+  <data name="discos.conv.aviso.sinmax" xml:space="preserve"><value>I could not read the maximum supported size ({0}); continuing with the one I calculated.</value></data>
+  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS does not support folder alternate data streams, EFS, 8.3 short names or the compressed attribute (lz4 compresses on its own): those cases are noted in the Report.</value></data>
+  <data name="discos.conv.cli.err.confirm" xml:space="preserve"><value>convert requires --confirm BORRAR (or ERASE) and --confirm-serial &lt;disk serial&gt;.</value></data>
+  <data name="discos.conv.cli.err.particion" xml:space="preserve"><value>'{0}' is not disk:partition (for example 2:3).</value></data>
+  <data name="discos.conv.cli.err.to" xml:space="preserve"><value>convert requires --to zfs|devdrive.</value></data>
+  <data name="discos.conv.cli.hecho" xml:space="preserve"><value>Done: {0}: has been converted.</value></data>
+  <data name="discos.conv.cli.plan" xml:space="preserve"><value>Converting {0}: (disk {1}, partition {2}) to {3}, on the same disk:</value></data>
+  <data name="discos.conv.cli.retomar" xml:space="preserve"><value>There is an unfinished conversion of {0}:{1}: resuming it.</value></data>
+  <data name="discos.conv.err.bitlocker" xml:space="preserve"><value>Partition {0} uses BitLocker: it will not be converted.</value></data>
+  <data name="discos.conv.err.confirm.palabra" xml:space="preserve"><value>To delete you must confirm with the word BORRAR (or ERASE).</value></data>
+  <data name="discos.conv.err.confirm.serie" xml:space="preserve"><value>The serial does not match disk {0} ({1}): expected '{2}' but got '{3}'.</value></data>
+  <data name="discos.conv.err.copia.aborto" xml:space="preserve"><value>The copy was aborted: {0}. Nothing was deleted.</value></data>
+  <data name="discos.conv.err.copia.fallas" xml:space="preserve"><value>The copy had {0} failures (the first: {1}: {2}). Nothing was deleted.</value></data>
+  <data name="discos.conv.err.devdrive.tamano" xml:space="preserve"><value>A Dev Drive needs at least {0} and the free space only fits {1}.</value></data>
+  <data name="discos.conv.err.gpt" xml:space="preserve"><value>Disk {0} is not GPT: ZFS identifies its partitions by the partition GUID. Convert the disk to GPT first.</value></data>
+  <data name="discos.conv.err.mbr.cuatro" xml:space="preserve"><value>Disk {0} (MBR) already has four primary partitions and the temporary one does not fit.</value></data>
+  <data name="discos.conv.err.minimo" xml:space="preserve"><value>It cannot shrink that far: Windows requires at least {0} and the plan wanted {1}.</value></data>
+  <data name="discos.conv.err.nofrente" xml:space="preserve"><value>I cannot find the new partition at the front of the disk.</value></data>
+  <data name="discos.conv.err.notemp" xml:space="preserve"><value>I cannot find the temporary partition.</value></data>
+  <data name="discos.conv.err.ntfs" xml:space="preserve"><value>Partition {0} is {1}: only NTFS can be converted.</value></data>
+  <data name="discos.conv.err.paso" xml:space="preserve"><value>Unknown step: {0}.</value></data>
+  <data name="discos.conv.err.pendiente" xml:space="preserve"><value>There is an unfinished conversion on this disk (journal: {0}). Resume it with the same command or check that journal before starting another.</value></data>
+  <data name="discos.conv.err.plancambio" xml:space="preserve"><value>The disk changed since the plan was made. I did not touch anything: plan again.</value></data>
+  <data name="discos.conv.err.pool.existe" xml:space="preserve"><value>A pool named {0} already exists. I did not touch anything.</value></data>
+  <data name="discos.conv.err.refs" xml:space="preserve"><value>Plain ReFS is not available on this Windows: for ReFS use Dev Drive (--to devdrive).</value></data>
+  <data name="discos.conv.err.reiniciar" xml:space="preserve"><value>OpenZFS is installed but needs a Windows restart. Restart and run the command again; I did not touch anything.</value></data>
+  <data name="discos.conv.err.singuid" xml:space="preserve"><value>Partition {0} has no GPT GUID: ZFS needs it to identify it.</value></data>
+  <data name="discos.conv.err.singuid.temp" xml:space="preserve"><value>The new partition has no GPT GUID.</value></data>
+  <data name="discos.conv.err.sinidentidad" xml:space="preserve"><value>Disk {0} has no serial or UniqueId: I cannot be sure it is the same disk at each step.</value></data>
+  <data name="discos.conv.err.sinletra" xml:space="preserve"><value>Partition {0} has no drive letter: assign one before converting it.</value></data>
+  <data name="discos.conv.err.sinletradestino" xml:space="preserve"><value>I do not know which letter the copy destination has.</value></data>
+  <data name="discos.conv.err.sinletras" xml:space="preserve"><value>No free drive letters left.</value></data>
+  <data name="discos.conv.err.sinlugar" xml:space="preserve"><value>The partition is {0} with {1} used: even shrunk to {2} it frees no room for the new partition.</value></data>
+  <data name="discos.conv.err.sinlugar.b" xml:space="preserve"><value>The freed space holds {0} and the new partition needs {1} (used: {2} plus margin).</value></data>
+  <data name="discos.conv.err.sinuso" xml:space="preserve"><value>I could not tell how much partition {0} uses.</value></data>
+  <data name="discos.conv.err.verificar" xml:space="preserve"><value>The full Verification found {0} differences: {1}. Nothing was deleted.</value></data>
+  <data name="discos.conv.err.zfsnoinstalo" xml:space="preserve"><value>OpenZFS could not be installed. I did not touch anything.</value></data>
+  <data name="discos.conv.fase.listo" xml:space="preserve"><value>Conversion finished</value></data>
+  <data name="discos.conv.fase.verificar" xml:space="preserve"><value>Full Verification</value></data>
+  <data name="discos.conv.informe.cancelado" xml:space="preserve"><value>Cancelled by the user.</value></data>
+  <data name="discos.conv.informe.destino.devdrive" xml:space="preserve"><value>Dev Drive (ReFS)</value></data>
+  <data name="discos.conv.informe.destino.zfs" xml:space="preserve"><value>ZFS (lz4), pool {0}</value></data>
+  <data name="discos.conv.informe.noconfirmado" xml:space="preserve"><value>Deleting the NTFS partition was not confirmed.</value></data>
+  <data name="discos.conv.informe.operacion" xml:space="preserve"><value>Conversion</value></data>
+  <data name="discos.conv.informe.origen" xml:space="preserve"><value>{0}: (disk {1} - {2}, partition {3})</value></data>
+  <data name="discos.conv.informe.retomar" xml:space="preserve"><value>The NTFS volume {0}: was already deleted: run the same command again to resume from the last completed step.</value></data>
+  <data name="discos.conv.informe.revertido" xml:space="preserve"><value>Everything was rolled back: {0}: is as it was, with its data intact.</value></data>
+  <data name="discos.conv.informe.revertir" xml:space="preserve"><value>Roll back what was created</value></data>
+  <data name="discos.conv.informe.revertir.mal" xml:space="preserve"><value>I could not roll everything back: the data on {0}: is still in its partition, but something that was created remains (see the log). The journal is kept for review.</value></data>
+  <data name="discos.conv.paso.achicar" xml:space="preserve"><value>Shrink {0}: from {1} to {2}</value></data>
+  <data name="discos.conv.paso.agrandar" xml:space="preserve"><value>Grow the new partition to the end</value></data>
+  <data name="discos.conv.paso.agregar" xml:space="preserve"><value>Add the new partition to pool {0}</value></data>
+  <data name="discos.conv.paso.borrar" xml:space="preserve"><value>Delete partition {0}: (copy already verified)</value></data>
+  <data name="discos.conv.paso.borrartemp" xml:space="preserve"><value>Delete the temporary partition</value></data>
+  <data name="discos.conv.paso.confirmar" xml:space="preserve"><value>Confirm deleting the NTFS partition (ERASE)</value></data>
+  <data name="discos.conv.paso.copiar" xml:space="preserve"><value>Copy {0}: with Verification</value></data>
+  <data name="discos.conv.paso.crearfrente" xml:space="preserve"><value>Create the final partition in the gap at the front</value></data>
+  <data name="discos.conv.paso.crearpool" xml:space="preserve"><value>Create pool {0} (lz4) on the temporary partition</value></data>
+  <data name="discos.conv.paso.creartemp" xml:space="preserve"><value>Create the temporary {0} partition at the end</value></data>
+  <data name="discos.conv.paso.expandir" xml:space="preserve"><value>Expand pool {0} (export, import, online -e)</value></data>
+  <data name="discos.conv.paso.formatotemp" xml:space="preserve"><value>Format the temporary partition as a Dev Drive</value></data>
+  <data name="discos.conv.paso.instalarzfs" xml:space="preserve"><value>Install OpenZFS if missing</value></data>
+  <data name="discos.conv.paso.letra" xml:space="preserve"><value>Give the new volume the letter {0}:</value></data>
+  <data name="discos.conv.paso.n" xml:space="preserve"><value>Step {0} of {1}: {2}</value></data>
+  <data name="discos.conv.paso.quitar" xml:space="preserve"><value>Remove the temporary partition from pool {0} (its data moves to the final one)</value></data>
+  <data name="discos.conv.paso.scrub" xml:space="preserve"><value>Final scrub of pool {0}</value></data>
+  <data name="discos.conv.paso.verificar.devdrive" xml:space="preserve"><value>Full Verification: re-read the destination and compare with the source</value></data>
+  <data name="discos.conv.paso.verificar.zfs" xml:space="preserve"><value>Export and import the pool, full Verification and scrub</value></data>
+  <data name="discos.conv.retomando" xml:space="preserve"><value>Resuming the conversion from the last completed step (journal: {0}).</value></data>
+  <data name="discos.conv.revertir.error" xml:space="preserve"><value>While rolling back: {0}</value></data>
+  <data name="discos.conv.revirtiendo" xml:space="preserve"><value>Something failed before deleting {0}: rolling back what was created.</value></data>
+  <data name="discos.conv.verificado" xml:space="preserve"><value>Verified {0} files ({1} bytes) re-read from disk.</value></data>
 </root>

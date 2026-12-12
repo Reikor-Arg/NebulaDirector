@@ -112,6 +112,9 @@ Uso:
   DiskSavior surface &lt;disco&gt;         Prueba de superficie (solo lectura)
   DiskSavior chkdsk &lt;letra&gt; [--scan|--spotfix|--fix]  Chequeo de un volumen
   DiskSavior part ...                 gestión de particiones (corré 'DiskSavior part' para el detalle)
+  DiskSavior zfs install|status|create|scrub|export|import|destroy   pools ZFS (corré 'DiskSavior zfs' para el detalle)
+  DiskSavior raid list|create-space|delete-space|create-dynamic      Espacios de almacenamiento y discos dinámicos (corré 'DiskSavior raid')
+  DiskSavior convert &lt;disco&gt;:&lt;partición&gt; --to zfs|devdrive --confirm BORRAR --confirm-serial &lt;serie&gt;   NTFS a ZFS o Dev Drive en el mismo disco
   DiskSavior --help
 
 Opciones:

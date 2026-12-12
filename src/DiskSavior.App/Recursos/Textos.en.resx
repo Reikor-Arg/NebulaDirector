@@ -112,6 +112,9 @@ Usage:
   DiskSavior surface &lt;disk&gt;          Surface test (read-only)
   DiskSavior chkdsk &lt;letter&gt; [--scan|--spotfix|--fix]  Volume check
   DiskSavior part ...                 partition management (run 'DiskSavior part' for details)
+  DiskSavior zfs install|status|create|scrub|export|import|destroy   ZFS pools (run 'DiskSavior zfs' for details)
+  DiskSavior raid list|create-space|delete-space|create-dynamic      Storage Spaces and dynamic disks (run 'DiskSavior raid')
+  DiskSavior convert &lt;disk&gt;:&lt;partition&gt; --to zfs|devdrive --confirm ERASE --confirm-serial &lt;serial&gt;   NTFS to ZFS or Dev Drive on the same disk
   DiskSavior --help
 
 Options:

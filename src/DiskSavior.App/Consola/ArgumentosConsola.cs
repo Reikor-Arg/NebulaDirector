@@ -128,6 +128,9 @@ public static class ArgumentosConsola
                     return Error("cli.err.confirmserial");
                 return new(new ComandoClon(o, de, conv, serie.Trim()));
             }
+
+            case "convert":
+                return ParserConvertir.Parsear(posicionales, opciones);
         }
         return Error("cli.err.desconocido", args[0]);
     }
@@ -137,6 +140,7 @@ public static class ArgumentosConsola
     {
         "copy" => new() { ["--conflicts"] = true, ["--no-snapshot"] = false },
         "clone" => new() { ["--convert"] = true, ["--confirm"] = true, ["--confirm-serial"] = true },
+        "convert" => new() { ["--to"] = true, ["--confirm"] = true, ["--confirm-serial"] = true },
         "disks" => new(),
         "health" => new() { ["--full"] = false },
         "surface" => new(),
