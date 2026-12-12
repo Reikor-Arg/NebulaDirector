@@ -202,4 +202,217 @@
   <data name="ui.sup.fin.lentos" xml:space="preserve"><value>Terminó: {0} bloque(s) lento(s). Puede ser un disco que está empezando a fallar.</value></data>
   <data name="ui.sup.fin.malos" xml:space="preserve"><value>Terminó con {0} bloque(s) ilegible(s) y {1} lento(s). Hacé una copia de lo importante.</value></data>
   <data name="ui.sup.fin.cancelada" xml:space="preserve"><value>Prueba cancelada: el mapa muestra lo que se alcanzó a leer.</value></data>
+  <data name="ui.zfsraid.titulo" xml:space="preserve"><value>ZFS / RAID</value></data>
+  <data name="ui.zfsraid.actualizar" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="ui.zfsraid.leyendo" xml:space="preserve"><value>Leyendo pools y volúmenes...</value></data>
+  <data name="ui.zfsraid.error" xml:space="preserve"><value>No se pudo leer: {0}</value></data>
+  <data name="ui.zfsraid.zfs" xml:space="preserve"><value>Pools ZFS</value></data>
+  <data name="ui.zfsraid.espacios" xml:space="preserve"><value>Espacios de almacenamiento</value></data>
+  <data name="ui.zfsraid.dinamicos" xml:space="preserve"><value>Volúmenes dinámicos</value></data>
+  <data name="ui.zfsraid.pool.zfs" xml:space="preserve"><value>Pool ZFS elegido</value></data>
+  <data name="ui.zfsraid.pool.espacio" xml:space="preserve"><value>Espacio elegido</value></data>
+  <data name="ui.zfsraid.instalar" xml:space="preserve"><value>Instalar OpenZFS</value></data>
+  <data name="ui.zfsraid.crearzfs" xml:space="preserve"><value>Crear pool ZFS</value></data>
+  <data name="ui.zfsraid.scrub" xml:space="preserve"><value>Scrub</value></data>
+  <data name="ui.zfsraid.exportar" xml:space="preserve"><value>Exportar</value></data>
+  <data name="ui.zfsraid.importar" xml:space="preserve"><value>Importar</value></data>
+  <data name="ui.zfsraid.destruir" xml:space="preserve"><value>Destruir</value></data>
+  <data name="ui.zfsraid.crearespacio" xml:space="preserve"><value>Crear Espacio</value></data>
+  <data name="ui.zfsraid.borrarespacio" xml:space="preserve"><value>Borrar Espacio</value></data>
+  <data name="ui.zfsraid.creardinamico" xml:space="preserve"><value>Crear volumen dinámico</value></data>
+  <data name="ui.zfsraid.zfs.instalado" xml:space="preserve"><value>OpenZFS instalado</value></data>
+  <data name="ui.zfsraid.zfs.noinstalado" xml:space="preserve"><value>OpenZFS no está instalado: se instala la primera vez que elegís ZFS.</value></data>
+  <data name="ui.zfsraid.zfs.reinicio" xml:space="preserve"><value>OpenZFS instalado: falta reiniciar Windows.</value></data>
+  <data name="ui.zfsraid.zfs.nodisponible" xml:space="preserve"><value>ZFS no está disponible en este momento.</value></data>
+  <data name="ui.zfsraid.motivo.zfs" xml:space="preserve"><value>ZFS no está disponible en este momento o falta reiniciar Windows.</value></data>
+  <data name="ui.zfsraid.motivo.instalar" xml:space="preserve"><value>Primero instalá OpenZFS.</value></data>
+  <data name="ui.zfsraid.motivo.sinpool" xml:space="preserve"><value>No hay pools ZFS.</value></data>
+  <data name="ui.zfsraid.motivo.espacios" xml:space="preserve"><value>Los Espacios de almacenamiento no están disponibles en este momento.</value></data>
+  <data name="ui.zfsraid.motivo.sinespacio" xml:space="preserve"><value>No hay Espacios de almacenamiento.</value></data>
+  <data name="ui.zfsraid.motivo.home" xml:space="preserve"><value>Windows Home no trae discos dinámicos. Usá Espacios de almacenamiento.</value></data>
+  <data name="ui.zfsraid.motivo.dinamicos" xml:space="preserve"><value>Los discos dinámicos no están disponibles en este momento.</value></data>
+  <data name="ui.zfsraid.vacio.zfs" xml:space="preserve"><value>No hay pools ZFS importados. Creá uno con "Crear pool ZFS" o importá uno exportado.</value></data>
+  <data name="ui.zfsraid.vacio.zfs.instalar" xml:space="preserve"><value>Todavía no hay pools. OpenZFS se instala solo la primera vez que creás un pool ZFS.</value></data>
+  <data name="ui.zfsraid.vacio.espacios" xml:space="preserve"><value>No hay Espacios de almacenamiento.</value></data>
+  <data name="ui.zfsraid.vacio.dinamicos" xml:space="preserve"><value>No hay discos dinámicos.</value></data>
+  <data name="ui.zfsraid.vacio.dinamicos.home" xml:space="preserve"><value>Windows Home no trae discos dinámicos.</value></data>
+  <data name="ui.zfsraid.col.pool" xml:space="preserve"><value>Pool</value></data>
+  <data name="ui.zfsraid.col.estado" xml:space="preserve"><value>Estado</value></data>
+  <data name="ui.zfsraid.col.tamano" xml:space="preserve"><value>Tamaño</value></data>
+  <data name="ui.zfsraid.col.usado" xml:space="preserve"><value>Usado</value></data>
+  <data name="ui.zfsraid.col.tipo" xml:space="preserve"><value>Tipo</value></data>
+  <data name="ui.zfsraid.col.miembros" xml:space="preserve"><value>Miembros</value></data>
+  <data name="ui.zfsraid.col.vdisco" xml:space="preserve"><value>Disco virtual</value></data>
+  <data name="ui.zfsraid.col.resiliencia" xml:space="preserve"><value>Resiliencia</value></data>
+  <data name="ui.zfsraid.col.salud" xml:space="preserve"><value>Salud</value></data>
+  <data name="ui.zfsraid.col.footprint" xml:space="preserve"><value>Ocupa en el pool</value></data>
+  <data name="ui.zfsraid.col.discos" xml:space="preserve"><value>Discos</value></data>
+  <data name="ui.zfsraid.col.disco" xml:space="preserve"><value>Disco</value></data>
+  <data name="ui.zfsraid.col.modelo" xml:space="preserve"><value>Modelo</value></data>
+  <data name="ui.zfsraid.col.volumen" xml:space="preserve"><value>Volumen</value></data>
+  <data name="ui.zfsraid.col.fs" xml:space="preserve"><value>Sistema</value></data>
+  <data name="ui.zfsraid.col.etiqueta" xml:space="preserve"><value>Etiqueta</value></data>
+  <data name="ui.zfsraid.borrarespacio.titulo" xml:space="preserve"><value>Borrar Espacio de almacenamiento</value></data>
+  <data name="ui.zfsraid.borrarespacio.desc" xml:space="preserve"><value>Se borran los discos virtuales del pool y después el pool. Los discos quedan libres.</value></data>
+  <data name="ui.zfsraid.borrarespacio.sub" xml:space="preserve"><value>Pool {0}</value></data>
+  <data name="ui.zfs.titulo.scrub" xml:space="preserve"><value>Scrub de un pool ZFS</value></data>
+  <data name="ui.zfs.desc.scrub" xml:space="preserve"><value>Lee todo el pool y verifica cada bloque con su suma de control. No cambia datos si no encuentra errores.</value></data>
+  <data name="ui.zfs.paso.scrub" xml:space="preserve"><value>Verificar todos los bloques del pool {0}.</value></data>
+  <data name="ui.zfs.ok.scrub" xml:space="preserve"><value>Scrub del pool {0} terminado.</value></data>
+  <data name="ui.zfs.plan.scrub" xml:space="preserve"><value>Scrub del pool {0}.</value></data>
+  <data name="ui.zfs.titulo.exportar" xml:space="preserve"><value>Exportar un pool ZFS</value></data>
+  <data name="ui.zfs.desc.exportar" xml:space="preserve"><value>Desmonta el pool y lo deja listo para llevarlo a otra PC o importarlo después.</value></data>
+  <data name="ui.zfs.paso.exportar" xml:space="preserve"><value>Exportar el pool {0}: se desmonta y deja de verse como unidad.</value></data>
+  <data name="ui.zfs.ok.exportar" xml:space="preserve"><value>Pool {0} exportado.</value></data>
+  <data name="ui.zfs.plan.exportar" xml:space="preserve"><value>Exportar el pool {0}.</value></data>
+  <data name="ui.zfs.titulo.importar" xml:space="preserve"><value>Importar un pool ZFS</value></data>
+  <data name="ui.zfs.desc.importar" xml:space="preserve"><value>Busca pools exportados y deja elegir uno para volver a usarlo.</value></data>
+  <data name="ui.zfs.paso.importar" xml:space="preserve"><value>Importar el pool {0}.</value></data>
+  <data name="ui.zfs.ok.importar" xml:space="preserve"><value>Pool {0} importado.</value></data>
+  <data name="ui.zfs.plan.importar" xml:space="preserve"><value>Importar el pool {0}.</value></data>
+  <data name="ui.zfs.titulo.destruir" xml:space="preserve"><value>Destruir un pool ZFS</value></data>
+  <data name="ui.zfs.desc.destruir" xml:space="preserve"><value>Borra el pool y todos sus datos. No se puede deshacer.</value></data>
+  <data name="ui.zfs.paso.destruir" xml:space="preserve"><value>Destruir el pool {0} y todo lo que contiene.</value></data>
+  <data name="ui.zfs.ok.destruir" xml:space="preserve"><value>Pool {0} destruido.</value></data>
+  <data name="ui.zfs.plan.destruir" xml:space="preserve"><value>Destruir el pool {0}.</value></data>
+  <data name="ui.zfs.sub" xml:space="preserve"><value>Pool {0}</value></data>
+  <data name="ui.zfs.destruir.vdev" xml:space="preserve"><value>Se borra el contenido de {0}.</value></data>
+  <data name="ui.zfs.aviso.destruir" xml:space="preserve"><value>Se pierden todos los datos del pool. Si no tenés otra copia, no hay vuelta atrás.</value></data>
+  <data name="ui.zfs.aviso.exportar" xml:space="preserve"><value>Mientras esté exportado el pool no se ve como unidad ni se puede usar.</value></data>
+  <data name="ui.zfs.aviso.scrub" xml:space="preserve"><value>Puede tardar horas según el tamaño del pool. No cierres la ventana hasta que termine.</value></data>
+  <data name="ui.zfs.campo.pool" xml:space="preserve"><value>Pool a importar</value></data>
+  <data name="ui.zfs.importar.titulo" xml:space="preserve"><value>Importar un pool ZFS</value></data>
+  <data name="ui.zfs.importar.desc" xml:space="preserve"><value>Elegí el pool exportado que querés volver a usar.</value></data>
+  <data name="ui.zfs.importar.buscando" xml:space="preserve"><value>Buscando pools para importar... puede tardar un rato.</value></data>
+  <data name="ui.zfs.importar.hallados" xml:space="preserve"><value>Pools que se pueden importar: {0}.</value></data>
+  <data name="ui.zfs.importar.ninguno" xml:space="preserve"><value>No hay pools para importar.</value></data>
+  <data name="ui.zfs.importar.item" xml:space="preserve"><value>{0} ({1}): {2}</value></data>
+  <data name="ui.zfs.nodisponible" xml:space="preserve"><value>ZFS no está disponible en este momento.</value></data>
+  <data name="ui.zfs.noinstalado" xml:space="preserve"><value>OpenZFS no quedó instalado. Sin él no se puede usar ZFS.</value></data>
+  <data name="ui.zfs.reinicio" xml:space="preserve"><value>OpenZFS ya está instalado pero Windows tiene que reiniciar. Reiniciá y volvé a intentar.</value></data>
+  <data name="ui.zfs.instalar.titulo" xml:space="preserve"><value>Instalar OpenZFS</value></data>
+  <data name="ui.zfs.instalar.desc" xml:space="preserve"><value>Para usar ZFS hace falta OpenZFS para Windows. Se instala una sola vez.</value></data>
+  <data name="ui.zfs.instalar.resumen" xml:space="preserve"><value>Instalar OpenZFS para Windows, versión fija.</value></data>
+  <data name="ui.zfs.instalar.paso1" xml:space="preserve"><value>Se descarga el instalador del release oficial de OpenZFS en GitHub.</value></data>
+  <data name="ui.zfs.instalar.paso2" xml:space="preserve"><value>Se comprueba su suma SHA-256 fija y la firma digital del fabricante antes de ejecutarlo.</value></data>
+  <data name="ui.zfs.instalar.paso3" xml:space="preserve"><value>Se instala en silencio, sin tocar tus discos ni tus datos.</value></data>
+  <data name="ui.zfs.instalar.aviso.beta" xml:space="preserve"><value>OpenZFS para Windows es un controlador beta de terceros: no es de Microsoft ni de este programa. No lo uses como único lugar de datos que no podés perder.</value></data>
+  <data name="ui.zfs.instalar.aviso.licencia" xml:space="preserve"><value>OpenZFS tiene licencia CDDL. Este programa no lo incluye ni lo redistribuye: lo descarga del release oficial.</value></data>
+  <data name="ui.zfs.instalar.aviso.reinicio" xml:space="preserve"><value>Puede pedir reiniciar Windows al terminar. Hasta entonces ZFS no se puede usar.</value></data>
+  <data name="ui.zfs.instalar.ok" xml:space="preserve"><value>OpenZFS quedó instalado.</value></data>
+  <data name="ui.zfs.instalar.ok.reinicio" xml:space="preserve"><value>OpenZFS quedó instalado. Reiniciá Windows para poder usarlo.</value></data>
+  <data name="ui.raid.titulo" xml:space="preserve"><value>Crear RAID</value></data>
+  <data name="ui.raid.desc" xml:space="preserve"><value>Elegí el tipo y los miembros. Antes de borrar nada vas a ver el plan con la capacidad y los avisos.</value></data>
+  <data name="ui.raid.campo.tipo" xml:space="preserve"><value>Tipo</value></data>
+  <data name="ui.raid.campo.nombre" xml:space="preserve"><value>Nombre</value></data>
+  <data name="ui.raid.nombre.zfs" xml:space="preserve"><value>tanque</value></data>
+  <data name="ui.raid.nombre.espacio" xml:space="preserve"><value>Espacio</value></data>
+  <data name="ui.raid.lista.nombre" xml:space="preserve"><value>Miembros disponibles</value></data>
+  <data name="ui.raid.lista.ninguno" xml:space="preserve"><value>Ninguno elegido.</value></data>
+  <data name="ui.raid.lista.elegidos" xml:space="preserve"><value>{0} elegido(s): {1}</value></data>
+  <data name="ui.raid.lista.alternar" xml:space="preserve"><value>Marcar o desmarcar</value></data>
+  <data name="ui.raid.vacio.zfs" xml:space="preserve"><value>No hay particiones para usar. ZFS usa una partición por miembro: creala antes con "Crear partición" (tabla GPT).</value></data>
+  <data name="ui.raid.vacio.discos" xml:space="preserve"><value>No hay discos.</value></data>
+  <data name="ui.raid.nota.home" xml:space="preserve"><value>Windows Home no trae discos dinámicos: no se ofrecen. Los Espacios de almacenamiento hacen lo mismo y sí funcionan.</value></data>
+  <data name="ui.raid.resumen.elegidos" xml:space="preserve"><value>Elegidos: {0} (mínimo {1}).</value></data>
+  <data name="ui.raid.resumen.capacidad" xml:space="preserve"><value>Capacidad útil estimada: {0}.</value></data>
+  <data name="ui.raid.val.minimo" xml:space="preserve"><value>Elegí al menos {0} miembro(s) para este tipo.</value></data>
+  <data name="ui.raid.val.maximo" xml:space="preserve"><value>Este tipo admite como máximo {1} miembros.</value></data>
+  <data name="ui.raid.val.nombre.zfs" xml:space="preserve"><value>El nombre del pool ZFS no sirve: usá letras, números, guiones o puntos, empezando con una letra, y que no sea una palabra reservada (mirror, raidz, spare...).</value></data>
+  <data name="ui.raid.val.nombre.espacio" xml:space="preserve"><value>El nombre no sirve: no puede estar vacío, tener espacios en los extremos ni pasar de {0} caracteres.</value></data>
+  <data name="ui.raid.nodisponible" xml:space="preserve"><value>Esta función no está disponible en este momento.</value></data>
+  <data name="ui.raid.tipo.zfsstripe" xml:space="preserve"><value>ZFS: sin redundancia (stripe)</value></data>
+  <data name="ui.raid.tipo.zfsmirror" xml:space="preserve"><value>ZFS: espejo (mirror)</value></data>
+  <data name="ui.raid.tipo.zfsraidz1" xml:space="preserve"><value>ZFS: RAID-Z1 (1 disco de paridad)</value></data>
+  <data name="ui.raid.tipo.zfsraidz2" xml:space="preserve"><value>ZFS: RAID-Z2 (2 discos de paridad)</value></data>
+  <data name="ui.raid.tipo.zfsraidz3" xml:space="preserve"><value>ZFS: RAID-Z3 (3 discos de paridad)</value></data>
+  <data name="ui.raid.tipo.espaciosimple" xml:space="preserve"><value>Espacio de almacenamiento: simple</value></data>
+  <data name="ui.raid.tipo.espacioespejo" xml:space="preserve"><value>Espacio de almacenamiento: espejo</value></data>
+  <data name="ui.raid.tipo.espacioparidad" xml:space="preserve"><value>Espacio de almacenamiento: paridad</value></data>
+  <data name="ui.raid.tipo.dinamicostripe" xml:space="preserve"><value>Disco dinámico: seccionado (stripe)</value></data>
+  <data name="ui.raid.tipo.dinamicoespejo" xml:space="preserve"><value>Disco dinámico: espejo</value></data>
+  <data name="ui.raid.tipo.dinamicospan" xml:space="preserve"><value>Disco dinámico: distribuido (span)</value></data>
+  <data name="ui.raid.motivo.sistema" xml:space="preserve"><value>Disco de arranque o de sistema: no se usa.</value></data>
+  <data name="ui.raid.motivo.dinamico" xml:space="preserve"><value>Es un disco dinámico.</value></data>
+  <data name="ui.raid.motivo.pool" xml:space="preserve"><value>Ya es miembro de un Espacio de almacenamiento.</value></data>
+  <data name="ui.raid.motivo.zfs" xml:space="preserve"><value>Ya es miembro de un pool ZFS.</value></data>
+  <data name="ui.raid.motivo.bitlocker" xml:space="preserve"><value>Tiene BitLocker.</value></data>
+  <data name="ui.raid.motivo.conparticiones" xml:space="preserve"><value>Tiene particiones: tiene que estar vacío (borrá las particiones antes).</value></data>
+  <data name="ui.raid.motivo.sinidentidad" xml:space="preserve"><value>No informa serie ni identificador: no se puede confirmar cuál es.</value></data>
+  <data name="ui.raid.motivo.reservada" xml:space="preserve"><value>Partición reservada (EFI, MSR, recuperación o sistema).</value></data>
+  <data name="ui.raid.motivo.singpt" xml:space="preserve"><value>No tiene identificador GPT: ZFS pide una tabla GPT.</value></data>
+  <data name="ui.raid.motivo.nontfs" xml:space="preserve"><value>No es NTFS.</value></data>
+  <data name="ui.raid.motivo.sinletra" xml:space="preserve"><value>No tiene letra de unidad.</value></data>
+  <data name="ui.raid.cand.disco" xml:space="preserve"><value>Disco {0}: {1} ({2})</value></data>
+  <data name="ui.raid.cand.det.disco" xml:space="preserve"><value>Tabla {0} - serie {1}</value></data>
+  <data name="ui.raid.cand.part" xml:space="preserve"><value>Disco {0}, partición {1} ({2})</value></data>
+  <data name="ui.raid.cand.det.part" xml:space="preserve"><value>{0} - {1} - {2} - serie {3}</value></data>
+  <data name="ui.raid.plan.zfs" xml:space="preserve"><value>Pool ZFS '{0}', {1}: {2} partición(es), capacidad útil estimada {3}, compresión lz4.</value></data>
+  <data name="ui.raid.plan.zfs.paso1" xml:space="preserve"><value>Se borra el contenido de cada partición y se crea el pool ({0}).</value></data>
+  <data name="ui.raid.plan.letra" xml:space="preserve"><value>unidad {0}:</value></data>
+  <data name="ui.raid.plan.sinletra" xml:space="preserve"><value>sin letra de unidad</value></data>
+  <data name="ui.raid.plan.miembro.part" xml:space="preserve"><value>Disco {0} ({1}, serie {2}), partición {3} de {4}</value></data>
+  <data name="ui.raid.plan.miembro.disco" xml:space="preserve"><value>Disco {0} ({1}, serie {2}), {3}</value></data>
+  <data name="ui.raid.plan.espacio.paso1" xml:space="preserve"><value>Se crea el pool y el disco virtual '{0}' con todos los discos elegidos.</value></data>
+  <data name="ui.raid.plan.espacio.paso2" xml:space="preserve"><value>El disco virtual se inicializa en GPT, se crea una partición y se formatea en NTFS.</value></data>
+  <data name="ui.raid.plan.dinamico.paso1" xml:space="preserve"><value>Los discos elegidos pasan a dinámicos y se crea el volumen, formateado en NTFS.</value></data>
+  <data name="ui.raid.aviso.zfs.beta" xml:space="preserve"><value>OpenZFS para Windows es un controlador beta de terceros. Mantené una copia de lo importante fuera de este pool.</value></data>
+  <data name="ui.raid.aviso.borra.part" xml:space="preserve"><value>Todo lo que haya en esas particiones se pierde.</value></data>
+  <data name="ui.raid.aviso.borra.disco" xml:space="preserve"><value>Todo lo que haya en esos discos se pierde. Comprobá que las series sean las de los discos que querés usar.</value></data>
+  <data name="ui.raid.aviso.sinredundancia" xml:space="preserve"><value>Sin redundancia: si falla un disco se pierde todo el pool.</value></data>
+  <data name="ui.raid.aviso.desparejos" xml:space="preserve"><value>Las particiones tienen distinto tamaño: se aprovecha solo lo que entra en la más chica.</value></data>
+  <data name="ui.raid.ok.zfs" xml:space="preserve"><value>Pool ZFS '{0}' creado.</value></data>
+  <data name="ui.raid.ok.espacio" xml:space="preserve"><value>Espacio '{0}' creado.</value></data>
+  <data name="ui.raid.ok.dinamico" xml:space="preserve"><value>Volumen dinámico creado.</value></data>
+  <data name="ui.raid.ok.borrar" xml:space="preserve"><value>Espacio '{0}' borrado.</value></data>
+  <data name="ui.raid.borrar.vdisk" xml:space="preserve"><value>Se borra el disco virtual {0} ({1}, {2}).</value></data>
+  <data name="ui.conv.titulo" xml:space="preserve"><value>Conversión de partición</value></data>
+  <data name="ui.conv.desc" xml:space="preserve"><value>Convierte una partición NTFS a ZFS o Dev Drive en el mismo disco. Primero ves el plan; los datos se copian y verifican antes de borrar el NTFS.</value></data>
+  <data name="ui.conv.lista.nombre" xml:space="preserve"><value>Particiones NTFS</value></data>
+  <data name="ui.conv.vacio" xml:space="preserve"><value>No hay particiones para convertir.</value></data>
+  <data name="ui.conv.campo.destino" xml:space="preserve"><value>Convertir a</value></data>
+  <data name="ui.conv.destino.zfs" xml:space="preserve"><value>ZFS (compresión lz4)</value></data>
+  <data name="ui.conv.destino.devdrive" xml:space="preserve"><value>Dev Drive (ReFS)</value></data>
+  <data name="ui.conv.nota.zfs" xml:space="preserve"><value>ZFS con compresión lz4 y verificación de bloques. Usa OpenZFS para Windows, un controlador beta de terceros: se instala la primera vez si falta.</value></data>
+  <data name="ui.conv.nota.devdrive" xml:space="preserve"><value>Volumen ReFS optimizado para desarrollo (Windows 11, hace falta al menos 50 GB). No necesita ningún controlador extra.</value></data>
+  <data name="ui.conv.nodisponible" xml:space="preserve"><value>La conversión todavía no está disponible en esta versión.</value></data>
+  <data name="ui.conv.cand.part" xml:space="preserve"><value>Disco {0}, partición {1}: {2} ({3})</value></data>
+  <data name="ui.conv.cand.det" xml:space="preserve"><value>{0} - {1}{2}</value></data>
+  <data name="ui.conv.cand.usado" xml:space="preserve"><value> - usado {0}</value></data>
+  <data name="ui.conv.val.elegir" xml:space="preserve"><value>Elegí la partición que querés convertir.</value></data>
+  <data name="ui.conv.val.zfs.gpt" xml:space="preserve"><value>ZFS pide que el disco tenga tabla GPT. Convertí el disco a GPT antes.</value></data>
+  <data name="ui.conv.val.devdrive.tamano" xml:space="preserve"><value>Dev Drive pide una partición de al menos {0}.</value></data>
+  <data name="ui.conv.plan.resumen" xml:space="preserve"><value>Convertir la partición {1} del disco {0} ({2}) a {3}.</value></data>
+  <data name="ui.conv.plan.espacio" xml:space="preserve"><value>Datos a copiar: {0}. {1}</value></data>
+  <data name="ui.conv.plan.copia1" xml:space="preserve"><value>Se copian una sola vez, a un espacio temporal del mismo disco.</value></data>
+  <data name="ui.conv.plan.copia2" xml:space="preserve"><value>Se copian dos veces (primero a un espacio temporal y después al destino): hace falta espacio libre para eso.</value></data>
+  <data name="ui.conv.aviso.doble" xml:space="preserve"><value>Con doble copia el proceso tarda más y el disco tiene que tener lugar libre para los datos dos veces.</value></data>
+  <data name="ui.conv.aviso.diario" xml:space="preserve"><value>Si se corta (corte de luz, cierre), el progreso queda en un diario y se puede retomar. No apagues la PC durante la conversión.</value></data>
+  <data name="ui.conv.lim.zfs.adsdir" xml:space="preserve"><value>ZFS no guarda flujos de datos alternativos de carpetas: se pierden.</value></data>
+  <data name="ui.conv.lim.zfs.efs" xml:space="preserve"><value>ZFS no soporta cifrado EFS ni la compresión NTFS: esos archivos quedan sin ese atributo.</value></data>
+  <data name="ui.conv.lim.zfs.83" xml:space="preserve"><value>ZFS no guarda nombres cortos 8.3.</value></data>
+  <data name="ui.conv.lim.zfs.beta" xml:space="preserve"><value>OpenZFS para Windows es un controlador beta de terceros.</value></data>
+  <data name="ui.conv.lim.devdrive.refs" xml:space="preserve"><value>Dev Drive es ReFS: no tiene compresión NTFS, EFS ni nombres 8.3, y Windows anteriores a 11 no lo leen.</value></data>
+  <data name="ui.conv.lim.devdrive.nolectura" xml:space="preserve"><value>Programas viejos que dependan de funciones de NTFS pueden no funcionar en ese volumen.</value></data>
+  <data name="ui.conv.ok" xml:space="preserve"><value>La partición {1} del disco {0} se convirtió y se verificó.</value></data>
+  <data name="ui.conv.fallo" xml:space="preserve"><value>La conversión de la partición {1} del disco {0} no terminó bien.</value></data>
+  <data name="ui.conv.fallo.diario" xml:space="preserve"><value>El progreso quedó guardado en {0}: no borres ese archivo, sirve para retomar.</value></data>
+  <data name="ui.conv.aviso.retoma" xml:space="preserve"><value>Hay una conversión de esta partición que quedó a medias: se retoma desde donde quedó.</value></data>
+  <data name="ui.dlg.serie" xml:space="preserve"><value>Serie del disco {0} ({1}):</value></data>
+  <data name="ui.dlg.serie.uid" xml:space="preserve"><value>Identificador del disco {0} ({1}, no informa serie):</value></data>
+  <data name="ui.zfsraid.layout.stripe" xml:space="preserve"><value>Sin redundancia</value></data>
+  <data name="ui.zfsraid.layout.mirror" xml:space="preserve"><value>Espejo</value></data>
+  <data name="ui.zfsraid.layout.raidz1" xml:space="preserve"><value>RAID-Z1</value></data>
+  <data name="ui.zfsraid.layout.raidz2" xml:space="preserve"><value>RAID-Z2</value></data>
+  <data name="ui.zfsraid.layout.raidz3" xml:space="preserve"><value>RAID-Z3</value></data>
+  <data name="ui.zfsraid.miembro" xml:space="preserve"><value>Disco {0}, partición {1}</value></data>
+  <data name="ui.conv.aviso.confirma" xml:space="preserve"><value>El borrado de la partición original se pide después de copiar y verificar todo, con el resumen delante. Hasta ese momento podés cancelar y no se pierde nada.</value></data>
+  <data name="ui.conv.confirma.titulo" xml:space="preserve"><value>Confirmar el borrado del NTFS</value></data>
+  <data name="ui.conv.confirma.resumen" xml:space="preserve"><value>Se copiaron y verificaron {0} de la partición {1}: la copia coincide con el original.</value></data>
+  <data name="ui.conv.confirma.paso1" xml:space="preserve"><value>La verificación comparó cada archivo del original con su copia.</value></data>
+  <data name="ui.conv.confirma.paso2" xml:space="preserve"><value>Ahora se borra la partición {0} y en su lugar se crea el destino definitivo.</value></data>
+  <data name="ui.conv.confirma.aviso" xml:space="preserve"><value>Después de borrar la partición {0} no hay vuelta atrás: los datos quedan solo en la copia.</value></data>
+  <data name="ui.conv.confirma.cancelar" xml:space="preserve"><value>Si revertís, se deshace todo lo creado y la partición original queda como estaba.</value></data>
+  <data name="ui.conv.confirma.borrar" xml:space="preserve"><value>Borrar y seguir</value></data>
+  <data name="ui.conv.confirma.revertir" xml:space="preserve"><value>Revertir sin borrar</value></data>
 </root>

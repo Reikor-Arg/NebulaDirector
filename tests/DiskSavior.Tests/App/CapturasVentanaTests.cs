@@ -4,10 +4,12 @@ using System.Windows.Forms;
 using DiskSavior.App;
 using DiskSavior.App.Estado;
 using DiskSavior.App.Ventana;
+using DiskSavior.App.Ventana.Asistentes;
 using DiskSavior.App.Ventana.DialogosOp;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
 using DiskSavior.Core.Native;
+using DiskSavior.Core.Raid;
 
 namespace DiskSavior.Tests.App;
 
@@ -109,6 +111,7 @@ public class CapturasVentanaTests
                 typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(f, new object[] { true });
                 f.PerformLayout();
                 despues?.Invoke(f);
+                typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(f, new object[] { true });   // lo que agregó "despues"
                 f.PerformLayout();
                 var bmp = new Bitmap(f.Width, f.Height);
                 f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
@@ -298,5 +301,132 @@ public class CapturasVentanaTests
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), ingles: true, despues: f => Preparar(f, ResultadoSup(true, true), false)), "63-superficie-ingles.png");
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s), 1180, 760), 1.5f, despues: f => Preparar(f, ResultadoSup(true, true), false)), "64-superficie-escala-150.png");
         Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => ((VistaSuperficie)f.Controls[0]).Mostrar(Fijos, 1)), "65-superficie-inicial.png");
+    }
+
+    // ---------- ZFS / RAID / Conversión ----------
+
+    private static ModeloZfsRaid ModeloCompleto(ZfsInstallState zfs = ZfsInstallState.Installed, WindowsEditionKind ed = WindowsEditionKind.Professional)
+    {
+        var fz = new FakeZfs(); var fe = new FakeEspacios((k, a) => Textos.T(k, a));
+        fz.Pools.Add(new ZpoolInfo("tanque", "ONLINE", 899L << 30, 214L << 30, ZpoolLayout.Mirror, new[] { @"\\?\PhysicalDrive7\Harddisk7Partition1", @"\\?\PhysicalDrive8\Harddisk8Partition1" }));
+        fz.Pools.Add(new ZpoolInfo("respaldo", "DEGRADED", 2700L << 30, 1900L << 30, ZpoolLayout.RaidZ1, new[] { "Harddisk4Partition1", "Harddisk5Partition1", "Harddisk6Partition1" }));
+        fe.Pools.Add(new StoragePoolInfo("Fotos", 3726L << 30, 1250L << 30, new[] { 4, 5 },
+            new[] { new VirtualDiskInfo("Fotos", ResiliencyKind.Mirror, 2, 1024L << 30, 2560L << 30, false, "Healthy", "OK", 11) },
+            new[] { new PoolMemberInfo(4, "Seagate Barracuda 2TB", "ZA1B2C3D", "U4", 1863L << 30), new PoolMemberInfo(5, "WD Red Plus 2TB", "WX21D9876543", "U5", 1863L << 30) }));
+        fe.Pools.Add(new StoragePoolInfo("Videos", 931L << 30, 600L << 30, new[] { 6 },
+            new[] { new VirtualDiskInfo("Videos", ResiliencyKind.Simple, 1, 900L << 30, 900L << 30, true, "Warning", "Degraded", 12) }));
+        return ModeloZfsRaid.Leer(DatosRaidUi.Servicios(zfs, ed, fz: fz, fe: fe), DatosRaidUi.Discos());
+    }
+
+    [Fact]
+    public void LaVistaZfsRaidSeDibuja()
+    {
+        var s = DatosRaidUi.Servicios();
+        Captura(DibujarForm(() => Contenedor(new VistaZfsRaid(s), 1000, 740), despues: f => ((VistaZfsRaid)f.Controls[0]).Poner(ModeloCompleto())), "70-zfsraid-completa.png");
+        Captura(DibujarForm(() => Contenedor(new VistaZfsRaid(s), 1000, 740), ingles: true, despues: f => ((VistaZfsRaid)f.Controls[0]).Poner(ModeloCompleto())), "71-zfsraid-ingles.png");
+        Captura(DibujarForm(() => Contenedor(new VistaZfsRaid(s), 1000, 740), despues: f => ((VistaZfsRaid)f.Controls[0]).Poner(
+            ModeloZfsRaid.Leer(DatosRaidUi.Servicios(ZfsInstallState.NotInstalled, WindowsEditionKind.Core), DatosRaidUi.Discos()))), "72-zfsraid-sin-openzfs-en-home.png");
+        Captura(DibujarForm(() => Contenedor(new VistaZfsRaid(s), 1180, 760), 1.5f, despues: f => ((VistaZfsRaid)f.Controls[0]).Poner(ModeloCompleto())), "73-zfsraid-escala-150.png");
+        Captura(Dibujar(1400, 860, 1f, new ElementoRef(0), despues: v =>
+            { v.MostrarVista(VentanaPrincipal.VistaActiva.ZfsRaid); v.ZfsRaid.Poner(ModeloCompleto()); }), "74-zfsraid-en-la-ventana.png");
+    }
+
+    private static PlanVista PlanDe(IOperacionUi op) => op.PlanearAsync().GetAwaiter().GetResult();
+
+    private static Form Raid(Servicios s, TipoRaid tipo, params string[] marcar)
+    {
+        var a = new AsistenteRaid(s, DatosRaidUi.Discos(), tipo);
+        a.Preparar(tipo, marcar);
+        return a;
+    }
+
+    [Fact]
+    public void ElAsistenteDeRaidSeDibujaEnCadaPaso()
+    {
+        var s = DatosRaidUi.Servicios();
+        Captura(DibujarForm(() => new AsistenteRaid(s, DatosRaidUi.Discos(), TipoRaid.ZfsMirror)), "80-raid-zfs-sin-elegir.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1")), "81-raid-zfs-elegido.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), 1.5f), "82-raid-zfs-escala-150.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), ingles: true), "83-raid-zfs-ingles.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.EspacioEspejo, "d4", "d5")), "84-raid-espacio-elegido.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.DinamicoStripe, "d4", "d5")), "85-raid-dinamico-elegido.png");
+        Captura(DibujarForm(() => new AsistenteRaid(DatosRaidUi.Servicios(edicion: WindowsEditionKind.Core), DatosRaidUi.Discos(), TipoRaid.EspacioParidad)), "86-raid-en-home-sin-dinamicos.png");
+    }
+
+    [Fact]
+    public void ElPlanLaConfirmacionConSeriesYElProgresoDelRaidSeDibujan()
+    {
+        var s = DatosRaidUi.Servicios();
+        var discos = DatosRaidUi.Discos();
+        var zfs = ReglasRaid.Candidatos(FamiliaRaid.Zfs, discos).Where(c => c.Disco.Number is 7 or 8).ToList();
+        var opZfs = new OperacionZfsCrear(new FakeZfs(), "tanque", TipoRaid.ZfsMirror, 'T', zfs);
+        var planZfs = PlanDe(opZfs);
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), despues: f => ((AsistenteRaid)f).MostrarPlanDePrueba(planZfs, opZfs)), "87-raid-plan-zfs-con-series.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), 1.5f, despues: f => ((AsistenteRaid)f).MostrarPlanDePrueba(planZfs, opZfs)), "88-raid-plan-zfs-escala-150.png");
+
+        var esp = ReglasRaid.Candidatos(FamiliaRaid.Espacio, discos).Where(c => c.Disco.Number is 4 or 5).ToList();
+        var opEsp = new OperacionEspacioCrear(s.Espacios!, new SpaceSpec("Fotos", ResiliencyKind.Mirror, null, false, 0, VolumeFileSystem.Ntfs, 'P'), esp);
+        var planEsp = PlanDe(opEsp);
+        Captura(DibujarForm(() => Raid(s, TipoRaid.EspacioEspejo, "d4", "d5"), despues: f => ((AsistenteRaid)f).MostrarPlanDePrueba(planEsp, opEsp)), "89-raid-plan-espacio-footprint.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.EspacioEspejo, "d4", "d5"), ingles: true, despues: f => ((AsistenteRaid)f).MostrarPlanDePrueba(planEsp, opEsp)), "90-raid-plan-espacio-ingles.png");
+
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), despues: f => ((AsistenteRaid)f).MostrarProgresoDePrueba(
+            new ProgressInfo("Creando el pool", "tanque", 0, 0, 0, 0, 0))), "91-raid-progreso.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), despues: f => ((AsistenteRaid)f).MostrarResultadoDePrueba(
+            new ResultadoOp(true, Textos.T("ui.raid.ok.zfs", "tanque")))), "92-raid-resultado-ok.png");
+        Captura(DibujarForm(() => Raid(s, TipoRaid.ZfsMirror, "d7p1", "d8p1"), despues: f => ((AsistenteRaid)f).MostrarResultadoDePrueba(
+            new ResultadoOp(false, Textos.T("error.generico", "zpool create devolvió el código 1: el dispositivo está en uso.")))), "93-raid-resultado-error.png");
+    }
+
+    [Fact]
+    public void LosDialogosDeZfsSeDibujan()
+    {
+        var s = DatosRaidUi.Servicios(ZfsInstallState.NotInstalled);
+        var inst = InstalacionZfs.Instalador(s, s.ZfsInstalador!);
+        var plan = PlanDe(new OperacionZfsInstalar(s.ZfsInstalador!));
+        Captura(DibujarForm(() => InstalacionZfs.Instalador(s, s.ZfsInstalador!)), "94-zfs-instalar-campos.png");
+        Captura(DibujarForm(() => InstalacionZfs.Instalador(s, s.ZfsInstalador!), despues: f => ((DialogoOp)f).MostrarPlanDePrueba(plan)), "95-zfs-instalar-plan-beta-cddl.png");
+        Captura(DibujarForm(() => InstalacionZfs.Instalador(s, s.ZfsInstalador!), despues: f => ((DialogoOp)f).MostrarProgresoDePrueba(
+            new ProgressInfo("Descargando OpenZFS", "OpenZFSOnWindows-2.4.4p1.exe", 38L << 20, 71L << 20, 0, 0, 6L << 20))), "96-zfs-instalar-progreso.png");
+        inst.Dispose();
+
+        var disco = DatosRaidUi.Discos().First(d => d.Disk.Number == 7).Disk;
+        var destruir = new OperacionZfsPool(new FakeZfs(), AccionPoolZfs.Destruir, "tanque", new[] { "Harddisk7Partition1" }, new[] { disco });
+        Captura(DibujarForm(() => new OpOperacion(s, "ui.zfs.titulo.destruir", Textos.T("ui.zfs.desc.destruir"), Textos.T("ui.zfs.sub", "tanque"), destruir, 520),
+            despues: f => ((DialogoOp)f).MostrarPlanDePrueba(PlanDe(destruir), destruir)), "97-zfs-destruir-con-serie.png");
+        Captura(DibujarForm(() => new OpZfsImportar(s)), "98-zfs-importar.png");
+    }
+
+    [Fact]
+    public void ElAsistenteDeConversionSeDibujaEnCadaPaso()
+    {
+        var discos = DatosRaidUi.Discos();
+        var s = DatosRaidUi.Servicios(conversion: new FakeConversion());
+        var origen = new PartitionRef(discos.First(d => d.Disk.Number == 10).Disk, 1, discos.First(d => d.Disk.Number == 10).Partitions[0].Info.Offset, discos.First(d => d.Disk.Number == 10).Partitions[0].Info.GptId);
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos)), "100-conv-sin-elegir.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen)), "101-conv-elegida.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), 1.5f), "102-conv-escala-150.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), ingles: true), "103-conv-ingles.png");
+        Captura(DibujarForm(() => new AsistenteConversion(DatosRaidUi.Servicios(), discos, origen)), "104-conv-no-disponible.png");
+
+        foreach (var (destino, nombre) in new[] { (ConversionTarget.Zfs, "105-conv-plan-zfs.png"), (ConversionTarget.DevDrive, "106-conv-plan-devdrive.png") })
+        {
+            var op = new OperacionConversion(new FakeConversion(), null, origen, destino, DatosRaidUi.NoPregunta);
+            var plan = PlanDe(op);
+            Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarPlanDePrueba(plan, op)), nombre);
+        }
+        var opZfs = new OperacionConversion(new FakeConversion(), null, origen, ConversionTarget.Zfs, DatosRaidUi.NoPregunta);
+        var planZfs = PlanDe(opZfs);
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), 1.5f, despues: f => ((AsistenteConversion)f).MostrarPlanDePrueba(planZfs, opZfs)), "107-conv-plan-escala-150.png");
+        var planConf = FakeConversion.Armar(origen, ConversionTarget.Zfs);
+        Captura(DibujarForm(() => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf)), "111-conv-confirmar-borrado-tras-verificar.png");
+        Captura(DibujarForm(() => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf), 1.5f), "112-conv-confirmar-escala-150.png");
+        Captura(DibujarForm(() => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf), ingles: true), "113-conv-confirmar-ingles.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarProgresoDePrueba(
+            new ProgressInfo("Paso 6 de 17: copiar y verificar", @"D:\Proyectos\clientes\2026\informe.xlsx", 61L << 30, 150L << 30, 41_200, 98_000, 180L << 20))), "108-conv-progreso.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarResultadoDePrueba(
+            new ResultadoOp(true, Textos.T("ui.conv.ok", 10, 1), null, @"C:\Users\yo\Documents\DiskSavior\Informes\conversion.html"))), "109-conv-resultado-informe.png");
+        Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarResultadoDePrueba(
+            new ResultadoOp(false, Textos.T("ui.conv.fallo", 10, 1) + Environment.NewLine + Textos.T("fin.abortado", "la verificación encontró 3 archivos distintos") + Environment.NewLine + Textos.T("ui.conv.fallo.diario", @"C:\Users\yo\AppData\Local\DiskSavior\conversion-S5Y2NX0T123456.tsv")))), "110-conv-resultado-fallo.png");
     }
 }

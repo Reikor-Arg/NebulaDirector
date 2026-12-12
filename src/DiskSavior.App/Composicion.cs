@@ -1,5 +1,6 @@
 using DiskSavior.Core.Clone;
 using DiskSavior.Core.Contracts;
+using DiskSavior.Core.Conversion;
 using DiskSavior.Core.Copy;
 using DiskSavior.Core.DiskOps;
 using DiskSavior.Core.Disks;
@@ -7,14 +8,19 @@ using DiskSavior.Core.Health;
 using DiskSavior.Core.Reporting;
 using DiskSavior.Core.Native;
 using DiskSavior.Core.Snapshots;
+using DiskSavior.Core.Raid;
 using DiskSavior.Core.Surface;
+using DiskSavior.Core.Zfs;
 
 namespace DiskSavior.App;
 
 /// <summary>Los servicios que usa la App (interfaces del contrato).</summary>
 internal sealed record Servicios(ICopyEngine Copia, ICloneEngine Clon, IHealthChecker Salud, IDiskEnumerator Discos, IReportWriter Informes,
                                  IDiskOps? Ops = null, IHealthInspector? Inspector = null, ISurfaceTest? Superficie = null, IVolumeCheck? Chequeo = null,
-                                 Func<PartitionRef, (long Min, long Max)>? TamanoSoportado = null);
+                                 Func<PartitionRef, (long Min, long Max)>? TamanoSoportado = null,
+                                 IZfs? Zfs = null, IZfsInstaller? ZfsInstalador = null, Func<IReadOnlyList<ZpoolImportable>>? ZfsImportables = null,
+                                 IStorageSpaces? Espacios = null, IDynamicDisks? Dinamicos = null, IConversion? Conversion = null,
+                                 Func<WindowsEditionKind>? Edicion = null);
 
 /// <summary>Salud en detalle con los textos en el idioma que tenga la App en cada lectura (la ventana se recrea al cambiar de idioma).</summary>
 internal sealed class InspectorConIdioma : IHealthInspector
@@ -32,7 +38,11 @@ internal static class Composicion
         var copia = new CopyEngine(instantaneas);
         var clon = new CloneEngine(discos, instantaneas, copia);
         var api = new WmiStorageApi(ProcessRunner.Default);
+        DiskText t = (k, a) => Textos.T(k, a);
+        var zpool = ZpoolCli.CreateDefault(t);
         return new Servicios(copia, clon, new SmartHealthChecker(), discos, new HtmlReportWriter(),
-            DiskOpsService.CreateDefault((k, a) => Textos.T(k, a)), new InspectorConIdioma(), new SurfaceTest(), new VolumeCheck(), api.GetSupportedSize);
+            DiskOpsService.CreateDefault(t), new InspectorConIdioma(), new SurfaceTest(), new VolumeCheck(), api.GetSupportedSize,
+            zpool, ZfsInstaller.CreateDefault(t), zpool.DiscoverImportable,
+            StorageSpaces.CreateDefault(t), DynamicDisks.CreateDefault(t), ConversionEngine.CreateDefault(t), WindowsEdition.Current);
     }
 }

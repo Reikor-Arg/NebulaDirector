@@ -1,3 +1,4 @@
+using DiskSavior.App.Consola;
 using DiskSavior.App.Estado;
 using DiskSavior.App.Ventana.Controles;
 using DiskSavior.Core.Contracts;
@@ -59,6 +60,8 @@ internal abstract class DialogoOp : Form
     private readonly Label _error = new() { Dock = DockStyle.Bottom, AutoSize = false, Height = 44, ForeColor = ColoresEstado.Malo, Visible = false };
     private readonly ListaPlan _lista = new() { Dock = DockStyle.Fill };
     private readonly Panel _confirmar = new() { Dock = DockStyle.Bottom, Height = 66, BackColor = Tema.Fondo, Visible = false };
+    private readonly Panel _serieHost = new() { Dock = DockStyle.Fill, BackColor = Tema.Fondo, AutoScroll = true };
+    private readonly List<(DiskInfo Disco, TextBox Campo)> _series = new();
     private readonly Label _pedido = new() { Dock = DockStyle.Top, Height = 24, ForeColor = ColoresEstado.Malo, TextAlign = ContentAlignment.BottomLeft };
     private readonly TextBox _palabra = new() { Dock = DockStyle.Top, BorderStyle = BorderStyle.FixedSingle };
     private readonly Label _estado = new() { Dock = DockStyle.Top, Height = 28, TextAlign = ContentAlignment.MiddleLeft };
@@ -140,7 +143,7 @@ internal abstract class DialogoOp : Form
         if (campos is not null) { campos.Dock = DockStyle.Top; _paginaCampos.Controls.Add(campos); }
         _paginaCampos.Controls.Add(_descripcion);
         // Página del plan
-        _confirmar.Controls.Add(_palabra); _confirmar.Controls.Add(_pedido);
+        _confirmar.Controls.Add(_serieHost); _confirmar.Controls.Add(_palabra); _confirmar.Controls.Add(_pedido);
         _paginaPlan.Controls.Add(_lista); _paginaPlan.Controls.Add(_confirmar);
         // Página de progreso y resultado
         _paginaProgreso.Controls.Add(_detalle); _paginaProgreso.Controls.Add(_resultado); _paginaProgreso.Controls.Add(_barra); _paginaProgreso.Controls.Add(_estado);
@@ -198,13 +201,37 @@ internal abstract class DialogoOp : Form
         if (_plan is null) return;
         _lista.Poner(_plan);
         _palabra.Clear();
+        ArmarSeries();
         MostrarFase(Fase.Plan);
     }
+
+    /// <summary>Si la operación borra discos enteros, además de la palabra se pide la serie de cada uno (como la consola con --confirm-serial).</summary>
+    private void ArmarSeries()
+    {
+        _series.Clear();
+        _serieHost.Controls.Clear();
+        var discos = _plan is { Destructivo: true } && _operacion is IConfirmaSeries c ? c.DiscosAConfirmar : Array.Empty<DiskInfo>();
+        for (int i = discos.Count - 1; i >= 0; i--)   // el último que se agrega se acopla primero: se agregan al revés para que queden en orden
+        {
+            var d = discos[i];
+            var etq = Textos.T(SerieDestino.UsaUniqueId(d) ? "ui.dlg.serie.uid" : "ui.dlg.serie", d.Number, d.Model);
+            var campo = new TextBox { Dock = DockStyle.Top, BorderStyle = BorderStyle.FixedSingle, AccessibleName = etq };
+            var label = new Label { Text = etq, Dock = DockStyle.Top, Height = 22, ForeColor = ColoresEstado.Malo, TextAlign = ContentAlignment.BottomLeft };
+            campo.TextChanged += (_, _) => ActualizarPrincipal();
+            _serieHost.Controls.Add(campo); _serieHost.Controls.Add(label);
+            _series.Insert(0, (d, campo));
+        }
+        _confirmar.Height = 66 + Math.Min(discos.Count, 3) * 54;
+    }
+
+    private bool ConfirmacionCompleta() =>
+        Confirmacion.Coincide(_palabra.Text, Operaciones.PalabraConfirmacion) && _series.All(s => SerieDestino.Coincide(s.Disco, s.Campo.Text));
 
     private async Task AplicarAsync()
     {
         if (_operacion is null || _plan is null) return;
-        if (_plan.Destructivo && !Confirmacion.Coincide(_palabra.Text, Operaciones.PalabraConfirmacion)) return;
+        if (_plan.Destructivo && !ConfirmacionCompleta()) return;
+        if (_plan.Destructivo && _operacion is IConfirmaSeries confirma) confirma.GuardarConfirmacion(_palabra.Text, _series.Select(s => s.Campo.Text.Trim()).ToList());
         Aplicado = true;
         _estado.Text = Textos.T("ui.dlg.aplicando");
         _estado.ForeColor = Tema.Texto;
@@ -260,7 +287,7 @@ internal abstract class DialogoOp : Form
         _principal.Enabled = _fase switch
         {
             Fase.Aplicando => false,
-            Fase.Plan => _plan is { Destructivo: false } || Confirmacion.Coincide(_palabra.Text, Operaciones.PalabraConfirmacion),
+            Fase.Plan => _plan is { Destructivo: false } || ConfirmacionCompleta(),
             _ => true,
         };
 
@@ -273,6 +300,9 @@ internal abstract class DialogoOp : Form
             if (_barra.Style != ProgressBarStyle.Continuous) _barra.Style = ProgressBarStyle.Continuous;
             _barra.Value = (int)Math.Clamp(pct * 10, 0, 1000);
             _estado.Text = $"{p.Phase} - {pct:0} %";
+            _resultado.ForeColor = Tema.TextoSuave;
+            _resultado.Text = p.BytesTotal > 0 ? Textos.T("progreso.bytes", Formato.Bytes(p.BytesDone), Formato.Bytes(p.BytesTotal), Formato.Bytes((long)p.BytesPerSecond), Formato.Restante(p))
+                + (string.IsNullOrEmpty(p.CurrentItem) ? "" : Environment.NewLine + Textos.T("progreso.item", p.CurrentItem)) : p.CurrentItem ?? "";
         }
         _progreso.TomarLog();   // este diálogo no muestra el registro; solo evita que se acumule
     }
@@ -289,7 +319,15 @@ internal abstract class DialogoOp : Form
     }
 
     /// <summary>Para las pruebas y capturas: deja el diálogo en la página del plan sin pasar por Windows.</summary>
-    internal void MostrarPlanDePrueba(PlanVista plan) { _plan = plan; _lista.Poner(plan); MostrarFase(Fase.Plan); }
+    internal void MostrarPlanDePrueba(PlanVista plan, IOperacionUi? operacion = null)
+    {
+        _plan = plan; _operacion = operacion; _lista.Poner(plan); ArmarSeries(); MostrarFase(Fase.Plan);
+    }
+
+    internal void MostrarProgresoDePrueba(ProgressInfo p)
+    {
+        _progreso.Report(p); _estado.Text = ""; MostrarFase(Fase.Aplicando); Refrescar();
+    }
 
     internal void MostrarResultadoDePrueba(ResultadoOp r) { _plan = null; Terminar(r); }
 

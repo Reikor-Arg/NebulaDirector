@@ -24,6 +24,15 @@ internal interface IOperacionUi
     Task<ResultadoOp> AplicarAsync(IProgressSink progreso, CancellationToken ct);
 }
 
+/// <summary>Operación que borra discos enteros: antes de aplicar se pide, además de la palabra, la serie de cada uno (o su UniqueId si no tiene serie).</summary>
+internal interface IConfirmaSeries
+{
+    IReadOnlyList<DiskInfo> DiscosAConfirmar { get; }
+
+    /// <summary>La palabra y las series escritas, en el orden de <see cref="DiscosAConfirmar"/>. Se llama justo antes de aplicar.</summary>
+    void GuardarConfirmacion(string palabra, IReadOnlyList<string> series);
+}
+
 /// <summary>Operación de disco o de partición: IDiskOps.Plan, y después ApplyAsync con el plan revalidado por el ejecutor.</summary>
 internal sealed class OperacionDisco : IOperacionUi
 {

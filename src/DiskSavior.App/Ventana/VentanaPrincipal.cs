@@ -25,6 +25,7 @@ internal sealed class VentanaPrincipal : Form
     private readonly Panel _vistaDiscos = new() { Dock = DockStyle.Fill, BackColor = Tema.Fondo };
     private readonly VistaSalud _salud;
     private readonly VistaSuperficie _superficie;
+    private readonly VistaZfsRaid _zfsRaid;
     private readonly Panel _pie = new() { Height = 36, BackColor = Tema.Superficie };
     private readonly Label _estadoTexto = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label _idiomaEtiqueta = new() { AutoSize = true };
@@ -44,8 +45,15 @@ internal sealed class VentanaPrincipal : Form
         _mapa = new MapaDiscos(_estado);
         _salud = new VistaSalud(servicios) { Dock = DockStyle.Fill, Visible = false };
         _superficie = new VistaSuperficie(servicios) { Dock = DockStyle.Fill, Visible = false };
+        _zfsRaid = new VistaZfsRaid(servicios) { Dock = DockStyle.Fill, Visible = false };
         _salud.Volver += () => MostrarVista(VistaActiva.Discos);
         _superficie.Volver += () => MostrarVista(VistaActiva.Discos);
+        _zfsRaid.Volver += () => MostrarVista(VistaActiva.Discos);
+        _zfsRaid.PedirCrear += tipo => _ = EjecutarRaidAsync(new AsistenteRaid(_s, _estado.Discos, tipo));
+        _zfsRaid.PedirInstalarZfs += () => _ = EjecutarRaidAsync(InstalacionZfs.Instalador(_s, _s.ZfsInstalador!));
+        _zfsRaid.PedirOperacionZfs += AlPedirOperacionZfs;
+        _zfsRaid.PedirBorrarEspacio += p => _ = EjecutarRaidAsync(new OpOperacion(_s, "ui.zfsraid.borrarespacio.titulo", Textos.T("ui.zfsraid.borrarespacio.desc"),
+            Textos.T("ui.zfsraid.borrarespacio.sub", p.Name), new OperacionEspacioBorrar(_s.Espacios!, p), 520));
         FormClosing += (_, _) => _superficie.Detener();
 
         Text = Textos.T("app.titulo");
@@ -104,6 +112,7 @@ internal sealed class VentanaPrincipal : Form
         Controls.Add(_vistaDiscos);
         Controls.Add(_salud);
         Controls.Add(_superficie);
+        Controls.Add(_zfsRaid);
         Controls.Add(_panel);
         Controls.Add(_pie);
         Controls.Add(_barra);
@@ -155,7 +164,7 @@ internal sealed class VentanaPrincipal : Form
             case AccionBarra.Particiones: MostrarVista(VistaActiva.Discos); _tabla.Focus(); break;
             case AccionBarra.Salud: _ = MostrarSaludAsync(); break;
             case AccionBarra.Superficie: MostrarSuperficie(); break;
-            case AccionBarra.ZfsRaid: Proximo("ui.prox.zfsraid.titulo", "ui.prox.zfsraid.texto"); break;
+            case AccionBarra.ZfsRaid: _ = MostrarZfsRaidAsync(); break;
             case AccionBarra.Donar: AbrirEnlace(BarraAcciones.UrlDonar); break;
             case AccionBarra.Estrella: AbrirEnlace(BarraAcciones.UrlEstrella); break;
             default: Pronto(Textos.T("ui.barra." + a.ToString().ToLowerInvariant())); break;
@@ -170,7 +179,9 @@ internal sealed class VentanaPrincipal : Form
         {
             case AccionId.AsistenteCopia: AbrirAsistente(new AsistenteCopia(_s)); break;
             case AccionId.AsistenteClon: AbrirAsistente(new AsistenteClon(_s)); break;
-            case AccionId.AsistenteZfs: Proximo("ui.prox.conversion.titulo", "ui.prox.conversion.texto"); break;
+            case AccionId.AsistenteZfs:
+                _ = EjecutarRaidAsync(new AsistenteConversion(_s, todos, sel.Disco is not null && sel.Particion is not null ? Pedidos.Ref(sel.Disco, sel.Particion) : null));
+                break;
             case AccionId.DiscoSalud: _ = MostrarSaludAsync(); break;
             case AccionId.DiscoSuperficie: MostrarSuperficie(); break;
             case AccionId.DiscoInicializar: AbrirOperacion(sel.Disco, d => new OpInicializar(_s, d)); break;
@@ -209,25 +220,43 @@ internal sealed class VentanaPrincipal : Form
         if (aplicado) await CargarAsync();
     }
 
-    private void Proximo(string tituloClave, string textoClave)
+    /// <summary>Abre un asistente o diálogo de ZFS / RAID / Conversión; al cerrar relee los discos (si aplicó algo) y refresca la vista si está abierta.</summary>
+    private async Task EjecutarRaidAsync(DialogoOp dialogo)
     {
-        using var f = Proximamente.Crear(tituloClave, textoClave);
-        f.ShowDialog(this);
+        await EjecutarDialogoAsync(dialogo);
+        if (_zfsRaid.Visible) await _zfsRaid.MostrarAsync(_estado.Discos);
+    }
+
+    private void AlPedirOperacionZfs(AccionPoolZfs accion, string pool, IReadOnlyList<string> vdevs)
+    {
+        if (_s.Zfs is null) return;
+        if (accion == AccionPoolZfs.Importar) { _ = EjecutarRaidAsync(new OpZfsImportar(_s)); return; }
+        var k = accion.ToString().ToLowerInvariant();
+        _ = EjecutarRaidAsync(new OpOperacion(_s, "ui.zfs.titulo." + k, Textos.T("ui.zfs.desc." + k), Textos.T("ui.zfs.sub", pool),
+            new OperacionZfsPool(_s.Zfs, accion, pool, vdevs), 520));
     }
 
     // ---------- vistas ----------
 
-    internal enum VistaActiva { Discos, Salud, Superficie }
+    internal enum VistaActiva { Discos, Salud, Superficie, ZfsRaid }
 
     internal void MostrarVista(VistaActiva v)
     {
         _vistaDiscos.Visible = v == VistaActiva.Discos;
         _salud.Visible = v == VistaActiva.Salud;
         _superficie.Visible = v == VistaActiva.Superficie;
+        _zfsRaid.Visible = v == VistaActiva.ZfsRaid;
     }
 
     internal VistaSalud Salud => _salud;
     internal VistaSuperficie Superficie => _superficie;
+    internal VistaZfsRaid ZfsRaid => _zfsRaid;
+
+    private async Task MostrarZfsRaidAsync()
+    {
+        MostrarVista(VistaActiva.ZfsRaid);
+        await _zfsRaid.MostrarAsync(_estado.Discos);
+    }
 
     private async Task MostrarSaludAsync()
     {
