@@ -41,21 +41,32 @@ public sealed class ZfsInstaller : IZfsInstaller
     private readonly DiskText _t;
     private readonly Func<string> _tempDir;
     private readonly ZfsRelease _release;
+    private readonly Action<string>? _releaseDir;
 
     public ZfsInstaller(HttpClient http, IAuthenticodeVerifier verifier, IZfsRegistry registry, IProcessRunner runner,
-                        IInstallerLauncher launcher, DiskText t, Func<string> tempDir, ZfsRelease release)
+                        IInstallerLauncher launcher, DiskText t, Func<string> tempDir, ZfsRelease release,
+                        Action<string>? releaseDir = null)
     {
         _http = http; _verifier = verifier; _registry = registry; _runner = runner; _launcher = launcher; _t = t;
-        _tempDir = tempDir; _release = release;
+        _tempDir = tempDir; _release = release; _releaseDir = releaseDir;
     }
 
-    /// <summary>Instalador real: ZfsRelease.Pinned, carpeta privada de DiskTools (ProgramData\DiskSavior\tmp, solo Administradores y SYSTEM).</summary>
+    /// <summary>Instalador real: ZfsRelease.Pinned, carpeta privada y aleatoria de SecureDir (ProgramData\DiskSavior\tmp\guid, solo Administradores y SYSTEM), que se borra si todo salió bien.</summary>
     public static ZfsInstaller CreateDefault(DiskText t)
     {
         var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("DiskSavior");
         return new ZfsInstaller(http, new WinVerifyTrustVerifier(), new WindowsZfsRegistry(), ProcessRunner.Default,
-                                new ProcessInstallerLauncher(), t, DiskTools.PrivateScriptDir, ZfsRelease.Pinned);
+                                new ProcessInstallerLauncher(), t, NewRunDir, ZfsRelease.Pinned, SecureDir.TryDeleteRunDir);
+    }
+
+    // La carpeta de la corrida no se cierra acá: el instalador la usa hasta el final (y el log tiene que sobrevivir si falla).
+    private static string NewRunDir()
+    {
+        var d = SecureDir.CreateRunDir("tmp");
+        var path = d.Path;
+        d.Detach();
+        return path;
     }
 
     public ZfsInstallInfo Info() => _registry.Read();
@@ -89,14 +100,20 @@ public sealed class ZfsInstaller : IZfsInstaller
         var installer = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(_release.AssetName)}-{Guid.NewGuid():N}.exe");
         var log = Path.Combine(dir, $"zfs-install-{Guid.NewGuid():N}.log");
         bool ok = false;
+        FileStream? hold = null;
         try
         {
             Phase(progress, "zfs.inst.descarga");
-            var hash = await DownloadAsync(installer, progress, ct).ConfigureAwait(false);
+            await DownloadAsync(installer, progress, ct).ConfigureAwait(false);
+
+            // Se reabre sin Write ni Delete para los demás y ESE handle se mantiene hasta que el instalador termine:
+            // el SHA, la firma y la ejecución son del mismo archivo, que nadie puede cambiar ni reemplazar entre medio.
+            hold = new FileStream(installer, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+            var hash = HashOf(hold);
             if (!string.Equals(hash, _release.Sha256, StringComparison.OrdinalIgnoreCase)) throw Err("zfs.err.inst.hash", hash);
 
             Phase(progress, "zfs.inst.firma");
-            var sig = _verifier.Verify(installer);
+            var sig = _verifier.Verify(installer, hold.SafeFileHandle);
             if (!sig.Trusted) throw Err("zfs.err.inst.firma", sig.Status);
             if (!ZfsSignerPolicy.IsPinned(sig, _release)) throw Err("zfs.err.inst.firmante", sig.SubjectCommonName ?? "-", sig.Thumbprint ?? "-");
             ct.ThrowIfCancellationRequested();
@@ -117,8 +134,13 @@ public sealed class ZfsInstaller : IZfsInstaller
         }
         finally
         {
+            hold?.Dispose();
             try { File.Delete(installer); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            if (ok) { try { File.Delete(log); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            if (ok)
+            {
+                try { File.Delete(log); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                _releaseDir?.Invoke(dir);
+            }
         }
     }
 
@@ -155,15 +177,20 @@ public sealed class ZfsInstaller : IZfsInstaller
         if (!string.Equals(digest, "sha256:" + _release.Sha256, StringComparison.OrdinalIgnoreCase)) throw Err("zfs.err.inst.api.digest", digest);
     }
 
-    /// <summary>Descarga al archivo (FileMode.CreateNew en la carpeta privada) y devuelve el SHA-256 en minúsculas.</summary>
-    private async Task<string> DownloadAsync(string path, IProgressSink progress, CancellationToken ct)
+    private static string HashOf(FileStream f)
+    {
+        f.Position = 0;
+        return Convert.ToHexString(SHA256.HashData(f)).ToLowerInvariant();
+    }
+
+    /// <summary>Descarga al archivo (FileMode.CreateNew en la carpeta privada) y lo cierra.</summary>
+    private async Task DownloadAsync(string path, IProgressSink progress, CancellationToken ct)
     {
         using var resp = await _http.GetAsync(_release.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) throw Err("zfs.err.inst.descarga", (int)resp.StatusCode);
         if (resp.RequestMessage?.RequestUri is { Scheme: not "https" }) throw Err("zfs.err.inst.https");
         long total = resp.Content.Headers.ContentLength ?? _release.Size;
         if (total != _release.Size) throw Err("zfs.err.inst.tamano", total, _release.Size);
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long done = 0;
         await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
         await using (var dst = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous))
@@ -172,7 +199,6 @@ public sealed class ZfsInstaller : IZfsInstaller
             int n;
             while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
             {
-                sha.AppendData(buf, 0, n);
                 await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                 done += n;
                 if (done > _release.Size) throw Err("zfs.err.inst.tamano", done, _release.Size);
@@ -180,6 +206,5 @@ public sealed class ZfsInstaller : IZfsInstaller
             }
             await dst.FlushAsync(ct).ConfigureAwait(false);
         }
-        return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
     }
 }

@@ -31,44 +31,19 @@ internal static class DiskTools
 
 
     /// <summary>
-    /// Carpeta para los guiones de diskpart con ACL solo Administradores y SYSTEM (no %TEMP%, que escribe cualquier usuario).
-    /// Si ya existe con otro dueño no se confía en ella.
+    /// Corre un guion de diskpart. El guion vive en una carpeta aleatoria de %ProgramData%\DiskSavior	mp (SecureDir: dueño Administradores,
+    /// solo Administradores y SYSTEM) y el archivo queda abierto con FileShare.Read hasta que diskpart termina: nadie puede reescribirlo.
+    /// Lanza si diskpart devuelve error.
     /// </summary>
-    internal static string PrivateScriptDir()
-    {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "DiskSavior", "tmp");
-        var sec = new DirectorySecurity();
-        sec.SetAccessRuleProtection(true, false);
-        var inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-        foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
-            sec.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl,
-                                                       inherit, PropagationFlags.None, AccessControlType.Allow));
-        var di = new DirectoryInfo(dir);
-        if (!di.Exists) di.Create(sec);
-        else
-        {
-            var owner = di.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-            using var me = WindowsIdentity.GetCurrent();
-            bool trusted = owner != null && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
-                                             || owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner == me.User);
-            if (!trusted) throw new IOException($"La carpeta {dir} pertenece a otro usuario: no la uso para los guiones de diskpart.");
-            di.SetAccessControl(sec);
-        }
-        return dir;
-    }
-
-    /// <summary>Corre un guion de diskpart. Lanza si diskpart devuelve error.</summary>
     public static string Diskpart(params string[] lines)
     {
-        var file = Path.Combine(PrivateScriptDir(), "diskpart-" + Guid.NewGuid().ToString("N") + ".txt");
-        File.WriteAllLines(file, lines, Encoding.ASCII);
-        try
-        {
-            int code = Run("diskpart.exe", $"/s \"{file}\"", out var output);
-            if (code != 0) throw new IOException($"diskpart devolvió {code}: {output.Trim()}");
-            return output;
-        }
-        finally { try { File.Delete(file); } catch { } }
+        using var dir = SecureDir.CreateRunDir("tmp");
+        var file = Path.Combine(dir.Path, "diskpart.txt");
+        File.WriteAllLines(file, lines, Encoding.ASCII); // se cierra: diskpart lo lee con otro handle y no puede haber uno de escritura abierto
+        using var hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); // sin Write ni Delete para los demás
+        int code = Run("diskpart.exe", $"/s \"{file}\"", out var output);
+        if (code != 0) throw new IOException($"diskpart devolvió {code}: {output.Trim()}");
+        return output;
     }
 
     /// <summary>Pone el disco offline u online. Idempotente: mira el estado real (WMI) y solo llama a diskpart si hace falta.</summary>

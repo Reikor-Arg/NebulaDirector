@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.Win32.SafeHandles;
 
 namespace DiskSavior.Core.Zfs;
 
@@ -11,7 +12,8 @@ public sealed record SignatureInfo(bool Trusted, int Status, string? Thumbprint,
 /// <summary>Seam: en los tests se reemplaza; en producción es <see cref="WinVerifyTrustVerifier"/>.</summary>
 public interface IAuthenticodeVerifier
 {
-    SignatureInfo Verify(string path);
+    /// <summary>Verifica el archivo ya abierto (<paramref name="file"/>): WinVerifyTrust usa ese handle, no vuelve a abrir la ruta.</summary>
+    SignatureInfo Verify(string path, SafeFileHandle file);
 }
 
 public static class ZfsSignerPolicy
@@ -63,9 +65,9 @@ public sealed class WinVerifyTrustVerifier : IAuthenticodeVerifier
     [DllImport("wintrust.dll", ExactSpelling = true, SetLastError = false)]
     private static extern int WinVerifyTrust(IntPtr hwnd, [MarshalAs(UnmanagedType.LPStruct)] Guid action, ref WintrustData data);
 
-    public SignatureInfo Verify(string path)
+    public SignatureInfo Verify(string path, SafeFileHandle file)
     {
-        var fileInfo = new WintrustFileInfo { cbStruct = (uint)Marshal.SizeOf<WintrustFileInfo>(), pcwszFilePath = path };
+        var fileInfo = new WintrustFileInfo { cbStruct = (uint)Marshal.SizeOf<WintrustFileInfo>(), pcwszFilePath = path, hFile = file.DangerousGetHandle() };
         var pFile = Marshal.AllocHGlobal(Marshal.SizeOf<WintrustFileInfo>());
         try
         {
@@ -80,6 +82,7 @@ public sealed class WinVerifyTrustVerifier : IAuthenticodeVerifier
                 dwStateAction = 0,       // WTD_STATEACTION_IGNORE (una sola llamada)
             };
             int status = WinVerifyTrust(new IntPtr(-1), GenericVerifyV2, ref data);
+            GC.KeepAlive(file);
             if (status != 0) return new SignatureInfo(false, status, null, null, null, null, null);
 
 #pragma warning disable SYSLIB0057

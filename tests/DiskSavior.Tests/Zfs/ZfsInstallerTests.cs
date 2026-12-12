@@ -53,7 +53,16 @@ public class ZfsInstallerTests : IDisposable
         public SignatureInfo Result { get; set; } = new(true, 0, "20564273046A323E710BFDC5C9CC22E7392F8049", "West Coast Enterprises Limited",
             "West Coast Enterprises Limited", "NZ", "SSL.com EV Code Signing Intermediate CA ECC R2");
         public int Calls { get; private set; }
-        public SignatureInfo Verify(string path) { Calls++; Assert.True(File.Exists(path)); return Result; }
+        public bool HandleOpenedWithoutDelete { get; private set; }
+        public SignatureInfo Verify(string path, Microsoft.Win32.SafeHandles.SafeFileHandle file)
+        {
+            Calls++; Assert.True(File.Exists(path)); Assert.False(file.IsInvalid);
+            // mientras el handle está abierto nadie puede escribir ni borrar el archivo
+            Assert.Throws<IOException>(() => File.Delete(path));
+            Assert.Throws<IOException>(() => File.OpenWrite(path).Dispose());
+            HandleOpenedWithoutDelete = true;
+            return Result;
+        }
     }
 
     private sealed class FakeLauncher : IInstallerLauncher
@@ -61,7 +70,13 @@ public class ZfsInstallerTests : IDisposable
         public int Code { get; set; }
         public List<(string Exe, string Args, bool Existed)> Calls { get; } = new();
         public Action? OnRun { get; set; }
-        public int Run(string exe, string args, TimeSpan timeout) { Calls.Add((exe, args, File.Exists(exe))); OnRun?.Invoke(); return Code; }
+        public bool LockedDuringRun { get; private set; }
+        public int Run(string exe, string args, TimeSpan timeout)
+        {
+            Calls.Add((exe, args, File.Exists(exe)));
+            try { File.Delete(exe); } catch (IOException) { LockedDuringRun = true; } // el handle sigue abierto mientras corre el instalador
+            OnRun?.Invoke(); return Code;
+        }
     }
 
     private sealed record Ctx(ZfsInstaller Inst, Handler Http, FakeVerifier Ver, FakeZfsRegistry Reg, FakeLauncher Launch, ScriptedRunner Runner);
@@ -96,6 +111,8 @@ public class ZfsInstallerTests : IDisposable
         Assert.StartsWith("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=\"", call.Args);
         Assert.Equal(new[] { Rel.ApiUrl, Rel.DownloadUrl }, c.Http.Urls);
         Assert.Equal(1, c.Ver.Calls);
+        Assert.True(c.Ver.HandleOpenedWithoutDelete);
+        Assert.True(c.Launch.LockedDuringRun);
         Assert.Empty(Directory.GetFiles(_dir)); // instalador y log borrados
         Assert.Equal(ZfsInstallState.Installed, c.Inst.GetState());
         Assert.Contains(sink.Logs, l => l.StartsWith("zfs.inst.listo"));
