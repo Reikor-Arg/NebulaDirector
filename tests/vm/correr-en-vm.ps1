@@ -105,7 +105,7 @@ Remove-Item $Log, $Fin -Force -ErrorAction SilentlyContinue
 Start-Transcript -Path $Log -Force | Out-Null
 $res = @()
 # Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
-$scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
+$scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -notin 'correr-todo.ps1', 'achicar-sistema.ps1' } |   # achicar-sistema es de tres fases con reinicio: va aparte
     Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName -eq 'raid' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
 $solo = @((Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
