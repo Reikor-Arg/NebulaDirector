@@ -174,6 +174,16 @@ try {
     Check ($l.Out -match "^$Pool\s" -and $l.Out -match 'ONLINE') 'el pool esta ONLINE'
     $ld = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letra}:'"
     Check ($null -ne $ld -and $ld.FileSystem -eq 'ZFS') "la letra ${letra}: es un volumen ZFS"
+    if ($null -eq $ld -or $ld.FileSystem -ne 'ZFS') {   # diagnostico para entender por que la letra no aparece
+        Write-Host '--- diagnostico: letra ZFS ausente ---'
+        Get-CimInstance Win32_LogicalDisk | Format-Table DeviceID, DriveType, FileSystem, VolumeName, Size -AutoSize | Out-String | Write-Host
+        (& mountvol.exe 2>&1 | Out-String) | Write-Host
+        $zd = Get-ZfsDir
+        foreach ($c in @(@('list'), @('get', '-H', 'mountpoint,mounted', $Pool))) { (& (Join-Path $zd 'zfs.exe') @c 2>&1 | Out-String) | Write-Host }
+        Get-Service OpenZFS*, vds, VSS | Format-Table Name, Status -AutoSize | Out-String | Write-Host
+        Get-PSDrive -PSProvider FileSystem | Format-Table Name, Root -AutoSize | Out-String | Write-Host
+        Write-Host '--- fin diagnostico ---'
+    }
     $zfsExe = Join-Path (Get-ZfsDir) 'zfs.exe'
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $comp = & $zfsExe get -Hp compression $Pool 2>&1 | Out-String } finally { $ErrorActionPreference = $old }
     Check ($comp -match "lz4\s+local") 'compression=lz4'
