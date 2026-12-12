@@ -279,3 +279,51 @@ public class CloneEngineSinWindowsTests
         public void Log(LogLevel level, string message) { }
     }
 }
+
+public class DiskTools_SetOffline_Tests
+{
+    [Fact]
+    public void Offline_con_el_disco_ya_offline_no_llama_a_diskpart()
+    {
+        int calls = 0;
+        DiskTools.SetOffline(5, true, _ => true, _ => calls++, _ => { });
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Online_con_el_disco_ya_online_no_llama_a_diskpart()
+    {
+        int calls = 0;
+        DiskTools.SetOffline(5, false, _ => false, _ => calls++, _ => { });
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Offline_con_el_disco_online_llama_a_diskpart_con_el_disco_pedido()
+    {
+        string[]? got = null;
+        DiskTools.SetOffline(5, true, _ => false, l => got = l, _ => { });
+        Assert.Equal(new[] { "select disk 5", "offline disk" }, got);
+    }
+
+    [Fact]
+    public void Si_diskpart_falla_pero_el_disco_quedo_como_se_pidio_no_lanza()
+    {
+        int q = 0;
+        DiskTools.SetOffline(5, true, _ => q++ == 0 ? false : true, _ => throw new IOException("This disk is already offline"), _ => { });
+    }
+
+    [Fact]
+    public void Si_diskpart_falla_y_el_disco_no_cambio_lanza()
+    {
+        Assert.Throws<IOException>(() => DiskTools.SetOffline(5, true, _ => false, _ => throw new IOException("x"), _ => { }));
+    }
+
+    [Fact]
+    public void Si_no_se_puede_saber_el_estado_se_intenta_con_diskpart()
+    {
+        int calls = 0;
+        DiskTools.SetOffline(5, true, _ => null, _ => calls++, _ => { });
+        Assert.Equal(1, calls);
+    }
+}

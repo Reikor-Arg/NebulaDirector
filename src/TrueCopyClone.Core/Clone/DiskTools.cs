@@ -39,10 +39,42 @@ internal static class DiskTools
         finally { try { File.Delete(file); } catch { } }
     }
 
-    public static void SetOffline(int disk, bool offline)
+    /// <summary>Pone el disco offline u online. Idempotente: mira el estado real (WMI) y solo llama a diskpart si hace falta.</summary>
+    public static void SetOffline(int disk, bool offline) =>
+        SetOffline(disk, offline, IsOffline, lines => Diskpart(lines), Thread.Sleep);
+
+    /// <summary>Online y sin solo-lectura, sin mirar el estado (los comandos con noerr toleran "ya está online").</summary>
+    private static void ForceOnline(int disk) =>
+        Diskpart($"select disk {disk}", "online disk noerr", "attributes disk clear readonly noerr");
+
+    /// <summary>Estado real del disco: true = offline, false = online, null = no se pudo saber.</summary>
+    internal static bool? IsOffline(int disk)
     {
-        if (offline) Diskpart($"select disk {disk}", "offline disk");
-        else Diskpart($"select disk {disk}", "online disk noerr", "attributes disk clear readonly noerr");
+        try
+        {
+            var scope = new ManagementScope(StorageScope);
+            scope.Connect();
+            return WithDisk(scope, disk, d => Flag(d, "IsOffline"));
+        }
+        catch { return null; }
+    }
+
+    internal static void SetOffline(int disk, bool offline, Func<int, bool?> isOffline, Action<string[]> diskpart, Action<int> sleep)
+    {
+        // Si ya está en el estado pedido no se toca nada (diskpart falla con "already offline").
+        if (isOffline(disk) == offline) return;
+        try
+        {
+            if (offline) diskpart(new[] { $"select disk {disk}", "offline disk" });
+            else diskpart(new[] { $"select disk {disk}", "online disk noerr", "attributes disk clear readonly noerr" });
+        }
+        catch (IOException)
+        {
+            // Carrera: otro proceso (o Windows) lo cambió entre la consulta y diskpart. Si quedó como se pidió, está bien.
+            sleep(1000);
+            if (isOffline(disk) == offline) return;
+            throw;
+        }
     }
 
     private static ManagementObject? GetDisk(ManagementScope scope, int disk)
@@ -108,7 +140,7 @@ internal static class DiskTools
         // Online y de lectura/escritura antes de tocarlo.
         if (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
         {
-            SetOffline(disk, false);
+            ForceOnline(disk);
             var until = DateTime.UtcNow.AddSeconds(15);
             while (WithDisk(scope, disk, d => Flag(d, "IsOffline") || Flag(d, "IsReadOnly")))
             {
