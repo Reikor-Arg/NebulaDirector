@@ -18,6 +18,12 @@ internal static class RegistroComandos
         Registrar<ComandoPartOp>(PartOp.Ejecutar);
         Registrar<ComandoSuperficie>(Superficie.Ejecutar);
         Registrar<ComandoChequeo>(Chequeo.Ejecutar);
+        Registrar<ComandoZfsInstalar>(ZfsInstalar.Ejecutar);
+        Registrar<ComandoZfsEstado>(ZfsEstado.Ejecutar);
+        Registrar<ComandoZfsCrear>(ZfsCrear.Ejecutar);
+        Registrar<ComandoZfsPool>(ZfsPool.Ejecutar);
+        Registrar<ComandoRaidListar>(RaidListar.Ejecutar);
+        Registrar<ComandoRaidOp>(RaidOp.Ejecutar);
     }
 
     private static void Registrar<T>(Func<Servicios, T, CancellationToken, int> f) where T : ComandoConsola =>

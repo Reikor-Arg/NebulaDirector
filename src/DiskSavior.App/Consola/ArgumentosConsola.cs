@@ -41,6 +41,8 @@ public static class ArgumentosConsola
         var nombre = args[0].ToLowerInvariant();
         if (nombre is "--help" or "-h" or "-?" or "/?" or "help") return new(new ComandoAyuda());
         if (nombre == "part") return ParserPart.Parsear(args[1..]);
+        if (nombre == "zfs") return ParserZfs.Parsear(args[1..]);
+        if (nombre == "raid") return ParserRaid.Parsear(args[1..]);
 
         // Separa opciones (--x o --x=valor) de posicionales.
         var posicionales = new List<string>();
