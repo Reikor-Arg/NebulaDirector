@@ -70,7 +70,10 @@ try {
     Verificar 'surface: se escribió el informe' ($null -ne $informe -and (Get-Content $informe.FullName -Raw) -match 'Prueba de superficie')
 
     $r = Correr @('chkdsk', "$letra", '--scan');    Verificar 'chkdsk --scan: código 0' ($r.Codigo -eq 0)
-    $r = Correr @('chkdsk', "$letra", '--spotfix'); Verificar 'chkdsk --spotfix: código 0' ($r.Codigo -eq 0)
+    # chkdsk /spotfix sobre un volumen montado y sano devuelve su codigo 3 ("Windows could not fix all issues", 0 corruption records):
+    # el programa lo clasifica como CouldNotRun y sale con 1 (VolumeCheck.cs:53). Se acepta 0, o 1 con ese resultado nativo.
+    $r = Correr @('chkdsk', "$letra", '--spotfix')
+    Verificar 'chkdsk --spotfix: código 0, o 1 con el código 3 nativo de chkdsk sin registros de corrupción' ($r.Codigo -eq 0 -or ($r.Codigo -eq 1 -and $r.Salida -match 'exit code 3' -and $r.Salida -match '0 corruption records|0 registros'))
     $r = Correr @('chkdsk', "$letra", '--fix');     Verificar 'chkdsk --fix: código 0' ($r.Codigo -eq 0)
 
     $r = Correr @('surface', '999'); Verificar 'surface de un disco que no existe: código 2' ($r.Codigo -eq 2)

@@ -114,11 +114,11 @@ function Expect-Rechazo([hashtable]$R, [string]$Caso) { Check ($R.Code -eq 2) "$
 function Get-Data([int]$Disk) {
     return @(Get-Partition -DiskNumber $Disk -ErrorAction SilentlyContinue | Where-Object { $_.Type -ne 'Reserved' } | Sort-Object Offset)
 }
-function Pn([int]$Disk, [int]$Idx) { return (Get-Data $Disk)[$Idx - 1].PartitionNumber }
+function Pn([int]$Disk, [int]$Idx) { return @(Get-Data $Disk)[$Idx - 1].PartitionNumber }
 function Get-Part([int]$Disk, [int]$Idx) { return (Get-Partition -DiskNumber $Disk -PartitionNumber (Pn $Disk $Idx)) }
 function Wait-Partitions([int]$Disk, [int]$Count) {
     for ($i = 0; $i -lt 30; $i++) {
-        if ((Get-Data $Disk).Count -eq $Count) { return }
+        if (@(Get-Data $Disk).Count -eq $Count) { return }
         Start-Sleep -Seconds 1
     }
 }
@@ -156,7 +156,7 @@ try {
     Check ((Get-Vol $d 3).FileSystem -eq 'FAT32') 'create: FAT32'
 
     Expect-Rechazo (Invoke-Part @('create', "$d", '--offset', '1M', '--length', '10M', '--fs', 'ntfs')) 'create encima de una particion existente'
-    Check ((Get-Data $d).Count -eq 3) 'create rechazado: siguen 3 particiones'
+    Check (@(Get-Data $d).Count -eq 3) 'create rechazado: siguen 3 particiones'
 
     # =============================================================== label y letter
     Write-Host '=== label y letter ==='
@@ -200,7 +200,7 @@ try {
     Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 1)", '--fs', 'ntfs', '--confirm', 'BORRAR', '--confirm-serial', 'SERIE-EQUIVOCADA')) 'format con serie equivocada'
     Check (Test-Path $control) 'format con serie equivocada: los datos siguen'
     Expect-Rechazo (Invoke-Part @('delete', "$d", "$(Pn $d 1)", '--confirm', 'borrar', '--confirm-serial', $serie)) 'delete con la palabra en minusculas'
-    Check ((Get-Data $d).Count -eq 3) 'delete sin confirmar bien: siguen 3 particiones'
+    Check (@(Get-Data $d).Count -eq 3) 'delete sin confirmar bien: siguen 3 particiones'
 
     Expect-Ok (Invoke-Part @('format', "$d", "$(Pn $d 1)", '--fs', 'ntfs', '--label', 'LIMPIA', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format con confirmacion'
     Start-Sleep -Seconds 2
@@ -209,7 +209,7 @@ try {
 
     Expect-Ok (Invoke-Part @('delete', "$d", "$(Pn $d 3)", '--confirm', 'ERASE', '--confirm-serial', $serie)) 'delete con confirmacion'
     Start-Sleep -Seconds 2
-    Check ((Get-Data $d).Count -eq 2) 'delete: quedan 2 particiones'
+    Check (@(Get-Data $d).Count -eq 2) 'delete: quedan 2 particiones'
 
     # =============================================================== ReFS
     Write-Host '=== ReFS ==='

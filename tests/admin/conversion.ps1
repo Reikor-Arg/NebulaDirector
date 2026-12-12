@@ -117,7 +117,8 @@ function Invoke-Zpool([string[]]$ZpoolArgs) {
 
 function Get-Hashes([string]$Dir) {
     $h = @{}
-    Get-ChildItem -LiteralPath $Dir -File -Recurse -Force | ForEach-Object {
+    # Se ignoran las carpetas del sistema de NTFS (System Volume Information, $RECYCLE.BIN): no son datos y no se pueden leer.
+    Get-ChildItem -LiteralPath $Dir -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(System Volume Information|\$RECYCLE\.BIN)(\\|$)' } | ForEach-Object {
         $h[$_.FullName.Substring($Dir.Length)] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
     }
     return $h
@@ -252,7 +253,7 @@ try {
         $dd = "${l3}:\datos"
         New-Item -ItemType Directory -Force -Path "$dd\sub" | Out-Null
         $rnd3 = New-Object Random 11
-        for ($i = 0; $i -lt 20; $i++) { $b3 = New-Object byte[] (($rnd3.Next(1, 400)) * 1024); $rnd3.NextBytes($b3); [IO.File]::WriteAllBytes("$dd\sub$i.bin", $b3) }
+        for ($i = 0; $i -lt 20; $i++) { $b3 = New-Object byte[] (($rnd3.Next(1, 400)) * 1024); $rnd3.NextBytes($b3); [IO.File]::WriteAllBytes("$dd\sub\f$i.bin", $b3) }
         $g3 = New-Object byte[] (200MB); $rnd3.NextBytes($g3); [IO.File]::WriteAllBytes("$dd\grande.bin", $g3); $g3 = $null
         $h3 = Get-Hashes "${l3}:\"
         $r = Invoke-Convert @("${d3}:$n3", '--to', 'devdrive', '--confirm', 'BORRAR', '--confirm-serial', $s3)

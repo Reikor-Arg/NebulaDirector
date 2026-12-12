@@ -103,7 +103,7 @@ Start-Transcript -Path $Log -Force | Out-Null
 $res = @()
 # Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
 $scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
-    Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
+    Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName -eq 'raid' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
 $solo = @(Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue | Where-Object { $_.Trim() })
 if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
 # Discos extra de la VM por tamano (8 y 12 GB): los usan zfs (los dos) y conversion (el de 12). El de 6 GB es F: y no se toca.
@@ -116,11 +116,15 @@ foreach ($n in $scripts) {
         if ($n -eq 'infra') { $args2 += @('-Volume', 'C:\') } else { $args2 += @('-Exe', $Exe) }
         # Los VHDX van a C: (F: es de 6 GB). Un script que corre en un disco extra recibe el numero por tamano.
         if ($n -eq 'clon') { $args2 += @('-Work', 'F:\tmp\DiskSavior\vhd') }
-        if ($n -in 'particiones', 'raid') { $args2 += @('-Work', "C:\pruebas\vhd\$n") }
+        if ($n -eq 'particiones') { $args2 += @('-Work', "C:\pruebas\vhd\$n") }
         if ($n -eq 'particiones') { $args2 += '-ConDevDrive' }
         # -File no convierte "8,12" en un arreglo (lo lee como 812): zfs se lanza con -Command.
         if ($n -eq 'zfs') {
             $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "& 'C:\pruebas\admin\zfs.ps1' -Exe '$Exe' -Discos $(DiscoPorGB 8),$(DiscoPorGB 12); exit `$LASTEXITCODE")
+        }
+        # raid va ULTIMO: usa los tres discos extra reales (8, 12 y 6 GB; los Espacios no aceptan discos VHDX) y deja sin F:.
+        if ($n -eq 'raid') {
+            $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "& 'C:\pruebas\admin\raid.ps1' -Exe '$Exe' -Work 'C:\pruebas\vhd\raid' -Discos $(DiscoPorGB 8),$(DiscoPorGB 12),$(DiscoPorGB 6); exit `$LASTEXITCODE")
         }
         if ($n -eq 'conversion') { $args2 += @('-Disco', (DiscoPorGB 12), '-ConDevDrive', '-Work', 'C:\pruebas\vhd\conversion') }
         & powershell.exe @args2 2>&1 | Out-Host
