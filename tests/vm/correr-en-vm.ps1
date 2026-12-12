@@ -104,9 +104,9 @@ $Log = 'C:\pruebas\logs\admin-log.txt'; $Fin = 'C:\pruebas\logs\admin-fin.txt'
 Remove-Item $Log, $Fin -Force -ErrorAction SilentlyContinue
 Start-Transcript -Path $Log -Force | Out-Null
 $res = @()
-# Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
+# Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero, zfs segundo (despues de particiones.ps1 el pool ZFS nuevo no monta su letra en Server 2019, causa sin determinar), raid ultimo y el resto en orden alfabético.
 $scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -notin 'correr-todo.ps1', 'achicar-sistema.ps1' } |   # achicar-sistema es de tres fases con reinicio: va aparte
-    Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName -eq 'raid' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
+    Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName -ne 'zfs' } }, @{ Expression = { $_.BaseName -eq 'raid' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
 $solo = @((Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
 # Discos extra de la VM por tamano (8 y 12 GB): los usan zfs (los dos) y conversion (el de 12). El de 6 GB es F: y no se toca.
