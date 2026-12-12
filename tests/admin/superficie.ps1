@@ -25,10 +25,11 @@ $script:fallas = @()
 function Verificar([string]$Nombre, [bool]$Condicion) {
     if ($Condicion) { Write-Host "OK: $Nombre" } else { Write-Host "FALLO: $Nombre"; $script:fallas += $Nombre }
 }
-function Correr([string[]]$Args) {
-    $out = & $Exe @Args 2>&1 | Out-String
+function Correr([string[]]$Argumentos) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { $out = & $Exe @Argumentos 2>&1 | Out-String; $cod = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
     Write-Host $out
-    return @{ Codigo = $LASTEXITCODE; Salida = $out }
+    return @{ Codigo = $cod; Salida = $out }
 }
 function Invoke-Diskpart([string[]]$Lineas) {
     $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')

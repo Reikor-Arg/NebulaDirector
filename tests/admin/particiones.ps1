@@ -94,8 +94,9 @@ function Get-Serie([int]$Disk) {
 # Corre "DiskSavior part ..." y devuelve @{ Code; Out }. El codigo de salida se verifica aparte.
 function Invoke-Part([string[]]$PartArgs) {
     Write-Host ">> part $($PartArgs -join ' ')"
-    $out = & $Exe part @PartArgs 2>&1 | Out-String
-    $code = $LASTEXITCODE
+    # PS 5.1 con ErrorActionPreference=Stop vuelve excepcion el stderr redirigido: se baja a Continue solo aca.
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { $out = & $Exe part @PartArgs 2>&1 | Out-String; $code = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
     Write-Host $out.TrimEnd()
     return @{ Code = $code; Out = $out }
 }
@@ -108,15 +109,22 @@ function Check([bool]$Ok, [string]$Caso) {
 function Expect-Ok([hashtable]$R, [string]$Caso) { Check ($R.Code -eq 0) "$Caso (codigo $($R.Code))" }
 function Expect-Rechazo([hashtable]$R, [string]$Caso) { Check ($R.Code -eq 2) "$Caso (rechazado, codigo $($R.Code))" }
 
+# En GPT, `part init` crea primero una MSR (tipo Reserved, ~16 MB): las particiones de datos se identifican
+# por orden de offset (sin contar la Reserved), nunca por su numero de Windows. Idx es 1-based.
+function Get-Data([int]$Disk) {
+    return @(Get-Partition -DiskNumber $Disk -ErrorAction SilentlyContinue | Where-Object { $_.Type -ne 'Reserved' } | Sort-Object Offset)
+}
+function Pn([int]$Disk, [int]$Idx) { return (Get-Data $Disk)[$Idx - 1].PartitionNumber }
+function Get-Part([int]$Disk, [int]$Idx) { return (Get-Partition -DiskNumber $Disk -PartitionNumber (Pn $Disk $Idx)) }
 function Wait-Partitions([int]$Disk, [int]$Count) {
     for ($i = 0; $i -lt 30; $i++) {
-        if (@(Get-Partition -DiskNumber $Disk -ErrorAction SilentlyContinue).Count -eq $Count) { return }
+        if ((Get-Data $Disk).Count -eq $Count) { return }
         Start-Sleep -Seconds 1
     }
 }
-function Get-Vol([int]$Disk, [int]$Part) {
+function Get-Vol([int]$Disk, [int]$Idx) {
     Start-Sleep -Seconds 2
-    return (Get-Partition -DiskNumber $Disk -PartitionNumber $Part | Get-Volume)
+    return (Get-Part $Disk $Idx | Get-Volume)
 }
 
 try {
@@ -135,8 +143,8 @@ try {
     Wait-Partitions $d 1
     $v = Get-Vol $d 1
     Check ($v.FileSystem -eq 'NTFS' -and $v.FileSystemLabel -eq 'T1') 'create: NTFS con etiqueta T1'
-    Check ((Get-Partition -DiskNumber $d -PartitionNumber 1).DriveLetter -eq [char]$l1) "create: letra $l1"
-    Check ([math]::Abs((Get-Partition -DiskNumber $d -PartitionNumber 1).Size - 300MB) -lt 2MB) 'create: tamano 300 MB'
+    Check ((Get-Part $d 1).DriveLetter -eq [char]$l1) "create: letra $l1"
+    Check ([math]::Abs((Get-Part $d 1).Size - 300MB) -lt 2MB) 'create: tamano 300 MB'
 
     Expect-Ok (Invoke-Part @('create', "$d", '--length', '200M', '--fs', 'exfat', '--label', 'T2')) 'create exFAT sin letra'
     Wait-Partitions $d 2
@@ -148,24 +156,24 @@ try {
     Check ((Get-Vol $d 3).FileSystem -eq 'FAT32') 'create: FAT32'
 
     Expect-Rechazo (Invoke-Part @('create', "$d", '--offset', '1M', '--length', '10M', '--fs', 'ntfs')) 'create encima de una particion existente'
-    Check (@(Get-Partition -DiskNumber $d).Count -eq 3) 'create rechazado: siguen 3 particiones'
+    Check ((Get-Data $d).Count -eq 3) 'create rechazado: siguen 3 particiones'
 
     # =============================================================== label y letter
     Write-Host '=== label y letter ==='
-    Expect-Ok (Invoke-Part @('label', "$d", '1', '--label', 'NUEVO')) 'label'
+    Expect-Ok (Invoke-Part @('label', "$d", "$(Pn $d 1)", '--label', 'NUEVO')) 'label'
     Check ((Get-Vol $d 1).FileSystemLabel -eq 'NUEVO') 'label: Get-Volume ve NUEVO'
-    Expect-Rechazo (Invoke-Part @('label', "$d", '1', '--label', ('x' * 40))) 'label demasiado larga'
+    Expect-Rechazo (Invoke-Part @('label', "$d", "$(Pn $d 1)", '--label', ('x' * 40))) 'label demasiado larga'
 
     $l2 = Get-FreeLetter @($l1)
-    Expect-Ok (Invoke-Part @('letter', "$d", '1', '--letter', $l2)) 'letter cambiar'
+    Expect-Ok (Invoke-Part @('letter', "$d", "$(Pn $d 1)", '--letter', $l2)) 'letter cambiar'
     Start-Sleep -Seconds 2
-    Check ((Get-Partition -DiskNumber $d -PartitionNumber 1).DriveLetter -eq [char]$l2) "letter: ahora $l2"
-    Expect-Rechazo (Invoke-Part @('letter', "$d", '1', '--letter', 'C')) 'letter con una letra en uso'
-    Expect-Ok (Invoke-Part @('letter', "$d", '1', '--remove')) 'letter quitar'
+    Check ((Get-Part $d 1).DriveLetter -eq [char]$l2) "letter: ahora $l2"
+    Expect-Rechazo (Invoke-Part @('letter', "$d", "$(Pn $d 1)", '--letter', 'C')) 'letter con una letra en uso'
+    Expect-Ok (Invoke-Part @('letter', "$d", "$(Pn $d 1)", '--remove')) 'letter quitar'
     Start-Sleep -Seconds 2
-    $dl = (Get-Partition -DiskNumber $d -PartitionNumber 1).DriveLetter
+    $dl = (Get-Part $d 1).DriveLetter
     Check (-not $dl -or $dl -eq [char]0) 'letter: la particion quedo sin letra'
-    Expect-Ok (Invoke-Part @('letter', "$d", '1', '--letter', $l1)) 'letter devolver la original'
+    Expect-Ok (Invoke-Part @('letter', "$d", "$(Pn $d 1)", '--letter', $l1)) 'letter devolver la original'
 
     # =============================================================== resize con archivo de control
     Write-Host '=== resize ==='
@@ -175,40 +183,40 @@ try {
     (New-Object Random 42).NextBytes($bytes)
     [IO.File]::WriteAllBytes($control, $bytes)
     $h0 = (Get-FileHash $control -Algorithm SHA256).Hash
-    Expect-Ok (Invoke-Part @('resize', "$d", '1', '--size', '200M')) 'resize achicar a 200M'
+    Expect-Ok (Invoke-Part @('resize', "$d", "$(Pn $d 1)", '--size', '200M')) 'resize achicar a 200M'
     Start-Sleep -Seconds 2
-    Check ([math]::Abs((Get-Partition -DiskNumber $d -PartitionNumber 1).Size - 200MB) -lt 2MB) 'resize: la particion mide 200 MB'
+    Check ([math]::Abs((Get-Part $d 1).Size - 200MB) -lt 2MB) 'resize: la particion mide 200 MB'
     Check ((Test-Path $control) -and ((Get-FileHash $control -Algorithm SHA256).Hash -eq $h0)) 'resize: el archivo de control sigue igual'
-    Expect-Ok (Invoke-Part @('resize', "$d", '1', '--size', '280M')) 'resize agrandar a 280M'
+    Expect-Ok (Invoke-Part @('resize', "$d", "$(Pn $d 1)", '--size', '280M')) 'resize agrandar a 280M'
     Start-Sleep -Seconds 2
-    Check ([math]::Abs((Get-Partition -DiskNumber $d -PartitionNumber 1).Size - 280MB) -lt 2MB) 'resize: la particion mide 280 MB'
+    Check ([math]::Abs((Get-Part $d 1).Size - 280MB) -lt 2MB) 'resize: la particion mide 280 MB'
     Check ((Get-FileHash $control -Algorithm SHA256).Hash -eq $h0) 'resize: el archivo de control sigue igual tras agrandar'
-    Expect-Rechazo (Invoke-Part @('resize', "$d", '1', '--size', '2M')) 'resize por debajo del minimo que admite Windows'
+    Expect-Rechazo (Invoke-Part @('resize', "$d", "$(Pn $d 1)", '--size', '2M')) 'resize por debajo del minimo que admite Windows'
 
     # =============================================================== format y delete: la confirmacion de verdad protege
     Write-Host '=== format y delete con confirmacion ==='
-    Expect-Rechazo (Invoke-Part @('format', "$d", '1', '--fs', 'ntfs')) 'format sin --confirm'
+    Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 1)", '--fs', 'ntfs')) 'format sin --confirm'
     Check (Test-Path $control) 'format sin confirmar: los datos siguen'
-    Expect-Rechazo (Invoke-Part @('format', "$d", '1', '--fs', 'ntfs', '--confirm', 'BORRAR', '--confirm-serial', 'SERIE-EQUIVOCADA')) 'format con serie equivocada'
+    Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 1)", '--fs', 'ntfs', '--confirm', 'BORRAR', '--confirm-serial', 'SERIE-EQUIVOCADA')) 'format con serie equivocada'
     Check (Test-Path $control) 'format con serie equivocada: los datos siguen'
-    Expect-Rechazo (Invoke-Part @('delete', "$d", '1', '--confirm', 'borrar', '--confirm-serial', $serie)) 'delete con la palabra en minusculas'
-    Check (@(Get-Partition -DiskNumber $d).Count -eq 3) 'delete sin confirmar bien: siguen 3 particiones'
+    Expect-Rechazo (Invoke-Part @('delete', "$d", "$(Pn $d 1)", '--confirm', 'borrar', '--confirm-serial', $serie)) 'delete con la palabra en minusculas'
+    Check ((Get-Data $d).Count -eq 3) 'delete sin confirmar bien: siguen 3 particiones'
 
-    Expect-Ok (Invoke-Part @('format', "$d", '1', '--fs', 'ntfs', '--label', 'LIMPIA', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format con confirmacion'
+    Expect-Ok (Invoke-Part @('format', "$d", "$(Pn $d 1)", '--fs', 'ntfs', '--label', 'LIMPIA', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format con confirmacion'
     Start-Sleep -Seconds 2
     Check ((Get-Vol $d 1).FileSystemLabel -eq 'LIMPIA') 'format: etiqueta LIMPIA'
     Check (-not (Test-Path $control)) 'format: el archivo de control ya no esta'
 
-    Expect-Ok (Invoke-Part @('delete', "$d", '3', '--confirm', 'ERASE', '--confirm-serial', $serie)) 'delete con confirmacion'
+    Expect-Ok (Invoke-Part @('delete', "$d", "$(Pn $d 3)", '--confirm', 'ERASE', '--confirm-serial', $serie)) 'delete con confirmacion'
     Start-Sleep -Seconds 2
-    Check (@(Get-Partition -DiskNumber $d).Count -eq 2) 'delete: quedan 2 particiones'
+    Check ((Get-Data $d).Count -eq 2) 'delete: quedan 2 particiones'
 
     # =============================================================== ReFS
     Write-Host '=== ReFS ==='
     if ($script:isHome) {
-        Expect-Rechazo (Invoke-Part @('format', "$d", '2', '--fs', 'refs', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'ReFS en Home se rechaza'
+        Expect-Rechazo (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'ReFS en Home se rechaza'
     } else {
-        Expect-Ok (Invoke-Part @('format', "$d", '2', '--fs', 'refs', '--label', 'REFS', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format ReFS'
+        Expect-Ok (Invoke-Part @('format', "$d", "$(Pn $d 2)", '--fs', 'refs', '--label', 'REFS', '--confirm', 'BORRAR', '--confirm-serial', $serie)) 'format ReFS'
         Check ((Get-Vol $d 2).FileSystem -eq 'ReFS') 'format: ReFS'
     }
 
@@ -254,14 +262,15 @@ try {
         Expect-Ok (Invoke-Part @('create', "$dd", '--length', '55G')) 'create 55G sin formato'
         Wait-Partitions $dd 1
         $ld = Get-FreeLetter
-        Expect-Ok (Invoke-Part @('letter', "$dd", '1', '--letter', $ld)) 'letter para el Dev Drive'
-        Expect-Ok (Invoke-Part @('format', "$dd", '1', '--fs', 'refs', '--devdrive', '--label', 'DEVDRIVE', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'format Dev Drive'
+        Expect-Ok (Invoke-Part @('letter', "$dd", "$(Pn $dd 1)", '--letter', $ld)) 'letter para el Dev Drive'
+        Expect-Ok (Invoke-Part @('format', "$dd", "$(Pn $dd 1)", '--fs', 'refs', '--devdrive', '--label', 'DEVDRIVE', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'format Dev Drive'
         Start-Sleep -Seconds 3
         Check ((Get-Vol $dd 1).FileSystem -eq 'ReFS') 'Dev Drive: ReFS'
-        $q = & fsutil.exe devdrv query "${ld}:" 2>&1 | Out-String
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $q = & fsutil.exe devdrv query "${ld}:" 2>&1 | Out-String; $qc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
         Write-Host $q.TrimEnd()
-        Check ($LASTEXITCODE -eq 0 -and $q -match '(?i)dev') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
-        Expect-Rechazo (Invoke-Part @('format', "$dd", '1', '--fs', 'ntfs', '--devdrive', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'Dev Drive con NTFS se rechaza'
+        Check ($qc -eq 0 -and $q -match '(?i)dev') "Dev Drive: fsutil devdrv query ${ld}: lo reconoce"
+        Expect-Rechazo (Invoke-Part @('format', "$dd", "$(Pn $dd 1)", '--fs', 'ntfs', '--devdrive', '--confirm', 'BORRAR', '--confirm-serial', $serieDd)) 'Dev Drive con NTFS se rechaza'
     }
 }
 finally {

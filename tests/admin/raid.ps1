@@ -96,8 +96,8 @@ function Get-SerieFisica([int]$Disk) {
 
 function Invoke-Raid([string[]]$RaidArgs) {
     Write-Host ">> raid $($RaidArgs -join ' ')"
-    $out = & $Exe raid @RaidArgs 2>&1 | Out-String
-    $code = $LASTEXITCODE
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try { $out = & $Exe raid @RaidArgs 2>&1 | Out-String; $code = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
     Write-Host $out.TrimEnd()
     return @{ Code = $code; Out = $out }
 }
@@ -250,8 +250,9 @@ try {
         if ($vol) { Test-Escritura ([string]$vol.DriveLetter) 'dinamico stripe' }
         $r = Invoke-Raid @('list')
         Check ($r.Code -eq 0 -and $r.Out -match "$d8" -and $r.Out -match "$d12") 'raid list muestra los discos dinamicos'
-        $o = & $Exe part clean "$d8" --confirm BORRAR --confirm-serial $s8 2>&1 | Out-String
-        Check ($LASTEXITCODE -eq 2) "part clean sobre un disco dinamico se rechaza (codigo $LASTEXITCODE)"
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $o = & $Exe part clean "$d8" --confirm BORRAR --confirm-serial $s8 2>&1 | Out-String; $oc = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
+        Check ($oc -eq 2) "part clean sobre un disco dinamico se rechaza (codigo $oc)"
     }
 }
 finally {

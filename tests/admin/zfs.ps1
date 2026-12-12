@@ -175,9 +175,9 @@ try {
     $ld = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letra}:'"
     Check ($null -ne $ld -and $ld.FileSystem -eq 'ZFS') "la letra ${letra}: es un volumen ZFS"
     $zfsExe = Join-Path (Get-ZfsDir) 'zfs.exe'
-    $comp = & $zfsExe get -Hp compression $Pool 2>&1 | Out-String
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $comp = & $zfsExe get -Hp compression $Pool 2>&1 | Out-String } finally { $ErrorActionPreference = $old }
     Check ($comp -match "lz4\s+local") 'compression=lz4'
-    $cs = & $zfsExe get -Hp casesensitivity $Pool 2>&1 | Out-String
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $cs = & $zfsExe get -Hp casesensitivity $Pool 2>&1 | Out-String } finally { $ErrorActionPreference = $old }
     Check ($cs -match 'insensitive') 'casesensitivity=insensitive'
 
     # --- 3. Datos con hashes ---

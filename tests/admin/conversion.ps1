@@ -12,7 +12,8 @@
 param(
     [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\conversion',
-    [int]$Disco = -1               # un disco extra ya existente (por ejemplo el de la VM, de 6 GB o mas); sin esto se crea un VHDX
+    [int]$Disco = -1,              # un disco extra ya existente (por ejemplo el de la VM, de 6 GB o mas); sin esto se crea un VHDX
+    [switch]$ConDevDrive           # caso 3: convert --to devdrive sobre un VHDX expandable de 64 GB (Windows 11)
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
@@ -50,8 +51,8 @@ function Assert-Seguro([int]$Number) {
     }
 }
 
-function New-TestDisk([string]$Name, [int]$SizeMB) {
-    if ($Disco -ge 0) {
+function New-TestDisk([string]$Name, [int]$SizeMB, [switch]$SoloVhdx) {
+    if ($Disco -ge 0 -and -not $SoloVhdx) {
         Assert-Seguro $Disco
         Invoke-Diskpart @("select disk $Disco", 'online disk noerr', 'attributes disk clear readonly noerr', 'clean') | Out-Null
         Start-Sleep -Seconds 2
@@ -149,11 +150,12 @@ try {
     Write-Host '=== preparacion: disco GPT con una particion NTFS y datos ==='
     $d = New-TestDisk 'conv.vhdx' 6144
     Initialize-Disk -Number $d -PartitionStyle GPT
-    $pA = New-Partition -DiskNumber $d -Size 5GB -AssignDriveLetter
+    $pA = New-Partition -DiskNumber $d -UseMaximumSize -AssignDriveLetter   # todo el disco: el pool final debe ocupar ~todo el disco
     Format-Volume -Partition $pA -FileSystem NTFS -NewFileSystemLabel 'ConvTest' -Confirm:$false | Out-Null
     $pA = Get-Partition -DiskNumber $d -PartitionNumber $pA.PartitionNumber
     $letra = [string]$pA.DriveLetter
     $sizeA = [int64]$pA.Size
+    $sizeDisco = [int64](Get-Disk -Number $d).Size
     $guidA = $pA.Guid
     $numA = [int]$pA.PartitionNumber
     $serie = Get-Serie $d
@@ -222,10 +224,11 @@ try {
     Check ($l.Out -match "^$pool\s" -and $l.Out -match 'ONLINE') "el pool $pool esta ONLINE"
     $poolSize = [int64](($l.Out -split "`t")[1])
     Check ($poolSize -ge ([int64]$pc.Size * 0.95)) "el pool ocupa toda la particion (pool $poolSize, particion $($pc.Size))"
+    Check ($poolSize -ge ($sizeDisco * 0.95)) "el pool ocupa ~todo el disco (pool $poolSize, disco $sizeDisco)"
     $zfsExe = Join-Path (Get-ZfsDir) 'zfs.exe'
-    $comp = & $zfsExe get -Hp compression $pool 2>&1 | Out-String
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $comp = & $zfsExe get -Hp compression $pool 2>&1 | Out-String } finally { $ErrorActionPreference = $old }
     Check ($comp -match 'lz4\s+local') 'compression=lz4'
-    $dl = & $zfsExe get -Hp driveletter $pool 2>&1 | Out-String
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $dl = & $zfsExe get -Hp driveletter $pool 2>&1 | Out-String } finally { $ErrorActionPreference = $old }
     Check ($dl -match "driveletter\s+$letra") "driveletter=$letra"
     $st = (Invoke-Zpool @('status', $pool)).Out
     Check ($st -match 'scrub repaired 0B .* with 0 errors') 'zpool status: scrub con 0 errores'
@@ -233,6 +236,37 @@ try {
     Check (-not (Test-Path $diario)) 'el diario se borro al terminar'
     $conj = Get-Disk -Number $d | Get-Partition | Where-Object { $_.Guid -eq $guidA }
     Check ($null -eq $conj) 'la particion NTFS original ya no existe'
+
+    # --- 3. Dev Drive (disco virtual de 64 GB; los discos extra de la VM no llegan a 50 GB) ---
+    if ($ConDevDrive) {
+        Write-Host '=== caso 3: convert --to devdrive ==='
+        $d3 = New-TestDisk 'conv-dd.vhdx' 65536 -SoloVhdx
+        Initialize-Disk -Number $d3 -PartitionStyle GPT
+        $p3 = New-Partition -DiskNumber $d3 -Size 56GB -AssignDriveLetter
+        Format-Volume -Partition $p3 -FileSystem NTFS -NewFileSystemLabel 'ConvDD' -Confirm:$false | Out-Null
+        $p3 = Get-Partition -DiskNumber $d3 -PartitionNumber $p3.PartitionNumber
+        $l3 = [string]$p3.DriveLetter
+        $n3 = [int]$p3.PartitionNumber
+        $s3 = Get-Serie $d3
+        $diario3 = Get-Diario $s3
+        $dd = "${l3}:\datos"
+        New-Item -ItemType Directory -Force -Path "$dd\sub" | Out-Null
+        $rnd3 = New-Object Random 11
+        for ($i = 0; $i -lt 20; $i++) { $b3 = New-Object byte[] (($rnd3.Next(1, 400)) * 1024); $rnd3.NextBytes($b3); [IO.File]::WriteAllBytes("$dd\sub$i.bin", $b3) }
+        $g3 = New-Object byte[] (200MB); $rnd3.NextBytes($g3); [IO.File]::WriteAllBytes("$dd\grande.bin", $g3); $g3 = $null
+        $h3 = Get-Hashes "${l3}:\"
+        $r = Invoke-Convert @("${d3}:$n3", '--to', 'devdrive', '--confirm', 'BORRAR', '--confirm-serial', $s3)
+        Check ($r.Code -eq 0) "convert --to devdrive (codigo $($r.Code))"
+        Start-Sleep -Seconds 3
+        $v3 = Get-Volume -DriveLetter $l3 -ErrorAction SilentlyContinue
+        Check ($null -ne $v3 -and $v3.FileSystem -eq 'ReFS') "la letra ${l3}: ahora es ReFS"
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $q3 = & fsutil.exe devdrv query "${l3}:" 2>&1 | Out-String; $qc3 = $LASTEXITCODE } finally { $ErrorActionPreference = $old }
+        Write-Host $q3.TrimEnd()
+        Check ($qc3 -eq 0 -and $q3 -match '(?i)dev') "fsutil devdrv query ${l3}: lo reconoce como Dev Drive"
+        Check (Same-Hashes $h3 (Get-Hashes "${l3}:\")) 'hashes iguales en el Dev Drive'
+        Check (-not (Test-Path $diario3)) 'el diario se borro al terminar (Dev Drive)'
+    }
 }
 catch {
     Write-Host "EXCEPCION: $_" -ForegroundColor Red

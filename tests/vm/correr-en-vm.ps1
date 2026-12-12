@@ -12,7 +12,8 @@ param(
     [string]$Vmx = 'F:\tmp\DiskSavior\vm\vm\tcc-win11.vmx',
     [string]$Cred = 'F:\tmp\DiskSavior\vm\credenciales.txt',
     [string]$Resultados = 'F:\tmp\DiskSavior\vm\resultados',
-    [switch]$SinPublicar, [switch]$Restaurar, [switch]$CrearSnapshot
+    [switch]$SinPublicar, [switch]$Restaurar, [switch]$CrearSnapshot,
+    [string[]]$Solo = @()   # nombres de scripts de tests\admin (sin .ps1) a correr; vacio = todos
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -87,6 +88,9 @@ VmG @('copyFileFromHostToGuest', $Vmx, $Exe, 'C:\pruebas\DiskSavior.exe') | Out-
 foreach ($f in Get-ChildItem (Join-Path $Repo 'tests\admin') -File) {
     VmG @('copyFileFromHostToGuest', $Vmx, $f.FullName, "C:\pruebas\admin\$($f.Name)") | Out-Null
 }
+$soloTxt = Join-Path $env:TEMP 'ds-solo.txt'
+Set-Content $soloTxt -Value $Solo -Encoding ASCII
+VmG @('copyFileFromHostToGuest', $Vmx, $soloTxt, 'C:\pruebas\solo.txt') | Out-Null
 
 # Orquestador dentro del invitado: mismo bucle que tests\admin\correr-todo.ps1 pero sin publicar (usa el exe copiado)
 $orq = Join-Path $env:TEMP 'ds-orquestador.ps1'
@@ -100,13 +104,25 @@ $res = @()
 # Todos los .ps1 copiados a C:\pruebas\admin (menos correr-todo), infra primero y el resto en orden alfabético.
 $scripts = Get-ChildItem 'C:\pruebas\admin' -Filter '*.ps1' -File | Where-Object { $_.Name -ne 'correr-todo.ps1' } |
     Sort-Object @{ Expression = { $_.BaseName -ne 'infra' } }, @{ Expression = { $_.BaseName } } | ForEach-Object { $_.BaseName }
+$solo = @(Get-Content 'C:\pruebas\solo.txt' -ErrorAction SilentlyContinue | Where-Object { $_.Trim() })
+if ($solo.Count) { $scripts = @($scripts | Where-Object { $solo -contains $_ }) }
+# Discos extra de la VM por tamano (8 y 12 GB): los usan zfs (los dos) y conversion (el de 12). El de 6 GB es F: y no se toca.
+function DiscoPorGB([double]$gb) { (Get-Disk | Where-Object { $_.BusType -ne 'File Backed Virtual' -and [math]::Abs($_.Size / 1GB - $gb) -lt 0.5 } | Select-Object -First 1).Number }
 foreach ($n in $scripts) {
     Write-Host ''; Write-Host "=== $n.ps1 ==="
     $ok = $false
     try {
         $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "C:\pruebas\admin\$n.ps1")
         if ($n -eq 'infra') { $args2 += @('-Volume', 'C:\') } else { $args2 += @('-Exe', $Exe) }
+        # Los VHDX van a C: (F: es de 6 GB). Un script que corre en un disco extra recibe el numero por tamano.
         if ($n -eq 'clon') { $args2 += @('-Work', 'F:\tmp\DiskSavior\vhd') }
+        if ($n -in 'particiones', 'raid') { $args2 += @('-Work', "C:\pruebas\vhd\$n") }
+        if ($n -eq 'particiones') { $args2 += '-ConDevDrive' }
+        # -File no convierte "8,12" en un arreglo (lo lee como 812): zfs se lanza con -Command.
+        if ($n -eq 'zfs') {
+            $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "& 'C:\pruebas\admin\zfs.ps1' -Exe '$Exe' -Discos $(DiscoPorGB 8),$(DiscoPorGB 12); exit `$LASTEXITCODE")
+        }
+        if ($n -eq 'conversion') { $args2 += @('-Disco', (DiscoPorGB 12), '-ConDevDrive', '-Work', 'C:\pruebas\vhd\conversion') }
         & powershell.exe @args2 2>&1 | Out-Host
         $ok = ($LASTEXITCODE -eq 0)
     } catch { Write-Host "Excepcion: $_" }
