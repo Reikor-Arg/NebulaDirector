@@ -1,8 +1,15 @@
 using System.Management;
+using DiskSavior.Core.Clone;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.Disks;
 
 namespace DiskSavior.Core.DiskOps;
+
+/// <summary>Volumen de un disco dinámico (Win32_Volume), con el tramo que ocupa en ese disco.</summary>
+public sealed record DynamicVolumeFact(string Path, string? Letter, string? Label, string? FileSystem, long Size, long Free, long Offset, long Length);
+
+/// <summary>Disco que MSFT_Disk no lista (dinámico), visto por Win32_DiskDrive.</summary>
+public sealed record DynamicDiskFact(int Number, string Model, string? Serial, long SizeBytes, int SectorSize, IReadOnlyList<DynamicVolumeFact> Volumes);
 
 /// <summary>Datos de Windows que no trae el enumerador de discos: etiqueta y uso por volumen, pagefile, BitLocker, miembros de Espacio.</summary>
 public sealed class LayoutFacts
@@ -12,6 +19,8 @@ public sealed class LayoutFacts
     public char? SystemLetter { get; init; }
     public HashSet<string> BitLockerVolumes { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<int> PoolDisks { get; init; } = new();
+    /// <summary>Discos que Get-Disk/MSFT_Disk no lista: los dinámicos. Se muestran con la marca Dinámico, sin poder operarlos.</summary>
+    public List<DynamicDiskFact> DynamicDisks { get; init; } = new();
 }
 
 /// <summary>Clasificación pura de particiones y discos (se prueba sin Windows).</summary>
@@ -92,7 +101,31 @@ public static class LayoutBuilder
             }
             result.Add(new DiskView(d, views, UnallocatedSpaces.Compute(d.SizeBytes, d.Partitions), diskMarks));
         }
+        var known = disks.Select(x => x.Number).ToHashSet();
+        foreach (var dd in facts.DynamicDisks.Where(x => !known.Contains(x.Number)).OrderBy(x => x.Number))
+            result.Add(DynamicView(dd));
         return result;
+    }
+
+    /// <summary>
+    /// Vista de un disco dinámico: solo se muestra. Estilo Mbr (no se sabe cuál es de verdad) para que "inicializar" se rechace siempre,
+    /// sin espacio sin asignar (no se calcula) y con la marca Dinámico en el disco y en cada volumen.
+    /// </summary>
+    internal static DiskView DynamicView(DynamicDiskFact dd)
+    {
+        var parts = new List<PartitionInfo>();
+        var views = new List<PartitionView>();
+        int n = 0;
+        foreach (var v in dd.Volumes.OrderBy(x => x.Offset))
+        {
+            var info = new PartitionInfo(++n, v.Offset, v.Length, null, null, 0x42, false, v.Letter, v.FileSystem, v.Path);
+            parts.Add(info);
+            long? used = v.Size > 0 && v.Free >= 0 && v.Free <= v.Size ? v.Size - v.Free : null;
+            views.Add(new PartitionView(info, PartitionKind.Other, LayoutMarks.Dynamic, string.IsNullOrEmpty(v.Label) ? null : v.Label, used));
+        }
+        var disk = new DiskInfo(dd.Number, dd.Model, dd.Serial, dd.SizeBytes, dd.SectorSize, dd.SectorSize,
+                                PartitionStyleKind.Mbr, false, false, parts);
+        return new DiskView(disk, views, Array.Empty<UnallocatedSpace>(), LayoutMarks.Dynamic);
     }
 }
 
@@ -138,6 +171,9 @@ public sealed class LayoutReader : IDiskLayout
         }
         catch { /* sin datos de pools: queda vacío */ }
 
+        try { ReadDynamicDisks(facts, scope); }
+        catch { /* sin datos de discos dinámicos: no se muestran */ }
+
         try
         {
             using var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name FROM Win32_PageFileUsage");
@@ -165,5 +201,46 @@ public sealed class LayoutReader : IDiskLayout
         }
         catch { }
         return facts;
+    }
+
+    /// <summary>
+    /// Get-Disk no lista los discos dinámicos: se buscan los de Win32_DiskDrive que MSFT_Disk no tiene, y sus volúmenes
+    /// (Win32_Volume) se asignan al disco por los tramos del volumen (IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS).
+    /// </summary>
+    private static void ReadDynamicDisks(LayoutFacts facts, ManagementScope storage)
+    {
+        var known = new HashSet<int>();
+        using (var s = new ManagementObjectSearcher(storage, new ObjectQuery("SELECT Number FROM MSFT_Disk")))
+            foreach (ManagementBaseObject d in s.Get()) known.Add(Convert.ToInt32(d["Number"]));
+
+        var drives = new Dictionary<int, (string Model, string? Serial, long Size, int Sector)>();
+        using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT Index, Model, SerialNumber, Size, BytesPerSector FROM Win32_DiskDrive"))
+            foreach (ManagementBaseObject d in s.Get())
+            {
+                int n = Convert.ToInt32(d["Index"]);
+                if (known.Contains(n)) continue;
+                drives[n] = (((d["Model"] as string) ?? "").Trim(), (d["SerialNumber"] as string)?.Trim(),
+                             d["Size"] is { } sz ? Convert.ToInt64(sz) : 0, d["BytesPerSector"] is { } bps ? Convert.ToInt32(bps) : 512);
+            }
+        if (drives.Count == 0) return;
+
+        var vols = new Dictionary<int, List<DynamicVolumeFact>>();
+        using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT DeviceID, DriveLetter, Label, FileSystem, Capacity, FreeSpace FROM Win32_Volume"))
+            foreach (ManagementBaseObject v in s.Get())
+            {
+                if (v["DeviceID"] is not string id || id.Length == 0) continue;
+                List<VolumeExtent> ext;
+                try { ext = DiskTools.GetVolumeExtents(id); } catch { continue; }
+                string? letter = v["DriveLetter"] is string dl && dl.Length > 0 ? dl.TrimEnd(':') : null;
+                long cap = v["Capacity"] is { } c ? Convert.ToInt64(c) : 0, free = v["FreeSpace"] is { } f ? Convert.ToInt64(f) : -1;
+                foreach (var e in ext.Where(e => drives.ContainsKey(e.DiskNumber)))
+                {
+                    if (!vols.TryGetValue(e.DiskNumber, out var l)) vols[e.DiskNumber] = l = new();
+                    l.Add(new DynamicVolumeFact(id, letter, v["Label"] as string, v["FileSystem"] as string, cap, free, e.Offset, e.Length));
+                }
+            }
+        foreach (var (n, d) in drives.OrderBy(x => x.Key))
+            facts.DynamicDisks.Add(new DynamicDiskFact(n, d.Model, d.Serial, d.Size, d.Sector,
+                vols.TryGetValue(n, out var vl) ? vl : new List<DynamicVolumeFact>()));
     }
 }
