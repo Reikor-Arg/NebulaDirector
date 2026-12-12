@@ -234,6 +234,27 @@ public class CapturasVentanaTests
     }
 
     [Fact]
+    public void LaFilaDelDestinoDeLaPaginacionSeMuestraConLaPaginacionComoLimite()
+    {
+        const long GiB = 1L << 30;
+        var win = P(0, 2);
+        var sys = Pedidos.Ref(D(0), win);
+        var limites = new[] { new ShrinkLimiter(SystemTweak.PagingFile, 8 * GiB) };
+        var info = new ShrinkInfo(sys, 'C', win.Info.Length, 78 * GiB, 98 * GiB, win.Info.Length, limites, true);
+        var (conLimite, sinLimite) = EnHiloSta(() =>
+        {
+            Textos.Establecer("es");
+            using var f = new AsistenteAchicarWindows(SinServicios, Fijos, sys);
+            f.Aplicar(info, Array.Empty<AppliedTweak>());
+            bool a = VisibleEnSuPadre(f.FilaDestinoPaginacion);
+            f.Aplicar(info with { Limiters = Array.Empty<ShrinkLimiter>() }, Array.Empty<AppliedTweak>());
+            return (a, VisibleEnSuPadre(f.FilaDestinoPaginacion));
+        });
+        Assert.True(conLimite);
+        Assert.False(sinLimite);
+    }
+
+    [Fact]
     public void ElAsistenteAchicarWindowsSeDibuja()
     {
         const long GiB = 1L << 30;

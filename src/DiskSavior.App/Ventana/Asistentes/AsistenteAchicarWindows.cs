@@ -198,11 +198,13 @@ internal sealed class AsistenteAchicarWindows : DialogoOp
     private void ArmarTweaks(ShrinkInfo info, IReadOnlyList<AppliedTweak> pendientes)
     {
         char letra = info.Letter ?? 'C';
+        bool hayPaginacion = false;   // no se lee marca.Visible: devuelve false mientras el grupo (o la ventana) no se muestra y la fila del destino quedaba oculta
         foreach (var (k, (marca, detalle)) in _filasTweak)
         {
             var lim = info.Limiters.FirstOrDefault(x => x.Kind == k);
             bool yaHecho = pendientes.Any(p => p.Kind == k);
             marca.Visible = detalle.Visible = lim is not null && !yaHecho;
+            if (k == SystemTweak.PagingFile) hayPaginacion = lim is not null && !yaHecho;
             if (lim is null) continue;
             var clave = "achicar.tweak." + k.ToString().ToLowerInvariant();
             marca.Text = k switch
@@ -220,7 +222,7 @@ internal sealed class AsistenteAchicarWindows : DialogoOp
         _destinoPag.Items.Add(Textos.T("achicar.paging.ninguna"));
         foreach (var d in DestinosPaginacion(letra)) _destinoPag.Items.Add(d + ":");
         _destinoPag.SelectedIndex = _destinoPag.Items.Count > 1 ? 1 : 0;
-        _pagDestino.Visible = pag.Marca.Visible;
+        _pagDestino.Visible = hayPaginacion;
         bool hayPend = pendientes.Count > 0;
         _restaurar.Visible = hayPend;
         _grupo.Visible = info.Limiters.Count > 0 || hayPend;
@@ -296,6 +298,9 @@ internal sealed class AsistenteAchicarWindows : DialogoOp
         _estadoTweaks.Text = string.Join(Environment.NewLine, lineas);
         _estadoTweaks.Height = 20 + 18 * lineas.Count;
     }
+
+    /// <summary>Solo para pruebas: la fila "Mover el archivo de paginación a:" con su lista.</summary>
+    internal Control FilaDestinoPaginacion => _pagDestino;
 
     /// <summary>Solo para capturas: muestra todo el contenido sin desplazar.</summary>
     internal void ExpandirParaCaptura() { ClientSize = new Size(ClientSize.Width, 1330); _raiz.Height = 1080; }
