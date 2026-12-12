@@ -36,9 +36,16 @@ function Invoke-Diskpart([string[]]$Lines) {
     $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
-        $out = & diskpart.exe /s $f
-        if ($LASTEXITCODE -ne 0) { throw "diskpart fallo ($LASTEXITCODE): $($out -join "`n")" }
-        return $out
+        # Tras export/import de un pool queda un volumen fantasma y vds.exe se cae (vdsbas.dll, 0xc0000005): diskpart da "RPC failed".
+        # Se reinicia vds y se reintenta (hasta 3 veces).
+        for ($i = 0; $i -lt 3; $i++) {
+            $out = & diskpart.exe /s $f
+            if ($LASTEXITCODE -eq 0) { return $out }
+            if (($out -join "`n") -notmatch 'remote procedure call failed|disk management services') { break }
+            Write-Host "diskpart: VDS caido, reinicio el servicio y reintento ($($i + 1))"
+            Restart-Service vds -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 5
+        }
+        throw "diskpart fallo ($LASTEXITCODE): $($out -join "`n")"
     } finally { Remove-Item $f -ErrorAction SilentlyContinue }
 }
 
@@ -138,6 +145,21 @@ function Same-Hashes($A, $B) {
     return $true
 }
 
+# El volumen ZFS tarda en aparecer en Win32_LogicalDisk (FileSystem vacio al principio) y PowerShell no registra por si solo una letra
+# creada despues de arrancar el proceso (Get-PSDrive / New-Item dan "Cannot find drive"). Espera y registra el PSDrive. Devuelve el LogicalDisk.
+function Wait-ZfsLetter([string]$Letter, [int]$Seconds = 90) {
+    $ld = $null
+    for ($i = 0; $i -lt $Seconds; $i++) {
+        $ld = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${Letter}:'"
+        if ($null -ne $ld -and $ld.FileSystem -eq 'ZFS' -and [IO.Directory]::Exists("${Letter}:\")) { break }
+        Start-Sleep -Seconds 1
+    }
+    if (-not (Get-PSDrive -Name $Letter -ErrorAction SilentlyContinue)) {
+        New-PSDrive -Name $Letter -PSProvider FileSystem -Root "${Letter}:\" -Scope Global -ErrorAction SilentlyContinue | Out-Null
+    }
+    return $ld
+}
+
 function Wait-PoolFree([string]$Letter) {
     for ($i = 0; $i -lt 30; $i++) { if (-not (Test-Path "${Letter}:\")) { return }; Start-Sleep -Seconds 1 }
 }
@@ -172,7 +194,7 @@ try {
     Check ($r.Code -eq 0) "create (codigo $($r.Code))"
     $l = Invoke-Zpool @('list', '-Hp')
     Check ($l.Out -match "^$Pool\s" -and $l.Out -match 'ONLINE') 'el pool esta ONLINE'
-    $ld = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='${letra}:'"
+    $ld = Wait-ZfsLetter $letra
     Check ($null -ne $ld -and $ld.FileSystem -eq 'ZFS') "la letra ${letra}: es un volumen ZFS"
     if ($null -eq $ld -or $ld.FileSystem -ne 'ZFS') {   # diagnostico para entender por que la letra no aparece
         Write-Host '--- diagnostico: letra ZFS ausente ---'
@@ -219,6 +241,7 @@ try {
     Check ($r.Code -eq 0) 'export'
     $r = Invoke-Zfs @('import', $Pool)
     Check ($r.Code -eq 0) 'import'
+    Wait-ZfsLetter $letra | Out-Null
     $vdev = Get-VdevPath $guidA     # nombre ACTUAL por GUID de particion (la numeracion puede haber cambiado)
     $r = Invoke-Zpool @('online', '-e', $Pool, "//?/$vdev")
     Check ($r.Code -eq 0) 'zpool online -e'
@@ -250,6 +273,7 @@ try {
     $r = Invoke-Zfs @('export', $Pool); Check ($r.Code -eq 0) 'export tras remove'
     $r = Invoke-Zfs @('import');        Check ($r.Code -eq 0 -and $r.Out -match $Pool) 'import sin argumentos lista el pool'
     $r = Invoke-Zfs @('import', $Pool); Check ($r.Code -eq 0) 'import por nombre'
+    Wait-ZfsLetter $letra | Out-Null
     Check (Same-Hashes $h0 (Get-Hashes $datos)) 'hashes iguales tras export/import'
 
     # --- 7. destroy ---

@@ -41,10 +41,39 @@ internal static class DiskTools
         var file = Path.Combine(dir.Path, "diskpart.txt");
         File.WriteAllLines(file, lines, Encoding.ASCII); // se cierra: diskpart lo lee con otro handle y no puede haber uno de escritura abierto
         using var hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); // sin Write ni Delete para los demás
-        int code = Run("diskpart.exe", $"/s \"{file}\"", out var output);
+        return DiskpartConReintento(() => { var c = Run("diskpart.exe", $"/s \"{file}\"", out var o); return (c, o); });
+    }
+
+    /// <summary>
+    /// El servicio VDS puede caerse (vds.exe, vdsbas.dll, 0xc0000005) al enumerar un volumen fantasma, p. ej. tras exportar/importar un pool ZFS:
+    /// diskpart da "The remote procedure call failed". Se reinicia el servicio y se reintenta (hasta 2 veces). Lanza si sigue fallando.
+    /// </summary>
+    internal static string DiskpartConReintento(Func<(int Code, string Output)> correr)
+    {
+        var (code, output) = correr();
+        for (var intento = 0; code != 0 && intento < 2 && EsFalloVds(code, output); intento++)
+        {
+            ReiniciarVds();
+            (code, output) = correr();
+        }
         if (code != 0) throw new IOException($"diskpart devolvió {code}: {output.Trim()}");
         return output;
     }
+
+    /// <summary>diskpart no pudo hablar con VDS: -2147023174 (RPC_S_CALL_FAILED) o sus mensajes.</summary>
+    internal static bool EsFalloVds(int code, string output) =>
+        code == -2147023174
+        || output.Contains("remote procedure call failed", StringComparison.OrdinalIgnoreCase)
+        || output.Contains("error starting the disk management services", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reinicia el servicio vds (se reemplaza en los tests). Si cayó, Windows lo vuelve a levantar solo recién a los 1 o 2 minutos.</summary>
+    internal static Action ReiniciarVds { get; set; } = () =>
+    {
+        Run("sc.exe", "stop vds", out _, 30_000);
+        Thread.Sleep(2_000);
+        Run("sc.exe", "start vds", out _, 30_000);   // si ya estaba corriendo, sc devuelve 1056: no importa
+        Thread.Sleep(3_000);
+    };
 
     /// <summary>Pone el disco offline u online. Idempotente: mira el estado real (WMI) y solo llama a diskpart si hace falta.</summary>
     public static void SetOffline(DiskInfo expected, bool offline)
