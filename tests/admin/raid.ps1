@@ -134,9 +134,10 @@ function Test-Escritura([string]$Letter, [string]$Caso) {
     $h1 = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes))
     [IO.File]::WriteAllBytes($f, $bytes)
     Write-VolumeCache -DriveLetter $Letter
-    $h2 = (Get-FileHash -Path $f -Algorithm SHA256).Hash
+    # .NET directo: en Windows PowerShell 5.1 (Server 2016) una letra creada despues de arrancar el proceso no tiene PSDrive y Get-FileHash/Remove-Item dan "Cannot find drive".
+    $h2 = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($f))) -replace '-', ''
     Check ($h2 -eq ($h1 -replace '-', '')) "$Caso : escritura y relectura con el mismo hash"
-    Remove-Item $f -Force
+    [IO.File]::Delete($f)
 }
 
 function Remove-PoolDePrueba([string]$Name) {
