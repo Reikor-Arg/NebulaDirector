@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="achicar.accion.asistente" xml:space="preserve"><value>Achicar Windows y crear partición</value></data>
+  <data name="achicar.accion.particion" xml:space="preserve"><value>Achicar Windows y crear partición</value></data>
+  <data name="achicar.titulo" xml:space="preserve"><value>Achicar Windows y crear una partición</value></data>
+  <data name="achicar.desc" xml:space="preserve"><value>Achica la partición de Windows en caliente (con el sistema en uso, con la API de Windows) y, si querés, crea otra partición con el espacio liberado. Hacé un respaldo antes.</value></data>
+  <data name="achicar.campo.usado" xml:space="preserve"><value>Usado:</value></data>
+  <data name="achicar.campo.minimo" xml:space="preserve"><value>Mínimo que admite Windows:</value></data>
+  <data name="achicar.campo.actual" xml:space="preserve"><value>Tamaño actual:</value></data>
+  <data name="achicar.campo.nuevo" xml:space="preserve"><value>Tamaño nuevo de Windows:</value></data>
+  <data name="achicar.campo.libera" xml:space="preserve"><value>Espacio que se libera:</value></data>
+  <data name="achicar.leyendo" xml:space="preserve"><value>Leyendo lo que admite Windows (puede tardar unos segundos)...</value></data>
+  <data name="achicar.limites" xml:space="preserve"><value>Podés dejarla entre {0} y {1}.</value></data>
+  <data name="achicar.muyarriba" xml:space="preserve"><value>El mínimo que admite Windows ({0}) está bastante por encima de lo usado ({1}): hay archivos que Windows no puede mover. Abajo podés liberar más espacio si querés.</value></data>
+  <data name="achicar.nada" xml:space="preserve"><value>No hay nada para achicar: el mínimo que admite Windows ({0}) es igual o mayor al tamaño actual.</value></data>
+  <data name="achicar.val.menor" xml:space="preserve"><value>Elegí un tamaño menor al actual ({0}).</value></data>
+  <data name="achicar.crear" xml:space="preserve"><value>Crear una partición nueva con el espacio liberado</value></data>
+  <data name="achicar.libera.crear" xml:space="preserve"><value>La partición nueva tendrá {0}.</value></data>
+  <data name="achicar.grupo" xml:space="preserve"><value>Liberar más espacio (opcional)</value></data>
+  <data name="achicar.grupo.desc" xml:space="preserve"><value>Algunos archivos de Windows no se pueden mover mientras está en uso. Si querés achicar más, podés pedir estos cambios. No se hace ninguno sin que lo marques y lo confirmes, y todos quedan anotados para devolverlos.</value></data>
+  <data name="achicar.tweak.hibernation.titulo" xml:space="preserve"><value>Desactivar la hibernación (hiberfil.sys, {0})</value></data>
+  <data name="achicar.tweak.hibernation.que" xml:space="preserve"><value>Qué hace: ejecuta powercfg /h off; borra hiberfil.sys y desactiva la hibernación y el inicio rápido. Rige al instante.</value></data>
+  <data name="achicar.tweak.hibernation.revierte" xml:space="preserve"><value>Cómo se revierte: «Restaurar lo que cambié» ejecuta powercfg /h on.</value></data>
+  <data name="achicar.tweak.pagingfile.titulo" xml:space="preserve"><value>Sacar el archivo de paginación de {0}: (pagefile.sys, {1})</value></data>
+  <data name="achicar.tweak.pagingfile.que" xml:space="preserve"><value>Qué hace: cambia la memoria virtual para que pagefile.sys no esté en {0}: (pasa a otra unidad o queda sin paginación). Rige al REINICIAR Windows.</value></data>
+  <data name="achicar.tweak.pagingfile.revierte" xml:space="preserve"><value>Cómo se revierte: «Restaurar lo que cambié» deja la memoria virtual como estaba; rige al reiniciar.</value></data>
+  <data name="achicar.tweak.shadowcopies.titulo" xml:space="preserve"><value>Borrar los puntos de restauración e instantáneas VSS ({0} encontradas)</value></data>
+  <data name="achicar.tweak.shadowcopies.que" xml:space="preserve"><value>Qué hace: ejecuta vssadmin delete shadows /for={0}: /all /quiet. Se pierden los puntos de restauración y las versiones anteriores de archivos.</value></data>
+  <data name="achicar.tweak.shadowcopies.revierte" xml:space="preserve"><value>Cómo se revierte: NO se puede; lo borrado no vuelve. Windows crea puntos nuevos más adelante.</value></data>
+  <data name="achicar.tweak.nombre.hibernation" xml:space="preserve"><value>hibernación</value></data>
+  <data name="achicar.tweak.nombre.pagingfile" xml:space="preserve"><value>archivo de paginación</value></data>
+  <data name="achicar.tweak.nombre.shadowcopies" xml:space="preserve"><value>puntos de restauración</value></data>
+  <data name="achicar.paging.destino" xml:space="preserve"><value>Mover el archivo de paginación a:</value></data>
+  <data name="achicar.paging.ninguna" xml:space="preserve"><value>(ninguna: sin paginación hasta restaurar)</value></data>
+  <data name="achicar.tweak.aplicar" xml:space="preserve"><value>Aplicar lo marcado y recalcular</value></data>
+  <data name="achicar.tweak.restaurar" xml:space="preserve"><value>Restaurar lo que cambié</value></data>
+  <data name="achicar.tweak.nada" xml:space="preserve"><value>No marcaste ningún cambio.</value></data>
+  <data name="achicar.tweak.confirma" xml:space="preserve"><value>Vas a hacer estos cambios en Windows:
+
+{0}
+
+¿Los aplico?</value></data>
+  <data name="achicar.tweak.ok" xml:space="preserve"><value>Hecho: {0}.</value></data>
+  <data name="achicar.tweak.fallo" xml:space="preserve"><value>No se pudo aplicar {0}: {1}</value></data>
+  <data name="achicar.tweak.reiniciar" xml:space="preserve"><value>Para que rija el cambio de paginación hay que reiniciar Windows. Después volvé a abrir este asistente: el mínimo se recalcula solo. Cuando termines, usá «Restaurar lo que cambié».</value></data>
+  <data name="achicar.pendientes" xml:space="preserve"><value>Cambios hechos que faltan restaurar: {0}.</value></data>
+  <data name="achicar.restaurar.confirma" xml:space="preserve"><value>Voy a devolver lo que cambié: {0}.
+
+¿Seguimos?</value></data>
+  <data name="achicar.restaurar.ok" xml:space="preserve"><value>Restaurado: {0}.</value></data>
+  <data name="achicar.restaurar.irrev" xml:space="preserve"><value>No se pueden recuperar (ya estaban borradas): {0}.</value></data>
+  <data name="achicar.restaurar.fallo" xml:space="preserve"><value>No se pudo restaurar {0}: {1}</value></data>
+  <data name="achicar.restaurar.reiniciar" xml:space="preserve"><value>Reiniciá Windows para que rija la paginación restaurada.</value></data>
+  <data name="achicar.res.recordar" xml:space="preserve"><value>Recordá usar «Restaurar lo que cambié» para devolver lo que cambiaste para liberar espacio (hibernación, paginación).</value></data>
+  <data name="achicar.err.soloachicar" xml:space="preserve"><value>Este asistente solo achica: el tamaño nuevo ({0}) tiene que ser menor que el actual ({1}).</value></data>
+  <data name="achicar.err.sinsistema" xml:space="preserve"><value>No encontré la partición de Windows.</value></data>
+  <data name="achicar.err.sinhueco" xml:space="preserve"><value>Achiqué la partición, pero Windows todavía no muestra el espacio liberado, así que no creé nada. Podés crear la partición después en el espacio sin asignar.</value></data>
+  <data name="achicar.err.creando" xml:space="preserve"><value>La partición de Windows ya quedó achicada, pero no se pudo crear la partición nueva: {0}. El espacio liberado sigue sin asignar.</value></data>
+  <data name="achicar.err.cancelado.creando" xml:space="preserve"><value>Cancelado después de achicar: la partición de Windows quedó achicada y el espacio liberado sin asignar; no se creó la partición nueva.</value></data>
+  <data name="achicar.err.paginacion.destino" xml:space="preserve"><value>La unidad {0}: no sirve para el archivo de paginación: tiene que ser distinta de {1}:.</value></data>
+  <data name="achicar.plan.resumen" xml:space="preserve"><value>Achicar la partición {0} a {1}</value></data>
+  <data name="achicar.plan.resumen.crear" xml:space="preserve"><value>Achicar la partición {0} a {1} y crear una partición nueva de {2}</value></data>
+  <data name="achicar.paso.crear" xml:space="preserve"><value>Crear una partición de {0} en el espacio liberado</value></data>
+  <data name="achicar.paso.formato" xml:space="preserve"><value>Formatearla como {0}</value></data>
+  <data name="achicar.paso.formato.etiqueta" xml:space="preserve"><value>Formatearla como {0} con la etiqueta "{1}"</value></data>
+  <data name="achicar.paso.letra" xml:space="preserve"><value>Asignarle la letra {0}:</value></data>
+  <data name="achicar.aviso.caliente" xml:space="preserve"><value>Operación en caliente con la API de Windows (el sistema sigue en uso mientras se cambia el tamaño); hacé un respaldo antes.</value></data>
+  <data name="achicar.aviso.crear" xml:space="preserve"><value>Se crea y formatea una partición nueva en el espacio liberado: cambia la tabla de particiones del disco de Windows, por eso pide confirmación.</value></data>
+  <data name="achicar.informe.operacion" xml:space="preserve"><value>Achicar Windows</value></data>
+  <data name="achicar.cli.particion" xml:space="preserve"><value>Partición de Windows: {0} (disco {1}, partición {2})</value></data>
+  <data name="achicar.cli.actual" xml:space="preserve"><value>  Tamaño actual: {0}</value></data>
+  <data name="achicar.cli.usado" xml:space="preserve"><value>  Usado:         {0}</value></data>
+  <data name="achicar.cli.minimo" xml:space="preserve"><value>  Mínimo que admite Windows: {0}</value></data>
+  <data name="achicar.cli.maximo" xml:space="preserve"><value>  Máximo que admite Windows: {0}</value></data>
+  <data name="achicar.cli.muyarriba" xml:space="preserve"><value>  El mínimo está {0} por encima de lo usado: hay archivos que Windows no puede mover.</value></data>
+  <data name="achicar.cli.limita.hibernation" xml:space="preserve"><value>  Puede limitar: hibernación activa (hiberfil.sys, {0}). powercfg /h off la quita.</value></data>
+  <data name="achicar.cli.limita.pagingfile" xml:space="preserve"><value>  Puede limitar: archivo de paginación en la partición (pagefile.sys, {0}).</value></data>
+  <data name="achicar.cli.limita.shadowcopies" xml:space="preserve"><value>  Puede limitar: hay puntos de restauración o instantáneas VSS en la partición.</value></data>
+  <data name="achicar.cli.sinlimites" xml:space="preserve"><value>  No encontré hibernación, paginación ni instantáneas que lo limiten.</value></data>
+  <data name="achicar.cli.pendientes" xml:space="preserve"><value>Hay cambios hechos desde la ventana que faltan restaurar: abrí el asistente y usá «Restaurar lo que cambié».</value></data>
+  <data name="achicar.cli.err.sincrear" xml:space="preserve"><value>--label y --letter se usan junto con --create-fs.</value></data>
+</root>

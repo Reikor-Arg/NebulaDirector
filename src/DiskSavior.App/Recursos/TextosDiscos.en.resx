@@ -88,6 +88,7 @@
   <data name="discos.err.etiqueta.sinvolumen" xml:space="preserve"><value>Partition {0} has no volume with a file system: format it first.</value></data>
   <data name="discos.err.bitlocker.tamano" xml:space="preserve"><value>Partition {0} has BitLocker: its size is not changed.</value></data>
   <data name="discos.err.tamano.tipo" xml:space="preserve"><value>Partition {0} is not a data partition with a file system: its size is not changed.</value></data>
+  <data name="discos.err.refs.achicar" xml:space="preserve"><value>Windows cannot shrink a ReFS partition (only grow it).</value></data>
   <data name="discos.err.tamano.igual" xml:space="preserve"><value>The partition already has that size.</value></data>
   <data name="discos.err.tamano.menor" xml:space="preserve"><value>{0} is less than the minimum the partition supports ({1}).</value></data>
   <data name="discos.err.tamano.mayor" xml:space="preserve"><value>{0} is more than the maximum the partition supports ({1}).</value></data>
@@ -142,6 +143,8 @@
   DiskSavior part clean N --confirm ERASE --confirm-serial S    erases the partition table
   DiskSavior part convert N --to mbr|gpt                        empty disk, or system MBR to GPT (mbr2gpt)
   DiskSavior part active N P                                    MBR only
+  DiskSavior part shrink-info                                   used, minimum and limits of the Windows partition
+  DiskSavior part shrink-system --to T [--create-fs ntfs|refs|fat32|exfat [--label L] [--letter X] --confirm ERASE --confirm-serial S]   shrinks Windows live and creates another partition
 Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create uses the first unallocated space.</value></data>
   <data name="discos.conv.aviso.borra" xml:space="preserve"><value>Partition {0}: is deleted only after the verified copy and after you type ERASE.</value></data>
   <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Close any programs using {0}: during the conversion it is read in full and at the end it is deleted.</value></data>

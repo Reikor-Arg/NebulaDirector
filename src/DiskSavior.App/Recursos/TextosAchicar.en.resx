@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="achicar.accion.asistente" xml:space="preserve"><value>Shrink Windows and create a partition</value></data>
+  <data name="achicar.accion.particion" xml:space="preserve"><value>Shrink Windows and create a partition</value></data>
+  <data name="achicar.titulo" xml:space="preserve"><value>Shrink Windows and create a partition</value></data>
+  <data name="achicar.desc" xml:space="preserve"><value>Shrinks the Windows partition live (with the system running, using the Windows API) and, if you want, creates another partition with the freed space. Make a backup first.</value></data>
+  <data name="achicar.campo.usado" xml:space="preserve"><value>Used:</value></data>
+  <data name="achicar.campo.minimo" xml:space="preserve"><value>Minimum Windows allows:</value></data>
+  <data name="achicar.campo.actual" xml:space="preserve"><value>Current size:</value></data>
+  <data name="achicar.campo.nuevo" xml:space="preserve"><value>New Windows size:</value></data>
+  <data name="achicar.campo.libera" xml:space="preserve"><value>Space freed:</value></data>
+  <data name="achicar.leyendo" xml:space="preserve"><value>Reading what Windows allows (it can take a few seconds)...</value></data>
+  <data name="achicar.limites" xml:space="preserve"><value>You can leave it between {0} and {1}.</value></data>
+  <data name="achicar.muyarriba" xml:space="preserve"><value>The minimum Windows allows ({0}) is well above what is used ({1}): some files cannot be moved. Below you can free more space if you want.</value></data>
+  <data name="achicar.nada" xml:space="preserve"><value>There is nothing to shrink: the minimum Windows allows ({0}) is equal to or larger than the current size.</value></data>
+  <data name="achicar.val.menor" xml:space="preserve"><value>Pick a size smaller than the current one ({0}).</value></data>
+  <data name="achicar.crear" xml:space="preserve"><value>Create a new partition with the freed space</value></data>
+  <data name="achicar.libera.crear" xml:space="preserve"><value>The new partition will be {0}.</value></data>
+  <data name="achicar.grupo" xml:space="preserve"><value>Free more space (optional)</value></data>
+  <data name="achicar.grupo.desc" xml:space="preserve"><value>Some Windows files cannot be moved while it is running. If you want to shrink further you can ask for these changes. None is made unless you tick it and confirm, and all are recorded so they can be undone.</value></data>
+  <data name="achicar.tweak.hibernation.titulo" xml:space="preserve"><value>Turn off hibernation (hiberfil.sys, {0})</value></data>
+  <data name="achicar.tweak.hibernation.que" xml:space="preserve"><value>What it does: runs powercfg /h off; deletes hiberfil.sys and turns off hibernation and fast startup. Takes effect immediately.</value></data>
+  <data name="achicar.tweak.hibernation.revierte" xml:space="preserve"><value>How it is undone: "Restore what I changed" runs powercfg /h on.</value></data>
+  <data name="achicar.tweak.pagingfile.titulo" xml:space="preserve"><value>Move the paging file off {0}: (pagefile.sys, {1})</value></data>
+  <data name="achicar.tweak.pagingfile.que" xml:space="preserve"><value>What it does: changes virtual memory so pagefile.sys is not on {0}: (it moves to another drive or there is no paging). Takes effect when Windows RESTARTS.</value></data>
+  <data name="achicar.tweak.pagingfile.revierte" xml:space="preserve"><value>How it is undone: "Restore what I changed" puts virtual memory back as it was; it takes effect after a restart.</value></data>
+  <data name="achicar.tweak.shadowcopies.titulo" xml:space="preserve"><value>Delete restore points and VSS snapshots ({0} found)</value></data>
+  <data name="achicar.tweak.shadowcopies.que" xml:space="preserve"><value>What it does: runs vssadmin delete shadows /for={0}: /all /quiet. Restore points and previous file versions are lost.</value></data>
+  <data name="achicar.tweak.shadowcopies.revierte" xml:space="preserve"><value>How it is undone: it CANNOT be; what is deleted does not come back. Windows creates new points later.</value></data>
+  <data name="achicar.tweak.nombre.hibernation" xml:space="preserve"><value>hibernation</value></data>
+  <data name="achicar.tweak.nombre.pagingfile" xml:space="preserve"><value>paging file</value></data>
+  <data name="achicar.tweak.nombre.shadowcopies" xml:space="preserve"><value>restore points</value></data>
+  <data name="achicar.paging.destino" xml:space="preserve"><value>Move the paging file to:</value></data>
+  <data name="achicar.paging.ninguna" xml:space="preserve"><value>(none: no paging until restored)</value></data>
+  <data name="achicar.tweak.aplicar" xml:space="preserve"><value>Apply what is ticked and recalculate</value></data>
+  <data name="achicar.tweak.restaurar" xml:space="preserve"><value>Restore what I changed</value></data>
+  <data name="achicar.tweak.nada" xml:space="preserve"><value>You did not tick any change.</value></data>
+  <data name="achicar.tweak.confirma" xml:space="preserve"><value>You are about to make these changes to Windows:
+
+{0}
+
+Apply them?</value></data>
+  <data name="achicar.tweak.ok" xml:space="preserve"><value>Done: {0}.</value></data>
+  <data name="achicar.tweak.fallo" xml:space="preserve"><value>Could not apply {0}: {1}</value></data>
+  <data name="achicar.tweak.reiniciar" xml:space="preserve"><value>The paging change needs a Windows restart. Then open this wizard again: the minimum is recalculated by itself. When you finish, use "Restore what I changed".</value></data>
+  <data name="achicar.pendientes" xml:space="preserve"><value>Changes made that still need to be restored: {0}.</value></data>
+  <data name="achicar.restaurar.confirma" xml:space="preserve"><value>I will put back what I changed: {0}.
+
+Continue?</value></data>
+  <data name="achicar.restaurar.ok" xml:space="preserve"><value>Restored: {0}.</value></data>
+  <data name="achicar.restaurar.irrev" xml:space="preserve"><value>Cannot be recovered (they were deleted): {0}.</value></data>
+  <data name="achicar.restaurar.fallo" xml:space="preserve"><value>Could not restore {0}: {1}</value></data>
+  <data name="achicar.restaurar.reiniciar" xml:space="preserve"><value>Restart Windows for the restored paging setup to take effect.</value></data>
+  <data name="achicar.res.recordar" xml:space="preserve"><value>Remember to use "Restore what I changed" to put back what you changed to free space (hibernation, paging).</value></data>
+  <data name="achicar.err.soloachicar" xml:space="preserve"><value>This wizard only shrinks: the new size ({0}) must be smaller than the current one ({1}).</value></data>
+  <data name="achicar.err.sinsistema" xml:space="preserve"><value>I could not find the Windows partition.</value></data>
+  <data name="achicar.err.sinhueco" xml:space="preserve"><value>I shrank the partition, but Windows does not show the freed space yet, so I created nothing. You can create the partition later in the unallocated space.</value></data>
+  <data name="achicar.err.creando" xml:space="preserve"><value>The Windows partition is already shrunk, but the new partition could not be created: {0}. The freed space is still unallocated.</value></data>
+  <data name="achicar.err.cancelado.creando" xml:space="preserve"><value>Cancelled after shrinking: the Windows partition is shrunk and the freed space is unallocated; the new partition was not created.</value></data>
+  <data name="achicar.err.paginacion.destino" xml:space="preserve"><value>Drive {0}: cannot hold the paging file: it must be different from {1}:.</value></data>
+  <data name="achicar.plan.resumen" xml:space="preserve"><value>Shrink partition {0} to {1}</value></data>
+  <data name="achicar.plan.resumen.crear" xml:space="preserve"><value>Shrink partition {0} to {1} and create a new {2} partition</value></data>
+  <data name="achicar.paso.crear" xml:space="preserve"><value>Create a {0} partition in the freed space</value></data>
+  <data name="achicar.paso.formato" xml:space="preserve"><value>Format it as {0}</value></data>
+  <data name="achicar.paso.formato.etiqueta" xml:space="preserve"><value>Format it as {0} with the label "{1}"</value></data>
+  <data name="achicar.paso.letra" xml:space="preserve"><value>Assign it the letter {0}:</value></data>
+  <data name="achicar.aviso.caliente" xml:space="preserve"><value>Live operation using the Windows API (the system stays in use while it is resized); make a backup first.</value></data>
+  <data name="achicar.aviso.crear" xml:space="preserve"><value>A new partition is created and formatted in the freed space: it changes the partition table of the Windows disk, so it asks for confirmation.</value></data>
+  <data name="achicar.informe.operacion" xml:space="preserve"><value>Shrink Windows</value></data>
+  <data name="achicar.cli.particion" xml:space="preserve"><value>Windows partition: {0} (disk {1}, partition {2})</value></data>
+  <data name="achicar.cli.actual" xml:space="preserve"><value>  Current size: {0}</value></data>
+  <data name="achicar.cli.usado" xml:space="preserve"><value>  Used:         {0}</value></data>
+  <data name="achicar.cli.minimo" xml:space="preserve"><value>  Minimum Windows allows: {0}</value></data>
+  <data name="achicar.cli.maximo" xml:space="preserve"><value>  Maximum Windows allows: {0}</value></data>
+  <data name="achicar.cli.muyarriba" xml:space="preserve"><value>  The minimum is {0} above what is used: some files cannot be moved.</value></data>
+  <data name="achicar.cli.limita.hibernation" xml:space="preserve"><value>  May limit: hibernation is on (hiberfil.sys, {0}). powercfg /h off removes it.</value></data>
+  <data name="achicar.cli.limita.pagingfile" xml:space="preserve"><value>  May limit: paging file on the partition (pagefile.sys, {0}).</value></data>
+  <data name="achicar.cli.limita.shadowcopies" xml:space="preserve"><value>  May limit: there are restore points or VSS snapshots on the partition.</value></data>
+  <data name="achicar.cli.sinlimites" xml:space="preserve"><value>  I found no hibernation, paging file or snapshots limiting it.</value></data>
+  <data name="achicar.cli.pendientes" xml:space="preserve"><value>There are changes made from the window that still need restoring: open the wizard and use "Restore what I changed".</value></data>
+  <data name="achicar.cli.err.sincrear" xml:space="preserve"><value>--label and --letter are used together with --create-fs.</value></data>
+</root>

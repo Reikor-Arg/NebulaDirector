@@ -234,6 +234,33 @@ public class CapturasVentanaTests
     }
 
     [Fact]
+    public void ElAsistenteAchicarWindowsSeDibuja()
+    {
+        const long GiB = 1L << 30;
+        var win = P(0, 2);
+        var sys = Pedidos.Ref(D(0), win);
+        var limites = new[] { new ShrinkLimiter(SystemTweak.Hibernation, 12 * GiB), new ShrinkLimiter(SystemTweak.PagingFile, 8 * GiB), new ShrinkLimiter(SystemTweak.ShadowCopies, null, 4) };
+        var info = new ShrinkInfo(sys, 'C', win.Info.Length, 78 * GiB, 98 * GiB, win.Info.Length, limites, true);
+        var pendiente = new List<AppliedTweak> { new(SystemTweak.Hibernation, 'C', DateTime.UtcNow, false, new Dictionary<string, string>()) };
+        var sinLimites = info with { Min = 82 * GiB, Limiters = Array.Empty<ShrinkLimiter>(), MinMuchAboveUsed = false };
+
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), despues: f => ((AsistenteAchicarWindows)f).Aplicar(info, Array.Empty<AppliedTweak>())), "70-achicar-windows-limitado.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), despues: f => { var a = (AsistenteAchicarWindows)f; a.ExpandirParaCaptura(); a.Aplicar(info, Array.Empty<AppliedTweak>()); }), "76-achicar-windows-completo.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), ingles: true, despues: f => { var a = (AsistenteAchicarWindows)f; a.ExpandirParaCaptura(); a.Aplicar(info, pendiente); }), "77-achicar-windows-completo-ingles.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), despues: f => ((AsistenteAchicarWindows)f).Aplicar(info, pendiente)), "71-achicar-windows-con-pendientes.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), despues: f => ((AsistenteAchicarWindows)f).Aplicar(sinLimites, Array.Empty<AppliedTweak>())), "72-achicar-windows-simple.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), ingles: true, despues: f => ((AsistenteAchicarWindows)f).Aplicar(info, pendiente)), "73-achicar-windows-ingles.png");
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), 1.5f, despues: f => ((AsistenteAchicarWindows)f).Aplicar(info, Array.Empty<AppliedTweak>())), "74-achicar-windows-escala-150.png");
+
+        var planner = new DiskOpsPlanner(new LayoutFijo(), (k, a) => Textos.T(k, a), WindowsEditionKind.Professional, _ => (98 * GiB, 120 * GiB));
+        var svc = new ShrinkSystemService(new DiskOpsService(planner, null!), new LayoutFijo(), _ => (98 * GiB, 120 * GiB), null!, new ShrinkStateStore(Path.GetTempPath()), (k, a) => Textos.T(k, a), WindowsEditionKind.Professional, 'C');
+        var pedido = new ShrinkSystemRequest(sys, 100 * GiB, new NewPartitionSpec(VolumeFileSystem.Ntfs, "DATOS", 'T'));
+        var plan = svc.Plan(pedido);
+        Captura(DibujarForm(() => new AsistenteAchicarWindows(SinServicios, Fijos, sys), despues: f =>
+            ((AsistenteAchicarWindows)f).MostrarPlanDePrueba(new PlanVista(plan.Summary, plan.Steps, plan.Warnings, plan.Destructive), new OperacionAchicar(svc, pedido))), "75-achicar-windows-plan.png");
+    }
+
+    [Fact]
     public void ElDialogoProximamenteSeDibuja()
     {
         Captura(DibujarForm(() => Proximamente.Crear("ui.prox.zfsraid.titulo", "ui.prox.zfsraid.texto")), "40-proximamente-zfs-raid.png");

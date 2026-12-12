@@ -16,6 +16,7 @@ internal static class RegistroComandos
         Registrar<ComandoClon>(Clon.Ejecutar);
         Registrar<ComandoPartListar>(PartListar.Ejecutar);
         Registrar<ComandoPartOp>(PartOp.Ejecutar);
+        Registrar<ComandoPartAchicar>(PartAchicar.Ejecutar);
         Registrar<ComandoSuperficie>(Superficie.Ejecutar);
         Registrar<ComandoChequeo>(Chequeo.Ejecutar);
         Registrar<ComandoZfsInstalar>(ZfsInstalar.Ejecutar);

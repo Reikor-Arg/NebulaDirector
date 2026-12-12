@@ -267,6 +267,11 @@ internal sealed class VentanaPrincipal : Form
             case AccionId.AsistenteZfs:
                 _ = EjecutarRaidAsync(new AsistenteConversion(_s, todos, sel.Disco is not null && sel.Particion is not null ? Pedidos.Ref(sel.Disco, sel.Particion) : null));
                 break;
+            case AccionId.AsistenteAchicarWindows:
+            case AccionId.ParticionAchicarWindows:
+                _ = EjecutarDialogoAsync(new AsistenteAchicarWindows(_s, todos,
+                    id == AccionId.ParticionAchicarWindows && sel.Disco is not null && sel.Particion is not null ? Pedidos.Ref(sel.Disco, sel.Particion) : null));
+                break;
             case AccionId.DiscoSalud: _ = MostrarSaludAsync(); break;
             case AccionId.DiscoSuperficie: MostrarSuperficie(); break;
             case AccionId.DiscoInicializar: AbrirOperacion(sel.Disco, d => new OpInicializar(_s, d)); break;

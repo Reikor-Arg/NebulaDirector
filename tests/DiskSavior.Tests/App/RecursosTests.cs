@@ -23,7 +23,7 @@ public class RecursosTests
         XDocument.Load(Path.Combine(CarpetaApp(), "Recursos", archivo)).Root!
             .Elements("data").ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")!.Value);
 
-    private static readonly string[] Bases = { "Textos", "TextosDiscos", "TextosSalud", "TextosZfs", "TextosRaid", "TextosSuperficie", "TextosUi" };
+    private static readonly string[] Bases = { "Textos", "TextosDiscos", "TextosSalud", "TextosZfs", "TextosRaid", "TextosSuperficie", "TextosUi", "TextosAchicar" };
 
     [Fact]
     public void LasClavesDeEsYEnSonLasMismas()

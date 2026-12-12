@@ -6,10 +6,10 @@ public enum GrupoAccion { Asistentes, Disco, Particion }
 
 public enum AccionId
 {
-    AsistenteCopia, AsistenteClon, AsistenteZfs,
+    AsistenteCopia, AsistenteClon, AsistenteZfs, AsistenteAchicarWindows,
     DiscoInicializar, DiscoConvertirEstilo, DiscoLimpiar, DiscoSalud, DiscoSuperficie,
     ParticionCrear, ParticionBorrar, ParticionFormatear, ParticionLetra, ParticionEtiqueta,
-    ParticionRedimensionar, ParticionActiva, ParticionVerificar,
+    ParticionRedimensionar, ParticionAchicarWindows, ParticionActiva, ParticionVerificar,
 }
 
 /// <summary>Por qué una acción no está disponible (clave de texto: <c>ui.motivo.&lt;nombre en minúsculas&gt;</c>).</summary>
@@ -30,6 +30,7 @@ public static class AccionesDisponibles
             new(AccionId.AsistenteCopia, GrupoAccion.Asistentes, null),
             new(AccionId.AsistenteClon, GrupoAccion.Asistentes, null),
             new(AccionId.AsistenteZfs, GrupoAccion.Asistentes, ZfsMotivo(s)),
+            new(AccionId.AsistenteAchicarWindows, GrupoAccion.Asistentes, null),   // busca la partición de Windows solo
         };
         lista.Add(D(AccionId.DiscoInicializar, s, Inicializar(s)));
         lista.Add(D(AccionId.DiscoConvertirEstilo, s, Destructiva(s) ?? (s.Disco?.Disk.Style == PartitionStyleKind.Raw ? Motivo.NoAplica : null)));
@@ -42,7 +43,8 @@ public static class AccionesDisponibles
         lista.Add(P(AccionId.ParticionFormatear, s, Modificable(s)));
         lista.Add(P(AccionId.ParticionLetra, s, ConVolumen(s)));
         lista.Add(P(AccionId.ParticionEtiqueta, s, ConVolumen(s)));
-        lista.Add(P(AccionId.ParticionRedimensionar, s, ConVolumen(s) ?? Modificable(s)));
+        lista.Add(P(AccionId.ParticionRedimensionar, s, ConVolumen(s, tamano: true)));
+        lista.Add(P(AccionId.ParticionAchicarWindows, s, ConVolumen(s, tamano: true) ?? (s.Particion is { } w && !w.Marks.HasFlag(LayoutMarks.System) ? Motivo.NoAplica : null)));
         lista.Add(P(AccionId.ParticionActiva, s, Activa(s)));
         lista.Add(P(AccionId.ParticionVerificar, s, Verificar(s)));
         return lista;
@@ -87,22 +89,22 @@ public static class AccionesDisponibles
     }
 
     /// <summary>Operaciones que cambian una partición existente.</summary>
-    private static Motivo? Modificable(Seleccion s)
+    private static Motivo? Modificable(Seleccion s, bool tamano = false)
     {
         if (s.Disco is not { } d) return null;
         if (s.Particion is not { } p) return Motivo.SinParticion;
-        if (p.Marks.HasFlag(LayoutMarks.System)) return Motivo.Sistema;
+        if (p.Marks.HasFlag(LayoutMarks.System) && !tamano) return Motivo.Sistema;   // cambiar tamaño sí se permite en la partición de Windows (en caliente, con aviso)
         return Marcas(d.Marks & ~LayoutMarks.System) ?? Marcas(p.Marks & ~LayoutMarks.System)
                ?? (p.Marks.HasFlag(LayoutMarks.BitLocker) ? Motivo.BitLocker : null);
     }
 
     /// <summary>Letra, etiqueta y tamaño piden un volumen con sistema de archivos reconocido.</summary>
-    private static Motivo? ConVolumen(Seleccion s)
+    private static Motivo? ConVolumen(Seleccion s, bool tamano = false)
     {
         if (s.Disco is null) return null;
         if (s.Particion is not { } p) return Motivo.SinParticion;
         if (p.Kind != PartitionKind.Basic || string.IsNullOrEmpty(p.Info.FileSystem)) return Motivo.NoAplica;
-        return Modificable(s);
+        return Modificable(s, tamano);
     }
 
     private static Motivo? Activa(Seleccion s)

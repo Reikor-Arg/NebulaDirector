@@ -32,6 +32,7 @@ internal sealed class PanelAsistentes : Panel
             (AccionId.AsistenteCopia, "ui.accion.copia", Tema.GlifoCopiar),
             (AccionId.AsistenteClon, "ui.accion.clon", Tema.GlifoClonar),
             (AccionId.AsistenteZfs, "ui.accion.zfs", Tema.GlifoZfsRaid),
+            (AccionId.AsistenteAchicarWindows, "achicar.accion.asistente", ""),
         });
         Crear(GrupoAccion.Disco, "ui.seccion.disco", new (AccionId, string, string)[]
         {
@@ -49,6 +50,7 @@ internal sealed class PanelAsistentes : Panel
             (AccionId.ParticionLetra, "ui.accion.part.letra", ""),
             (AccionId.ParticionEtiqueta, "ui.accion.part.etiqueta", ""),
             (AccionId.ParticionRedimensionar, "ui.accion.part.tamano", ""),
+            (AccionId.ParticionAchicarWindows, "achicar.accion.particion", ""),
             (AccionId.ParticionActiva, "ui.accion.part.activa", ""),
             (AccionId.ParticionVerificar, "ui.accion.part.verificar", ""),
         });

@@ -254,8 +254,10 @@ public sealed class DiskOpsPlanner
             if (r.NewLength > max) throw Err("discos.err.tamano.mayor", ByteFormat.FormatCeil(r.NewLength), ByteFormat.FormatFloor(max));
         }
         bool shrink = r.NewLength < pv.Info.Length;
+        if (shrink && string.Equals(pv.Info.FileSystem, "ReFS", StringComparison.OrdinalIgnoreCase)) throw Err("discos.err.refs.achicar");   // ReFS (y Dev Drive) solo se agranda
         if (shrink) warnings.Add(_t("discos.aviso.achicar"));
         if (dv.Disk.IsBoot || dv.Disk.IsSystem) warnings.Add(_t("discos.aviso.tamano.sistema"));
+        if (pv.Marks.HasFlag(LayoutMarks.System)) warnings.Add(_t("achicar.aviso.caliente"));   // la partición de Windows se cambia en caliente
         var steps = new List<string> { _t(shrink ? "discos.paso.achicar" : "discos.paso.agrandar", Size(pv.Info.Length), Size(r.NewLength)) };
         return new DiskOpPlan(r, _t("discos.plan.tamano", PartName(r.Partition, pv), Size(r.NewLength)), steps, warnings, false);
     }

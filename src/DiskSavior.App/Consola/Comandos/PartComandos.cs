@@ -50,6 +50,8 @@ public static class ParserPart
         ["clean"] = (1, new() { ["--confirm"] = true, ["--confirm-serial"] = true }),
         ["convert"] = (1, new() { ["--to"] = true }),
         ["active"] = (2, new()),
+        ["shrink-info"] = (0, new()),
+        ["shrink-system"] = (0, new() { ["--to"] = true, ["--create-fs"] = true, ["--label"] = true, ["--letter"] = true, ["--confirm"] = true, ["--confirm-serial"] = true }),
     };
 
     /// <summary>args = lo que viene después de "part". Para enchufarlo en ArgumentosConsola: <c>if (nombre == "part") return ParserPart.Parsear(args[1..]);</c></summary>
@@ -80,6 +82,7 @@ public static class ParserPart
         if (pos.Count < def.Pos) return Error("cli.err.faltan", "part " + sub);
         if (pos.Count > def.Pos) return Error("cli.err.sobran", string.Join(' ', pos.Skip(def.Pos)));
         if (sub == "list") return new(new ComandoPartListar());
+        if (sub is "shrink-info" or "shrink-system") return ParsearAchicar(sub, opc);
 
         if (!int.TryParse(pos[0], out var disco) || disco < 0) return Error("cli.err.disco", pos[0]);
         var part = 0;
@@ -136,6 +139,36 @@ public static class ParserPart
         return new(new ComandoPartOp(sub, disco, part, offset, sub is "create" or "resize" ? largo : null, fs, Val("--label"), letra,
             opc.ContainsKey("--remove"), opc.ContainsKey("--full"), opc.ContainsKey("--devdrive"), opc.ContainsKey("--integrity"),
             estilo, conf, serie?.Trim()));
+    }
+
+    /// <summary>shrink-info no lleva nada; shrink-system pide --to (tamaño nuevo de la partición de Windows) y, si crea una partición, --create-fs con la confirmación.</summary>
+    private static ResultadoArgumentos ParsearAchicar(string sub, Dictionary<string, string?> opc)
+    {
+        if (sub == "shrink-info") return new(new ComandoPartAchicar(true));
+        string? Val(string k) => opc.TryGetValue(k, out var v) ? v : null;
+        if (!opc.ContainsKey("--to")) return Error("discos.cli.err.falta", "--to");
+        var a = TamanosConsola.Parsear(Val("--to"));
+        if (a is null) return Error("discos.cli.err.tamano", Val("--to") ?? "");
+        VolumeFileSystem? fs = null;
+        if (opc.ContainsKey("--create-fs"))
+        {
+            fs = Val("--create-fs")?.ToLowerInvariant() switch
+            {
+                "ntfs" => VolumeFileSystem.Ntfs, "refs" => VolumeFileSystem.ReFS, "fat32" => VolumeFileSystem.Fat32, "exfat" => VolumeFileSystem.ExFat, _ => null,
+            };
+            if (fs is null) return Error("discos.cli.err.fs", Val("--create-fs") ?? "");
+        }
+        else if (opc.ContainsKey("--label") || opc.ContainsKey("--letter")) return Error("achicar.cli.err.sincrear");
+        char? letra = null;
+        if (opc.ContainsKey("--letter"))
+        {
+            var l = Val("--letter")?.Trim().TrimEnd(':');
+            if (l is not { Length: 1 } || !char.IsAsciiLetter(l[0])) return Error("discos.cli.err.letra", Val("--letter") ?? "");
+            letra = char.ToUpperInvariant(l[0]);
+        }
+        var conf = Val("--confirm"); var serie = Val("--confirm-serial");
+        if (fs is not null && (conf is not ("BORRAR" or "ERASE") || string.IsNullOrWhiteSpace(serie))) return Error("discos.cli.confirm");
+        return new(new ComandoPartAchicar(false, a, fs, Val("--label"), letra, conf, serie?.Trim()));
     }
 
     private static ResultadoArgumentos Error(string clave, params object[] args) => new(null, clave, args);

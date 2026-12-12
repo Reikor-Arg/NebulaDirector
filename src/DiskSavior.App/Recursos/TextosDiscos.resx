@@ -88,6 +88,7 @@
   <data name="discos.err.etiqueta.sinvolumen" xml:space="preserve"><value>La partición {0} no tiene volumen con sistema de archivos: formateala primero.</value></data>
   <data name="discos.err.bitlocker.tamano" xml:space="preserve"><value>La partición {0} tiene BitLocker: no se cambia su tamaño.</value></data>
   <data name="discos.err.tamano.tipo" xml:space="preserve"><value>La partición {0} no es de datos con sistema de archivos: no se cambia su tamaño.</value></data>
+  <data name="discos.err.refs.achicar" xml:space="preserve"><value>Windows no permite achicar una partición ReFS (solo agrandarla).</value></data>
   <data name="discos.err.tamano.igual" xml:space="preserve"><value>La partición ya tiene ese tamaño.</value></data>
   <data name="discos.err.tamano.menor" xml:space="preserve"><value>{0} es menos que el mínimo que admite la partición ({1}).</value></data>
   <data name="discos.err.tamano.mayor" xml:space="preserve"><value>{0} es más que el máximo que admite la partición ({1}).</value></data>
@@ -142,6 +143,8 @@
   DiskSavior part clean N --confirm BORRAR --confirm-serial S   borra la tabla de particiones
   DiskSavior part convert N --to mbr|gpt                        disco vacío, o MBR a GPT del sistema (mbr2gpt)
   DiskSavior part active N P                                    solo MBR
+  DiskSavior part shrink-info                                   usado, mínimo y límites de la partición de Windows
+  DiskSavior part shrink-system --to T [--create-fs ntfs|refs|fat32|exfat [--label L] [--letter X] --confirm BORRAR --confirm-serial S]   achica Windows en caliente y crea otra partición
 Los tamaños llevan K, M, G o T (potencias de 1024). Sin --offset ni --length, create usa el primer espacio sin asignar.</value></data>
   <data name="discos.conv.aviso.borra" xml:space="preserve"><value>La partición {0}: se borra recién después de la copia verificada y de que escribas BORRAR.</value></data>
   <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Cerrá los programas que usen {0}: durante la conversión se lee entera y al final se borra.</value></data>
