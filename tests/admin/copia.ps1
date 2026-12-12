@@ -2,10 +2,10 @@
 Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo abierto con FileShare.None.
 
   Ejecutar desde una consola elevada:   pwsh -File tests\admin\copia.ps1     (o powershell.exe)
-  Publica el exe, arma un árbol en D:\tmp\TrueCopyClone\admin-copia\origen, lo copia CON Instantánea
+  Publica el exe, arma un árbol en F:\tmp\TrueCopyClone\admin-copia\origen, lo copia CON Instantánea
   (modo consola: copy <origen> <destino> --conflicts auto) y verifica el resultado.
   Necesita que la App (modo consola) y VssSnapshotProvider estén integrados en la rama.
-  Nunca toca nada fuera de D:\tmp\TrueCopyClone\.
+  Nunca toca nada fuera de F:\tmp\TrueCopyClone\.
 #>
 param(
     [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
@@ -14,7 +14,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Base    = 'D:\tmp\TrueCopyClone\admin-copia'
+$Base    = 'F:\tmp\TrueCopyClone\admin-copia'
 $Src     = Join-Path $Base 'origen'
 $Dst     = Join-Path $Base 'destino'
 $Publish = Join-Path $Base 'publish'
@@ -23,7 +23,7 @@ $script:Fallas = New-Object System.Collections.Generic.List[string]
 
 function Assert-Dentro([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
-    if (-not $full.StartsWith('D:\tmp\TrueCopyClone\', [StringComparison]::OrdinalIgnoreCase)) { throw "Ruta fuera de D:\tmp\TrueCopyClone\: $full" }
+    if (-not $full.StartsWith('F:\tmp\TrueCopyClone\', [StringComparison]::OrdinalIgnoreCase)) { throw "Ruta fuera de F:\tmp\TrueCopyClone\: $full" }
 }
 function Check([string]$Nombre, [bool]$Ok, [string]$Detalle = '') {
     if ($Ok) { Write-Host "  OK    $Nombre" -ForegroundColor Green }

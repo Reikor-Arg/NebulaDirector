@@ -1,13 +1,13 @@
 ﻿<#
   Corre todas las pruebas de administrador en orden: infra, copia y clon.
   Ejecutar desde una consola elevada:  powershell -ExecutionPolicy Bypass -File tests\admin\correr-todo.ps1
-  Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en D:\tmp\TrueCopyClone\admin-log.txt.
-  Sigue aunque un script falle; al final deja el resumen en D:\tmp\TrueCopyClone\admin-fin.txt.
+  Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en F:\tmp\TrueCopyClone\admin-log.txt.
+  Sigue aunque un script falle; al final deja el resumen en F:\tmp\TrueCopyClone\admin-fin.txt.
 #>
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))
-$Dir  = 'D:\tmp\TrueCopyClone'
+$Dir  = 'F:\tmp\TrueCopyClone'
 $Log  = Join-Path $Dir 'admin-log.txt'
 $Fin  = Join-Path $Dir 'admin-fin.txt'
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null

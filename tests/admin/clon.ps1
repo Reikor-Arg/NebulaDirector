@@ -8,7 +8,7 @@
 #>
 param(
     [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))),
-    [string]$Work = 'D:\tmp\TrueCopyClone\vhd'
+    [string]$Work = 'F:\tmp\TrueCopyClone\vhd'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2

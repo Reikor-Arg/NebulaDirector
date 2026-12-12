@@ -4,10 +4,10 @@ using TrueCopyClone.Core.Copy;
 
 namespace TrueCopyClone.Tests.Copy;
 
-/// <summary>Carpeta temporal bajo D:\tmp\TrueCopyClone\pruebas\ con Origen y Destino.</summary>
+/// <summary>Carpeta temporal bajo F:\tmp\TrueCopyClone\pruebas\ con Origen y Destino.</summary>
 internal sealed class TempTree : IDisposable
 {
-    public const string Base = @"D:\tmp\TrueCopyClone\pruebas";
+    public const string Base = @"F:\tmp\TrueCopyClone\pruebas";
     public string Root { get; }
     public string Src => Path.Combine(Root, "origen");
     public string Dst => Path.Combine(Root, "destino");
