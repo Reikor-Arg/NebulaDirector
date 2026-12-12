@@ -14,6 +14,10 @@ internal static class RegistroComandos
         Registrar<ComandoSalud>(Salud.Ejecutar);
         Registrar<ComandoCopia>(Copia.Ejecutar);
         Registrar<ComandoClon>(Clon.Ejecutar);
+        Registrar<ComandoPartListar>(PartListar.Ejecutar);
+        Registrar<ComandoPartOp>(PartOp.Ejecutar);
+        Registrar<ComandoSuperficie>(Superficie.Ejecutar);
+        Registrar<ComandoChequeo>(Chequeo.Ejecutar);
     }
 
     private static void Registrar<T>(Func<Servicios, T, CancellationToken, int> f) where T : ComandoConsola =>

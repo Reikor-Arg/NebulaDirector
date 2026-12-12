@@ -93,6 +93,8 @@
   <data name="cli.err.serie" xml:space="preserve"><value>Nothing was erased: --confirm-serial does not match the Destination. Chosen disk: {0} - {1} - {2} - serial: {3}. To confirm pass: --confirm-serial "{3}" ({4}). Received: '{5}'</value></data>
   <data name="cli.err.serie.serial" xml:space="preserve"><value>disk serial number</value></data>
   <data name="cli.err.serie.uid" xml:space="preserve"><value>this disk has no serial: its UniqueId is used</value></data>
+  <data name="cli.err.letra" xml:space="preserve"><value>'{0}' is not a valid drive letter.</value></data>
+  <data name="cli.err.modos" xml:space="preserve"><value>Use only one mode: {0}</value></data>
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelling...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No disks found.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(y/n):</value></data>
@@ -106,7 +108,10 @@ Usage:
   DiskSavior copy &lt;source&gt; &lt;destination&gt; [--conflicts ask|auto] [--no-snapshot]
   DiskSavior clone &lt;sourceDisk&gt; &lt;destinationDisk&gt; [--convert mbr|gpt] --confirm ERASE --confirm-serial &lt;serial&gt;
   DiskSavior disks                    lists the disks
-  DiskSavior health &lt;disk&gt;            Health check (SMART) of one disk
+  DiskSavior health &lt;disk&gt; [--full]  Health check (SMART) of one disk (--full: extended detail)
+  DiskSavior surface &lt;disk&gt;          Surface test (read-only)
+  DiskSavior chkdsk &lt;letter&gt; [--scan|--spotfix|--fix]  Volume check
+  DiskSavior part ...                 partition management (run 'DiskSavior part' for details)
   DiskSavior --help
 
 Options:

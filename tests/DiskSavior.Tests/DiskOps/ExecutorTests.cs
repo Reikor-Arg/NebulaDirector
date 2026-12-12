@@ -54,12 +54,12 @@ public class ExecutorTests
     }
 
     [Fact]
-    public void SiElDiscoSeVolvioDeSistemaDespuesDelPlanNoSeToca()
+    public async Task SiElDiscoSeVolvioDeSistemaDespuesDelPlanNoSeToca()
     {
         var r = Rig.Make();
         var plan = r.Planner.Plan(new DeletePartition(Ref(r.Disk, 1)));
         r.Layout.Disks[0] = r.Layout.Disks[0] with { IsBoot = true };   // cambió entre el plan y el Apply
-        var rep = r.Exec.ApplyAsync(plan, new NullProgress(), CancellationToken.None).GetAwaiter().GetResult();
+        var rep = await r.Exec.ApplyAsync(plan, new NullProgress(), CancellationToken.None);
         Assert.True(rep.Aborted);
         Assert.StartsWith("discos.err.sistema", rep.AbortReason);
         Assert.DoesNotContain("DeletePartition", r.A.Calls);
@@ -211,24 +211,24 @@ public class ExecutorTests
     }
 
     [Fact]
-    public void CancelarAntesDeEmpezarNoTocaNada()
+    public async Task CancelarAntesDeEmpezarNoTocaNada()
     {
         var r = Rig.Make();
         var plan = r.Planner.Plan(new DeletePartition(Ref(r.Disk, 1)));
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.ThrowsAny<OperationCanceledException>(() => r.Exec.ApplyAsync(plan, new NullProgress(), cts.Token).GetAwaiter().GetResult());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => r.Exec.ApplyAsync(plan, new NullProgress(), cts.Token));
         Assert.DoesNotContain("DeletePartition", r.A.Calls);
     }
 
     [Fact]
-    public void ElServicioPlanificaYAplica()
+    public async Task ElServicioPlanificaYAplica()
     {
         var r = Rig.Make();
         IDiskOps ops = new DiskOpsService(r.Planner, r.Exec);
         var plan = ops.Plan(new ChangeLabel(Ref(r.Disk, 2), "OK"));
         Assert.False(plan.Destructive);
-        var rep = ops.ApplyAsync(plan, new NullProgress(), CancellationToken.None).GetAwaiter().GetResult();
+        var rep = await ops.ApplyAsync(plan, new NullProgress(), CancellationToken.None);
         Assert.False(rep.Aborted);
         Assert.Contains("SetLabel:OK", r.A.Calls);
     }

@@ -1,4 +1,5 @@
 using DiskSavior.App.Consola;
+using DiskSavior.App.Consola.Comandos;
 using DiskSavior.Core.Contracts;
 
 namespace DiskSavior.Tests.App;
@@ -177,5 +178,63 @@ public class ArgumentosConsolaTests
         Assert.Equal("f0.txt: Conflicto: en el Destino hay un enlace", l[0]);
         Assert.Contains("3", l[20]);
         Assert.Empty(DiskSavior.App.Operaciones.Fallas(new Report { Operation = "Copia", Source = "a", Destination = "b" }));
+    }
+
+    [Fact]
+    public void Surface() => Assert.Equal(2, Cmd<ComandoSuperficie>("surface", "2").Disco);
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("-1")]
+    public void SurfaceDiscoInvalido(string d) => Assert.Equal("cli.err.disco", Error("surface", d));
+
+    [Fact]
+    public void SurfaceSinDisco() => Assert.Equal("cli.err.faltan", Error("surface"));
+
+    [Fact]
+    public void SurfaceSobran() => Assert.Equal("cli.err.sobran", Error("surface", "1", "2"));
+
+    [Theory]
+    [InlineData("e", 'E', VolumeCheckMode.Scan, null)]
+    [InlineData("D:", 'D', VolumeCheckMode.Scan, "--scan")]
+    [InlineData("f", 'F', VolumeCheckMode.SpotFix, "--spotfix")]
+    [InlineData("g", 'G', VolumeCheckMode.Fix, "--fix")]
+    public void Chkdsk(string letra, char esperada, VolumeCheckMode modo, string? opcion)
+    {
+        var c = opcion is null ? Cmd<ComandoChequeo>("chkdsk", letra) : Cmd<ComandoChequeo>("chkdsk", letra, opcion);
+        Assert.Equal(esperada, c.Letra);
+        Assert.Equal(modo, c.Modo);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("ab")]
+    public void ChkdskLetraInvalida(string l) => Assert.Equal("cli.err.letra", Error("chkdsk", l));
+
+    [Fact]
+    public void ChkdskSinLetra() => Assert.Equal("cli.err.faltan", Error("chkdsk"));
+
+    [Fact]
+    public void ChkdskSobran() => Assert.Equal("cli.err.sobran", Error("chkdsk", "c", "d"));
+
+    [Fact]
+    public void ChkdskDosModos() => Assert.Equal("cli.err.modos", Error("chkdsk", "c", "--fix", "--scan"));
+
+    [Fact]
+    public void PartSinSubcomandoEsAyudaDePart() => Assert.True(Cmd<ComandoPartListar>("part").Ayuda);
+
+    [Fact]
+    public void PartList() => Assert.False(Cmd<ComandoPartListar>("part", "list").Ayuda);
+
+    [Fact]
+    public void PartSubcomandoDesconocido() => Assert.Equal("discos.cli.err.sub", Error("part", "zzz"));
+
+    [Fact]
+    public void PartLetter()
+    {
+        var c = Cmd<ComandoPartOp>("part", "letter", "1", "2", "--letter", "x");
+        Assert.Equal("letter", c.Sub);
+        Assert.Equal(1, c.Disco);
+        Assert.Equal(2, c.Particion);
     }
 }

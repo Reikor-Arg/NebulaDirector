@@ -93,6 +93,8 @@
   <data name="cli.err.serie" xml:space="preserve"><value>No se borró nada: --confirm-serial no coincide con el Destino. Disco elegido: {0} - {1} - {2} - serie: {3}. Para confirmar pasá: --confirm-serial "{3}" ({4}). Recibido: '{5}'</value></data>
   <data name="cli.err.serie.serial" xml:space="preserve"><value>número de serie del disco</value></data>
   <data name="cli.err.serie.uid" xml:space="preserve"><value>este disco no tiene serie: se usa su UniqueId</value></data>
+  <data name="cli.err.letra" xml:space="preserve"><value>'{0}' no es una letra de unidad válida.</value></data>
+  <data name="cli.err.modos" xml:space="preserve"><value>Usá un solo modo: {0}</value></data>
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelando...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No se encontraron discos.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(s/n):</value></data>
@@ -106,7 +108,10 @@ Uso:
   DiskSavior copy &lt;origen&gt; &lt;destino&gt; [--conflicts ask|auto] [--no-snapshot]
   DiskSavior clone &lt;discoOrigen&gt; &lt;discoDestino&gt; [--convert mbr|gpt] --confirm BORRAR --confirm-serial &lt;serie&gt;
   DiskSavior disks                   lista los discos
-  DiskSavior health &lt;disco&gt;           Chequeo de salud (SMART) de un disco
+  DiskSavior health &lt;disco&gt; [--full] Chequeo de salud (SMART) de un disco (--full: detalle ampliado)
+  DiskSavior surface &lt;disco&gt;         Prueba de superficie (solo lectura)
+  DiskSavior chkdsk &lt;letra&gt; [--scan|--spotfix|--fix]  Chequeo de un volumen
+  DiskSavior part ...                 gestión de particiones (corré 'DiskSavior part' para el detalle)
   DiskSavior --help
 
 Opciones:

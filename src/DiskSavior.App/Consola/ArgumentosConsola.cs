@@ -1,3 +1,4 @@
+using DiskSavior.App.Consola.Comandos;
 using DiskSavior.Core.Contracts;
 
 namespace DiskSavior.App.Consola;
@@ -39,6 +40,7 @@ public static class ArgumentosConsola
 
         var nombre = args[0].ToLowerInvariant();
         if (nombre is "--help" or "-h" or "-?" or "/?" or "help") return new(new ComandoAyuda());
+        if (nombre == "part") return ParserPart.Parsear(args[1..]);
 
         // Separa opciones (--x o --x=valor) de posicionales.
         var posicionales = new List<string>();
@@ -72,6 +74,23 @@ public static class ArgumentosConsola
                 if (posicionales.Count < 1) return Error("cli.err.faltan", nombre);
                 if (posicionales.Count > 1) return Error("cli.err.sobran", string.Join(' ', posicionales.Skip(1)));
                 return int.TryParse(posicionales[0], out var d) && d >= 0 ? new(new ComandoSalud(d, opciones.ContainsKey("--full"))) : Error("cli.err.disco", posicionales[0]);
+
+            case "surface":
+                if (posicionales.Count < 1) return Error("cli.err.faltan", nombre);
+                if (posicionales.Count > 1) return Error("cli.err.sobran", string.Join(' ', posicionales.Skip(1)));
+                return int.TryParse(posicionales[0], out var ds) && ds >= 0 ? new(new ComandoSuperficie(ds)) : Error("cli.err.disco", posicionales[0]);
+
+            case "chkdsk":
+            {
+                if (posicionales.Count < 1) return Error("cli.err.faltan", nombre);
+                if (posicionales.Count > 1) return Error("cli.err.sobran", string.Join(' ', posicionales.Skip(1)));
+                var l = posicionales[0].TrimEnd(':');
+                if (l.Length != 1 || !char.IsAsciiLetter(l[0])) return Error("cli.err.letra", posicionales[0]);
+                var modos = new[] { "--scan", "--spotfix", "--fix" }.Where(opciones.ContainsKey).ToList();
+                if (modos.Count > 1) return Error("cli.err.modos", string.Join(' ', modos));
+                var mc = modos.Count == 0 || modos[0] == "--scan" ? VolumeCheckMode.Scan : modos[0] == "--spotfix" ? VolumeCheckMode.SpotFix : VolumeCheckMode.Fix;
+                return new(new ComandoChequeo(char.ToUpperInvariant(l[0]), mc));
+            }
 
             case "copy":
             {
@@ -118,6 +137,8 @@ public static class ArgumentosConsola
         "clone" => new() { ["--convert"] = true, ["--confirm"] = true, ["--confirm-serial"] = true },
         "disks" => new(),
         "health" => new() { ["--full"] = false },
+        "surface" => new(),
+        "chkdsk" => new() { ["--scan"] = false, ["--spotfix"] = false, ["--fix"] = false },
         _ => null,
     };
 
