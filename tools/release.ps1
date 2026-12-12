@@ -31,7 +31,9 @@ if (-not $Salida) { $Salida = "F:\tmp\NebulaDirector\release\$Version" }
 $ObfuscarVer = '3.0.2'; $InnoVer = '7.1.1'
 function Paso([string]$t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 function Correr([string]$exe, [string[]]$a) {
-    & $exe @a 2>&1 | Out-Host
+    $ea = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & $exe @a 2>&1 | ForEach-Object { "$_" } | Out-Host
+    $ErrorActionPreference = $ea
     if ($LASTEXITCODE -ne 0) { throw "$exe fallo (codigo $LASTEXITCODE)" }
 }
 if ($Firmar -and (-not $Pfx -or -not (Test-Path $Pfx))) { throw '-Firmar necesita -Pfx con el certificado (todavia no esta definido).' }
@@ -61,7 +63,7 @@ $Src = Join-Path $W 'src'
 New-Item -ItemType Directory -Force $Src | Out-Null
 $tar = Join-Path $W 'repo.tar'
 Correr 'git' @('-C', $Repo, 'archive', '--format=tar', "--output=$tar", 'HEAD')
-Correr 'tar' @('-xf', $tar, '-C', $Src)
+Correr (Join-Path $env:SystemRoot 'System32	ar.exe') @('-xf', $tar, '-C', $Src)
 Remove-Item $tar
 if (Test-Path (Join-Path $Src 'CLAUDE.md')) { throw 'CLAUDE.md no deberia estar en el commit' }
 
