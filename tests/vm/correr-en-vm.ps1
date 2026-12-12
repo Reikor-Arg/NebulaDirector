@@ -4,19 +4,19 @@
     -SinPublicar    no hace dotnet publish; usa el exe ya publicado.
     -Restaurar      vuelve al snapshot 'limpia' antes de correr.
     -CrearSnapshot  crea el snapshot 'limpia' (VM recien instalada) y sale.
-  Credenciales: F:\tmp\TrueCopyClone\vm\credenciales.txt (usuario=..., contrasena=...). Nunca van al repo.
-  La VM siempre arranca con 'nogui'. Los logs vuelven a F:\tmp\TrueCopyClone\vm\resultados\.
-  En el invitado: F: = disco extra de 6 GB (los scripts escriben en F:\tmp\TrueCopyClone\); el resto de los discos extra queda sin tocar.
+  Credenciales: F:\tmp\DiskSavior\vm\credenciales.txt (usuario=..., contrasena=...). Nunca van al repo.
+  La VM siempre arranca con 'nogui'. Los logs vuelven a F:\tmp\DiskSavior\vm\resultados\.
+  En el invitado: F: = disco extra de 6 GB (los scripts escriben en F:\tmp\DiskSavior\); el resto de los discos extra queda sin tocar.
 #>
 param(
-    [string]$Vmx = 'F:\tmp\TrueCopyClone\vm\vm\tcc-win11.vmx',
-    [string]$Cred = 'F:\tmp\TrueCopyClone\vm\credenciales.txt',
-    [string]$Resultados = 'F:\tmp\TrueCopyClone\vm\resultados',
+    [string]$Vmx = 'F:\tmp\DiskSavior\vm\vm\tcc-win11.vmx',
+    [string]$Cred = 'F:\tmp\DiskSavior\vm\credenciales.txt',
+    [string]$Resultados = 'F:\tmp\DiskSavior\vm\resultados',
     [switch]$SinPublicar, [switch]$Restaurar, [switch]$CrearSnapshot
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$Exe  = Join-Path $Repo 'src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'
+$Exe  = Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'
 $VmRun = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'
 $kv = @{}; Get-Content $Cred | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $kv[$Matches[1]] = $Matches[2].Trim() } }
 $gu = $kv['usuario']; $gp = $kv['contrasena']
@@ -52,14 +52,14 @@ EsperarTools; Esperar-Invitado
 
 if (-not $SinPublicar) {
     Write-Host '=== dotnet publish ==='
-    & dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
+    & dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish fallo' }
 }
 if (-not (Test-Path $Exe)) { throw "No existe el exe: $Exe" }
 
 # Preparacion del invitado: F: = disco extra de 6 GB (NTFS), carpetas de trabajo
-$prep = Join-Path $env:TEMP 'tcc-prep-invitado.ps1'
+$prep = Join-Path $env:TEMP 'ds-prep-invitado.ps1'
 @'
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force C:\pruebas, C:\pruebas\logs | Out-Null
@@ -74,7 +74,7 @@ if (-not (Test-Path F:\)) {
     $p = New-Partition -DiskNumber $d.Number -UseMaximumSize -DriveLetter F
     Format-Volume -DriveLetter F -FileSystem NTFS -NewFileSystemLabel PRUEBAS -Confirm:$false | Out-Null
 }
-New-Item -ItemType Directory -Force F:\tmp\TrueCopyClone | Out-Null
+New-Item -ItemType Directory -Force F:\tmp\DiskSavior | Out-Null
 '@ | Set-Content $prep -Encoding UTF8
 & $VmRun -T ws -gu $gu -gp $gp createDirectoryInGuest $Vmx 'C:\pruebas' 2>&1 | Out-Null   # si ya existe, no importa
 VmG @('copyFileFromHostToGuest', $Vmx, $prep, 'C:\pruebas\prep.ps1') | Out-Null
@@ -83,16 +83,16 @@ VmG @('runProgramInGuest', $Vmx, $ps, '-NoProfile', '-ExecutionPolicy', 'Bypass'
 
 # Copiar exe y scripts de admin
 foreach ($d in 'C:\pruebas\admin', 'C:\pruebas\trabajo') { & $VmRun -T ws -gu $gu -gp $gp createDirectoryInGuest $Vmx $d 2>&1 | Out-Null }
-VmG @('copyFileFromHostToGuest', $Vmx, $Exe, 'C:\pruebas\TrueCopyClone.exe') | Out-Null
+VmG @('copyFileFromHostToGuest', $Vmx, $Exe, 'C:\pruebas\DiskSavior.exe') | Out-Null
 foreach ($f in Get-ChildItem (Join-Path $Repo 'tests\admin') -File) {
     VmG @('copyFileFromHostToGuest', $Vmx, $f.FullName, "C:\pruebas\admin\$($f.Name)") | Out-Null
 }
 
 # Orquestador dentro del invitado: mismo bucle que tests\admin\correr-todo.ps1 pero sin publicar (usa el exe copiado)
-$orq = Join-Path $env:TEMP 'tcc-orquestador.ps1'
+$orq = Join-Path $env:TEMP 'ds-orquestador.ps1'
 @'
 $ErrorActionPreference = 'Continue'
-$Exe = 'C:\pruebas\TrueCopyClone.exe'
+$Exe = 'C:\pruebas\DiskSavior.exe'
 $Log = 'C:\pruebas\logs\admin-log.txt'; $Fin = 'C:\pruebas\logs\admin-fin.txt'
 Remove-Item $Log, $Fin -Force -ErrorAction SilentlyContinue
 Start-Transcript -Path $Log -Force | Out-Null
@@ -103,7 +103,7 @@ foreach ($n in 'infra', 'copia', 'clon') {
     try {
         $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "C:\pruebas\admin\$n.ps1")
         if ($n -eq 'infra') { $args2 += @('-Volume', 'C:\') } else { $args2 += @('-Exe', $Exe) }
-        if ($n -eq 'clon') { $args2 += @('-Work', 'F:\tmp\TrueCopyClone\vhd') }
+        if ($n -eq 'clon') { $args2 += @('-Work', 'F:\tmp\DiskSavior\vhd') }
         & powershell.exe @args2 2>&1 | Out-Host
         $ok = ($LASTEXITCODE -eq 0)
     } catch { Write-Host "Excepcion: $_" }

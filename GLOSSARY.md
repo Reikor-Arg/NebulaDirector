@@ -1,4 +1,4 @@
-# TrueCopyClone
+# Disk Savior
 
 Programa para pasar el contenido de un disco a otro sin perder nada y comprobando que cada byte llegó bien.
 

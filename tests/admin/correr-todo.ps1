@@ -1,13 +1,13 @@
 ﻿<#
   Corre todas las pruebas de administrador en orden: infra, copia y clon.
   Ejecutar desde una consola elevada:  powershell -ExecutionPolicy Bypass -File tests\admin\correr-todo.ps1
-  Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en F:\tmp\TrueCopyClone\admin-log.txt.
-  Sigue aunque un script falle; al final deja el resumen en F:\tmp\TrueCopyClone\admin-fin.txt.
+  Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en F:\tmp\DiskSavior\admin-log.txt.
+  Sigue aunque un script falle; al final deja el resumen en F:\tmp\DiskSavior\admin-fin.txt.
 #>
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))
-$Dir  = 'F:\tmp\TrueCopyClone'
+$Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))
+$Dir  = 'F:\tmp\DiskSavior'
 $Log  = Join-Path $Dir 'admin-log.txt'
 $Fin  = Join-Path $Dir 'admin-fin.txt'
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
@@ -23,7 +23,7 @@ Start-Transcript -Path $Log -Force | Out-Null
 $resultado = New-Object System.Collections.Generic.List[string]
 try {
     Write-Host '=== dotnet publish (single-file, self-contained, Release, win-x64) ==='
-    & dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
+    & dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true 2>&1 | Out-Host
     $okPublish = ($LASTEXITCODE -eq 0)
     $resultado.Add($(if ($okPublish) { 'publish: OK' } else { 'publish: FALLÓ' }))

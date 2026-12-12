@@ -2,13 +2,13 @@
  Prueba de punta a punta del motor de Clon con discos virtuales VHDX. REQUIERE ADMIN.
  - Windows 11 Home no tiene New-VHD: los VHDX se crean y montan con diskpart.
  - Solo toca discos con BusType "File Backed Virtual". Antes de CADA clon se comprueba en origen y destino; si no, aborta.
- - Usa el exe de la App en modo consola:  TrueCopyClone clone <origen> <destino> [--convert mbr|gpt] --confirm BORRAR --confirm-serial <serie>
+ - Usa el exe de la App en modo consola:  DiskSavior clone <origen> <destino> [--convert mbr|gpt] --confirm BORRAR --confirm-serial <serie>
  Casos: (1) destino mas grande GPT->GPT, (2) destino mas chico (Archivos), (3) GPT->MBR, (4) MBR->GPT.
- Uso:   powershell -ExecutionPolicy Bypass -File tests\admin\clon.ps1 -Exe D:\ruta\TrueCopyClone.exe
+ Uso:   powershell -ExecutionPolicy Bypass -File tests\admin\clon.ps1 -Exe D:\ruta\DiskSavior.exe
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))),
-    [string]$Work = 'F:\tmp\TrueCopyClone\vhd'
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Work = 'F:\tmp\DiskSavior\vhd'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
@@ -22,7 +22,7 @@ $script:vhds = @()      # rutas de los VHDX creados por este script
 $script:failures = @()
 
 function Invoke-Diskpart([string[]]$Lines) {
-    $f = Join-Path $env:TEMP ('tcc-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
         $out = & diskpart.exe /s $f

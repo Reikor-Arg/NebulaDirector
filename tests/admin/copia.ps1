@@ -2,19 +2,19 @@
 Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo abierto con FileShare.None.
 
   Ejecutar desde una consola elevada:   pwsh -File tests\admin\copia.ps1     (o powershell.exe)
-  Publica el exe, arma un árbol en F:\tmp\TrueCopyClone\admin-copia\origen, lo copia CON Instantánea
+  Publica el exe, arma un árbol en F:\tmp\DiskSavior\admin-copia\origen, lo copia CON Instantánea
   (modo consola: copy <origen> <destino> --conflicts auto) y verifica el resultado.
   Necesita que la App (modo consola) y VssSnapshotProvider estén integrados en la rama.
-  Nunca toca nada fuera de F:\tmp\TrueCopyClone\.
+  Nunca toca nada fuera de F:\tmp\DiskSavior\.
 #>
 param(
     [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\TrueCopyClone.App\bin\Release\net10.0-windows\win-x64\publish\TrueCopyClone.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
     [switch]$KeepFiles
 )
 
 $ErrorActionPreference = 'Stop'
-$Base    = 'F:\tmp\TrueCopyClone\admin-copia'
+$Base    = 'F:\tmp\DiskSavior\admin-copia'
 $Src     = Join-Path $Base 'origen'
 $Dst     = Join-Path $Base 'destino'
 $Publish = Join-Path $Base 'publish'
@@ -23,7 +23,7 @@ $script:Fallas = New-Object System.Collections.Generic.List[string]
 
 function Assert-Dentro([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
-    if (-not $full.StartsWith('F:\tmp\TrueCopyClone\', [StringComparison]::OrdinalIgnoreCase)) { throw "Ruta fuera de F:\tmp\TrueCopyClone\: $full" }
+    if (-not $full.StartsWith('F:\tmp\DiskSavior\', [StringComparison]::OrdinalIgnoreCase)) { throw "Ruta fuera de F:\tmp\DiskSavior\: $full" }
 }
 function Check([string]$Nombre, [bool]$Ok, [string]$Detalle = '') {
     if ($Ok) { Write-Host "  OK    $Nombre" -ForegroundColor Green }
@@ -43,10 +43,10 @@ New-Item -ItemType Directory -Path $Src, $Dst | Out-Null
 if (Test-Path $Exe) { Write-Host "1) Usando el exe publicado: $Exe" }
 else {
     Write-Host '1) Publicando el exe...'
-    dotnet publish (Join-Path $Repo 'src\TrueCopyClone.App') -c Release -r win-x64 --self-contained `
+    dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true -o $Publish | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
-    $Exe = Join-Path $Publish 'TrueCopyClone.exe'
+    $Exe = Join-Path $Publish 'DiskSavior.exe'
 }
 
 # --- 2. Armar el árbol de prueba ---
@@ -109,7 +109,7 @@ Check 'ADS copiado' ((Get-Content (Join-Path $Dst 'ads.txt') -Stream 'extra' -Ra
 $enlaces = @(fsutil hardlink list (Join-Path $Dst 'duro-a.txt')).Count
 Check 'enlace duro conservado (2 nombres, un solo archivo)' ($enlaces -eq 2) "nombres: $enlaces"
 
-Check 'no quedó la carpeta de diario' (-not (Test-Path (Join-Path $Dst '.TrueCopyClone')))
+Check 'no quedó la carpeta de diario' (-not (Test-Path (Join-Path $Dst '.DiskSavior')))
 $shadows = @(Get-CimInstance Win32_ShadowCopy | Where-Object { $_.InstallDate -gt (Get-Date).AddMinutes(-10) })
 Check 'la Instantánea se borró al terminar' ($shadows.Count -eq 0) "quedaron $($shadows.Count) instantáneas recientes"
 

@@ -1,4 +1,4 @@
-# TrueCopyClone — diseño y contrato entre módulos
+# Disk Savior — diseño y contrato entre módulos
 
 Vocabulario: ver `GLOSSARY.md` (Origen, Destino, Copia, Clon, Clon de sistema, Verificación, Chequeo de salud, Instantánea, Conflicto, Informe). Usar esos términos en UI, código y comentarios.
 
@@ -6,13 +6,13 @@ Vocabulario: ver `GLOSSARY.md` (Origen, Destino, Copia, Clon, Clon de sistema, V
 - Un solo `.exe` portable (`dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`), .NET 10, `net10.0-windows`, manifest `requireAdministrator`.
 - Sin argumentos: ventana (WinForms). Con argumentos: modo consola (`AttachConsole(ATTACH_PARENT_PROCESS)`).
 - Interfaz en español e inglés (recursos `.resx`, idioma por defecto el del sistema, selector en la ventana).
-- Licencia GPL v3. Repo `Reikor-Arg/TrueCopyClone`. Comentarios y mensajes en español rioplatense.
+- Licencia GPL v3. Repo `Reikor-Arg/DiskSavior`. Comentarios y mensajes en español rioplatense.
 - Sin firma de IA en ningún archivo, comentario ni commit.
 
 ## Estructura
 ```
-TrueCopyClone.sln
-src/TrueCopyClone.Core/        biblioteca (todo el motor)
+DiskSavior.sln
+src/DiskSavior.Core/        biblioteca (todo el motor)
   Contracts/                   interfaces y modelos de este documento (los crea la fase 1, nadie más los cambia sin avisar)
   Native/                      P/Invoke compartido (kernel32, advapi32, DeviceIoControl, estructuras)
   Hashing/                     XxHash128 (System.IO.Hashing) + lectura sin caché
@@ -22,12 +22,12 @@ src/TrueCopyClone.Core/        biblioteca (todo el motor)
   Copy/                        motor de Copia
   Clone/                       motor de Clon y Clon de sistema
   Reporting/                   Informe HTML
-src/TrueCopyClone.App/         exe: WinForms + modo consola + localización
-tests/TrueCopyClone.Tests/     xUnit
+src/DiskSavior.App/         exe: WinForms + modo consola + localización
+tests/DiskSavior.Tests/     xUnit
 tests/admin/                   scripts PowerShell de prueba que necesitan admin (VHDX)
 ```
 
-## Contrato (namespace `TrueCopyClone.Core.Contracts`)
+## Contrato (namespace `DiskSavior.Core.Contracts`)
 ```csharp
 public enum ReportStatus { Ok, Identical, Skipped, Failed }
 public sealed record ReportEntry(string Item, ReportStatus Status, string? Reason);
@@ -99,19 +99,19 @@ public interface ICloneEngine {
 - **Error de lectura del Origen**: reintentar `ReadRetries` veces; si sigue, `ReportEntry(Failed, motivo)` y seguir.
 - **Error de escritura o Verificación distinta en el Destino**: reintentar `WriteRetries` veces; si sigue, abortar todo (`Report.Aborted = true`, `AbortReason`).
 - El Chequeo de salud SMART lo hace la App antes de llamar a los motores (avisa y pregunta). Los motores no preguntan nada salvo Conflictos vía `IConflictResolver`.
-- Informe HTML en `%USERPROFILE%\Documents\TrueCopyClone\Informes\informe-AAAAMMDD-HHMMSS.html`.
+- Informe HTML en `%USERPROFILE%\Documents\DiskSavior\Informes\informe-AAAAMMDD-HHMMSS.html`.
 
 ## Copia
-- Origen leído desde una Instantánea VSS del volumen del Origen (`UseSnapshot`). WMI solo crea Instantáneas persistentes: cada una se anota en `%LOCALAPPDATA%\TrueCopyClone\vss-propias.tsv` (id, PID, inicio del proceso) y al crear una nueva se borran las anotadas cuyo proceso ya no existe; nunca las ajenas.
+- Origen leído desde una Instantánea VSS del volumen del Origen (`UseSnapshot`). WMI solo crea Instantáneas persistentes: cada una se anota en `%LOCALAPPDATA%\DiskSavior\vss-propias.tsv` (id, PID, inicio del proceso) y al crear una nueva se borran las anotadas cuyo proceso ya no existe; nunca las ajenas.
 - Enumeración propia (`FindFirstFileExW` con `FIND_FIRST_EX_LARGE_FETCH`), sin seguir puntos de reanálisis.
 - Puntos de reanálisis name-surrogate (symlinks, junctions; bit `0x20000000` del tag en `dwReserved0`): se copian como tales (`FSCTL_GET_REPARSE_POINT` → `FSCTL_SET_REPARSE_POINT`, abrir con `FILE_FLAG_OPEN_REPARSE_POINT`). Nunca se siguen. Los demás tags (nube, WOF, dedup…) se tratan como archivo o carpeta común (datos, ADS, hijos).
 - Seguridad del Destino: una carpeta o archivo del Destino con atributo de reanálisis que no creó la corrida es Conflicto (no se entra ni se escribe a través). El Destino se abre siempre con `FILE_FLAG_OPEN_REPARSE_POINT` y con `GetFinalPathNameByHandle` se comprueba que el handle quedó bajo la raíz real del Destino (si no, ese ítem es `Failed`). Si el proceso es admin, las carpetas que crea la corrida nacen con DACL protegida admin+SYSTEM hasta la fase "Carpetas". Reemplazar un archivo = borrar el nombre y crear de nuevo (nunca truncar: corrompería otros enlaces duros). `SeBackup`/`SeRestore` siguen habilitados todo el proceso (token), no solo alrededor de cada operación.
 - Enlaces duros: si `nNumberOfLinks > 1`, mapa FileId(origen) → ruta destino; el segundo y siguientes se crean con `CreateHardLinkW` (si no, `node_modules` de pnpm multiplica el tamaño).
 - Metadatos: fechas (creación, modificación, acceso, cambio), atributos, seguridad completa (owner, group, DACL, SACL vía `GetFileSecurityW`/`SetFileSecurityW` con privilegios), ADS (`FindFirstStreamW`, cada stream copiado y verificado), compresión NTFS (`FSCTL_SET_COMPRESSION`), sparse (`FSCTL_SET_SPARSE` + `FSCTL_QUERY_ALLOCATED_RANGES`, solo se escriben los rangos con datos). Carpetas: mismos metadatos, fechas al final (después de llenarlas).
 - Archivos cifrados EFS: se copian con `ReadEncryptedFileRaw`/`WriteEncryptedFileRaw`; si falla, `Failed` con motivo. El Destino se flushea reabriéndolo (`FlushFileBuffers`), pero la Verificación del cifrado relee con `ReadEncryptedFileRaw`, que no admite `FILE_FLAG_NO_BUFFERING`: pasa por la caché del sistema.
-- Excluir siempre, solo en la raíz del Origen: `System Volume Information`, `$RECYCLE.BIN`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`, y la carpeta `.TrueCopyClone` del Destino.
+- Excluir siempre, solo en la raíz del Origen: `System Volume Information`, `$RECYCLE.BIN`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`, y la carpeta `.DiskSavior` del Destino.
 - Conflictos: si existe en el Destino → calcular XxHash128 de ambos; igual = `Identical` (saltear sin preguntar). Distinto: `ConflictMode.Automatic` → `CreateNumbered` ("nombre (1).ext", "(2)"…); `Ask` → `IConflictResolver` (respetar `ApplyToAll`).
-- Retomar: diario append-only en `<Destino>\.TrueCopyClone\diario.tsv` (ruta relativa, tamaño, fecha mod. del Origen, hash, estado). Al relanzar: lo que figura verificado y no cambió en el Origen (tamaño + fecha) se saltea; lo que cambió se vuelve a copiar. Al terminar sin aborto se borra el diario (el Informe queda en Documentos).
+- Retomar: diario append-only en `<Destino>\.DiskSavior\diario.tsv` (ruta relativa, tamaño, fecha mod. del Origen, hash, estado). Al relanzar: lo que figura verificado y no cambió en el Origen (tamaño + fecha) se saltea; lo que cambió se vuelve a copiar. Al terminar sin aborto se borra el diario (el Informe queda en Documentos).
 - Chequear espacio libre antes de empezar (contando enlaces duros una sola vez).
 - Paralelismo: lectura/escritura de archivos grandes con buffers de 4 MiB, varios archivos chicos en paralelo (configurable, por defecto 4).
 
@@ -124,7 +124,7 @@ public interface ICloneEngine {
 - Destino más chico: si una partición NTFS no entra pero sus datos usados sí, esa partición usa Method "Archivos": se crea la partición del tamaño que entra, se formatea NTFS y se copia con el motor de Copia (mismos metadatos, enlaces duros, nombres cortos 8.3 con `SetFileShortNameW`). Si los datos no entran: `Plan` lanza error claro.
 - Escritura: limpiar e inicializar el Destino con el estilo final vía WMI `MSFT_Disk` (Clear/Initialize: así Windows escribe su código de arranque MBR), `IOCTL_DISK_SET_DRIVE_LAYOUT_EX` con offsets exactos, poner el disco offline, escribir en crudo `\\.\PhysicalDriveN` (`FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH`), Verificación de cada bloque, volver a online, extender.
 - Clon de sistema: además, asignar letras temporales a la partición Windows y a la EFI/sistema del Destino y correr `bcdboot <W>:\Windows /s <S>: /f UEFI` (GPT) o `/f BIOS` (MBR, partición activa). Quitar letras temporales al terminar.
-- Retomar: diario en `%LOCALAPPDATA%\TrueCopyClone\clon-<serieDestino>.tsv` con los rangos ya escritos y verificados (solo vale si el plan es el mismo).
+- Retomar: diario en `%LOCALAPPDATA%\DiskSavior\clon-<serieDestino>.tsv` con los rangos ya escritos y verificados (solo vale si el plan es el mismo).
 - Confirmación "BORRAR": la hace la App, no el motor.
 
 ## App (ventana y consola)
@@ -134,4 +134,4 @@ public interface ICloneEngine {
 - Clon: mostrar el `ClonePlan` (particiones, qué crece/achica, conversión, advertencias) y exigir escribir `BORRAR` (en inglés `ERASE`).
 - Progreso: barra, bytes, velocidad, tiempo restante, ítem actual, log. Cancelar.
 - Al terminar: resumen y botón para abrir el Informe.
-- Consola: `TrueCopyClone copy <origen> <destino> [--conflicts ask|auto] [--no-snapshot]`, `TrueCopyClone clone <discoOrigen> <discoDestino> [--convert mbr|gpt] --confirm BORRAR --confirm-serial <serie del Destino>` (la serie se compara sin distinguir mayúsculas ni espacios en los extremos; si el Destino no tiene serie vale su UniqueId; si falta o no coincide no se borra nada y el error muestra el disco elegido), `TrueCopyClone disks`, `TrueCopyClone health <disco>`. Código de salida 0 = todo OK, 1 = hubo fallas, 2 = abortado.
+- Consola: `DiskSavior copy <origen> <destino> [--conflicts ask|auto] [--no-snapshot]`, `DiskSavior clone <discoOrigen> <discoDestino> [--convert mbr|gpt] --confirm BORRAR --confirm-serial <serie del Destino>` (la serie se compara sin distinguir mayúsculas ni espacios en los extremos; si el Destino no tiene serie vale su UniqueId; si falta o no coincide no se borra nada y el error muestra el disco elegido), `DiskSavior disks`, `DiskSavior health <disco>`. Código de salida 0 = todo OK, 1 = hubo fallas, 2 = abortado.
