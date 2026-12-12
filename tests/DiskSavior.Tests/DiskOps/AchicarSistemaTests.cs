@@ -353,6 +353,14 @@ public class AchicarSistemaTests : IDisposable
     }
 
     [Fact]
+    public void LaPaginacionDelRegistroSeLeeComoTextoUnicoOComoLista()
+    {
+        Assert.Equal(new[] { @"?:\pagefile.sys" }, WindowsSystemTweaks.ParsePaging(@"?:\pagefile.sys"));   // REG_SZ
+        Assert.Equal(new[] { @"C:\pagefile.sys 0 0", @"D:\pagefile.sys 0 0" }, WindowsSystemTweaks.ParsePaging(new[] { @"C:\pagefile.sys 0 0", "", @"D:\pagefile.sys 0 0" }));   // REG_MULTI_SZ
+        Assert.Empty(WindowsSystemTweaks.ParsePaging(null));
+    }
+
+    [Fact]
     public void LasEntradasDeLaPaginacionSeLeenPorUnidad()
     {
         Assert.Equal('C', WindowsSystemTweaks.EntryDrive(@"C:\pagefile.sys 0 0"));

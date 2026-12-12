@@ -51,10 +51,14 @@ public sealed class WindowsSystemTweaks : ISystemTweaks
         return k?.GetValue(name) is int v ? v : null;
     }
 
+    /// <summary>PagingFiles es REG_MULTI_SZ, pero Windows lo deja como REG_SZ (un solo texto) cuando se vuelve a la administración automática: se leen los dos.</summary>
+    internal static string[] ParsePaging(object? value) =>
+        (value switch { string[] a => a, string t => new[] { t }, _ => Array.Empty<string>() }).Where(e => !string.IsNullOrWhiteSpace(e)).ToArray();
+
     private static string[] PagingEntries()
     {
         using var k = Registry.LocalMachine.OpenSubKey(MemKey);
-        return (k?.GetValue("PagingFiles") as string[] ?? Array.Empty<string>()).Where(e => !string.IsNullOrWhiteSpace(e)).ToArray();
+        return ParsePaging(k?.GetValue("PagingFiles"));
     }
 
     /// <summary>Letra de unidad de una entrada de PagingFiles ("C:\pagefile.sys 0 0"; "?:" = la unidad del sistema).</summary>
