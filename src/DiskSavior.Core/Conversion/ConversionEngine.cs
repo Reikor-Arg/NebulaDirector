@@ -467,7 +467,7 @@ public sealed class ConversionEngine : IConversion
 
         /// <summary>
         /// Lo que se escribe en A después de verificar se perdería al borrarla: se la pone en solo lectura (atributo del volumen, que sobrevive a un
-        /// reinicio del proceso) desde que termina la Copia, y antes de borrar se compara la huella del árbol. A VALIDAR EN VM: el atributo con A montada.
+        /// reinicio del proceso) desde que termina la Copia, y antes de borrar se compara la huella del árbol. Validado en VM: el atributo con A montada.
         /// </summary>
         private void LockSource()
         {
@@ -626,7 +626,7 @@ public sealed class ConversionEngine : IConversion
 
         /// <summary>
         /// El pool tiene que volver solo tras reiniciar (validado en VM: sin cachefile ni auto-import cuando cambia la numeración). Mejor esfuerzo:
-        /// si falla, la conversión ya está hecha y se avisa. A VALIDAR EN VM: reiniciar y ver que el pool vuelve a importarse.
+        /// si falla, la conversión ya está hecha y se avisa. Validado en VM: tras reiniciar el pool vuelve a importarse.
         /// </summary>
         private async Task PersistPoolAsync()
         {

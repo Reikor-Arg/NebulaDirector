@@ -38,7 +38,7 @@ public sealed class NoSourceLock : ISourceLock
     public void SetReadOnly(char letter, bool readOnly) { }
 }
 
-/// <summary><c>diskpart: select volume X / attributes volume set|clear readonly</c>. A VALIDAR EN VM (no se probó en un volumen NTFS montado y en uso).</summary>
+/// <summary><c>diskpart: select volume X / attributes volume set|clear readonly</c>. Validado en VM: con la NTFS montada y con un archivo abierto, "attributes volume set readonly" bloquea archivos nuevos, borrados y la escritura por handles ya abiertos; "clear readonly" lo deja como estaba.</summary>
 public sealed class DiskpartSourceLock : ISourceLock
 {
     public void SetReadOnly(char letter, bool readOnly)

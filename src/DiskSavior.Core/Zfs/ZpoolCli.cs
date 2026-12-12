@@ -255,7 +255,7 @@ public sealed partial class ZpoolCli : IZfs
 
     /// <summary>
     /// Deja el pool listo para volver a importarse solo: <c>zpool set cachefile= pool</c> (valor por defecto) y lo anota en la lista de pools conocidos
-    /// de Disk Savior (<see cref="ZfsKnownPools"/>). A VALIDAR EN VM: que OpenZFS for Windows acepte cachefile vacío y que tras reiniciar lo importe.
+    /// de Disk Savior (<see cref="ZfsKnownPools"/>). Validado en VM (Windows 11 Pro, OpenZFS 2.4.4p1): acepta cachefile vacío (código 0, queda "-  default") y el pool convertido volvió solo tras reiniciar el invitado; si no vuelve, lo importa ImportKnownPoolsAsync al arrancar la app.
     /// </summary>
     public async Task PersistAsync(string pool, CancellationToken ct)
     {
