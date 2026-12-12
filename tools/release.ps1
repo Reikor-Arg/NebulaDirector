@@ -63,7 +63,7 @@ $Src = Join-Path $W 'src'
 New-Item -ItemType Directory -Force $Src | Out-Null
 $tar = Join-Path $W 'repo.tar'
 Correr 'git' @('-C', $Repo, 'archive', '--format=tar', "--output=$tar", 'HEAD')
-Correr (Join-Path $env:SystemRoot 'System32	ar.exe') @('-xf', $tar, '-C', $Src)
+Correr (Join-Path $env:SystemRoot 'System32\tar.exe') @('-xf', $tar, '-C', $Src)
 Remove-Item $tar
 if (Test-Path (Join-Path $Src 'CLAUDE.md')) { throw 'CLAUDE.md no deberia estar en el commit' }
 
