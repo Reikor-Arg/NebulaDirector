@@ -91,9 +91,15 @@ public sealed class WindowsSystemTweaks : ISystemTweaks
         return null;
     }
 
+    /// <summary>
+    /// Sin habilitar los privilegios en el alcance WMI, Put() devuelve "Generic failure" (validado en VM: Set-CimInstance sí andaba,
+    /// ManagementObject.Put() no). Al poner la administración automática en true Windows reescribe PagingFiles como "?:\pagefile.sys".
+    /// </summary>
     private static void SetAutoManaged(bool value)
     {
-        using var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT * FROM Win32_ComputerSystem");
+        var scope = new ManagementScope(@"\\.\root\cimv2", new ConnectionOptions { EnablePrivileges = true });
+        scope.Connect();
+        using var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM Win32_ComputerSystem"));
         foreach (ManagementObject o in s.Get())
             using (o) { o["AutomaticManagedPagefile"] = value; o.Put(); return; }
     }
