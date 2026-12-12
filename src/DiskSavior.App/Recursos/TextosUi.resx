@@ -80,4 +80,126 @@
   <data name="ui.estado.discos" xml:space="preserve"><value>{0} discos</value></data>
   <data name="ui.estado.pronto" xml:space="preserve"><value>{0}: todavía no está disponible.</value></data>
   <data name="ui.enlace.error" xml:space="preserve"><value>No se pudo abrir el enlace: {0}</value></data>
+  <data name="ui.dlg.continuar" xml:space="preserve"><value>Continuar</value></data>
+  <data name="ui.dlg.aplicar" xml:space="preserve"><value>Aplicar</value></data>
+  <data name="ui.dlg.atras" xml:space="preserve"><value>Atrás</value></data>
+  <data name="ui.dlg.cerrar" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="ui.dlg.revisando" xml:space="preserve"><value>Revisando...</value></data>
+  <data name="ui.dlg.aplicando" xml:space="preserve"><value>Aplicando...</value></data>
+  <data name="ui.dlg.terminado" xml:space="preserve"><value>Terminado</value></data>
+  <data name="ui.dlg.fallo" xml:space="preserve"><value>No se pudo completar</value></data>
+  <data name="ui.dlg.pasos" xml:space="preserve"><value>Qué se va a hacer</value></data>
+  <data name="ui.dlg.avisos" xml:space="preserve"><value>Atención</value></data>
+  <data name="ui.dlg.confirmar" xml:space="preserve"><value>Para confirmar, escribí {0}:</value></data>
+  <data name="ui.vista.volver" xml:space="preserve"><value>Volver a los discos</value></data>
+  <data name="ui.campo.tamano" xml:space="preserve"><value>Tamaño (MiB)</value></data>
+  <data name="ui.campo.tamano.actual" xml:space="preserve"><value>Tamaño actual</value></data>
+  <data name="ui.campo.fs" xml:space="preserve"><value>Sistema de archivos</value></data>
+  <data name="ui.campo.etiqueta" xml:space="preserve"><value>Etiqueta</value></data>
+  <data name="ui.campo.letra" xml:space="preserve"><value>Letra de unidad</value></data>
+  <data name="ui.campo.sinletra" xml:space="preserve"><value>(sin letra)</value></data>
+  <data name="ui.campo.sinformato" xml:space="preserve"><value>(sin formato)</value></data>
+  <data name="ui.campo.rapido" xml:space="preserve"><value>Formato rápido</value></data>
+  <data name="ui.campo.devdrive" xml:space="preserve"><value>Dev Drive (volumen para desarrollo, ReFS)</value></data>
+  <data name="ui.campo.integridad" xml:space="preserve"><value>Integridad de datos (solo ReFS)</value></data>
+  <data name="ui.campo.nota.refs" xml:space="preserve"><value>ReFS en Windows Home solo se puede usar como Dev Drive. Dev Drive pide una partición de al menos {0}.</value></data>
+  <data name="ui.val.sinrango" xml:space="preserve"><value>No hay un rango de tamaño válido para esta partición.</value></data>
+  <data name="ui.val.tamano.menor" xml:space="preserve"><value>El tamaño tiene que ser de al menos {0} MiB.</value></data>
+  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>El tamaño no puede pasar de {1} MiB.</value></data>
+  <data name="ui.op.ok" xml:space="preserve"><value>Listo: {0}</value></data>
+  <data name="ui.op.fallo" xml:space="preserve"><value>No se pudo completar: {0}</value></data>
+  <data name="ui.op.sinservicio" xml:space="preserve"><value>Esta operación no está disponible en este momento.</value></data>
+  <data name="ui.op.subtitulo.part" xml:space="preserve"><value>Partición {0} del disco {1}: {2} ({3})</value></data>
+  <data name="ui.op.crear.titulo" xml:space="preserve"><value>Crear partición</value></data>
+  <data name="ui.op.crear.desc" xml:space="preserve"><value>Se crea una partición nueva en el espacio sin asignar. Elegí el tamaño con el deslizador o escribilo.</value></data>
+  <data name="ui.op.eliminar.titulo" xml:space="preserve"><value>Eliminar partición</value></data>
+  <data name="ui.op.eliminar.desc" xml:space="preserve"><value>La partición se elimina y todo lo que tenga se pierde. Antes de aplicar vas a ver el detalle y tenés que confirmar.</value></data>
+  <data name="ui.op.formatear.titulo" xml:space="preserve"><value>Formatear partición</value></data>
+  <data name="ui.op.formatear.desc" xml:space="preserve"><value>Formatear borra todo lo que hay en la partición. Antes de aplicar vas a ver el detalle y tenés que confirmar.</value></data>
+  <data name="ui.op.letra.titulo" xml:space="preserve"><value>Cambiar letra de unidad</value></data>
+  <data name="ui.op.letra.desc" xml:space="preserve"><value>Elegí la letra nueva o dejala sin letra. Los programas que usaban la letra vieja dejan de encontrar la unidad.</value></data>
+  <data name="ui.op.etiqueta.titulo" xml:space="preserve"><value>Cambiar etiqueta</value></data>
+  <data name="ui.op.etiqueta.desc" xml:space="preserve"><value>La etiqueta es el nombre que muestra el Explorador para la unidad.</value></data>
+  <data name="ui.op.tamano.titulo" xml:space="preserve"><value>Cambiar tamaño de la partición</value></data>
+  <data name="ui.op.tamano.desc" xml:space="preserve"><value>Achicar o agrandar sin borrar datos. Los límites los informa Windows según lo que hay en la partición.</value></data>
+  <data name="ui.op.tamano.leyendo" xml:space="preserve"><value>Leyendo los límites que admite Windows...</value></data>
+  <data name="ui.op.tamano.limites" xml:space="preserve"><value>Mínimo {0}, máximo {1}.</value></data>
+  <data name="ui.op.tamano.error" xml:space="preserve"><value>No se pudieron leer los límites: {0}</value></data>
+  <data name="ui.op.inicializar.titulo" xml:space="preserve"><value>Inicializar disco</value></data>
+  <data name="ui.op.inicializar.desc" xml:space="preserve"><value>El disco es nuevo y todavía no tiene tabla de particiones. Elegí el estilo.</value></data>
+  <data name="ui.op.inicializar.gpt" xml:space="preserve"><value>GPT: recomendado, arranque UEFI y discos de más de 2 TB</value></data>
+  <data name="ui.op.inicializar.mbr" xml:space="preserve"><value>MBR: equipos viejos, hasta 2 TB y 4 particiones</value></data>
+  <data name="ui.op.convertir.titulo" xml:space="preserve"><value>Convertir MBR / GPT</value></data>
+  <data name="ui.op.convertir.desc" xml:space="preserve"><value>Se convierte el disco de {0} a {1}. Con un disco vacío se vuelve a crear la tabla; con datos solo se puede pasar MBR a GPT en el disco de sistema.</value></data>
+  <data name="ui.op.limpiar.titulo" xml:space="preserve"><value>Borrar todo el disco</value></data>
+  <data name="ui.op.limpiar.desc" xml:space="preserve"><value>Se eliminan la tabla de particiones y todas las particiones del disco. Nada de lo que había se puede recuperar desde este programa.</value></data>
+  <data name="ui.op.activa.titulo" xml:space="preserve"><value>Marcar partición activa</value></data>
+  <data name="ui.op.activa.desc" xml:space="preserve"><value>En discos MBR, el equipo arranca desde la partición activa. Marcala solo si sabés que tiene el arranque.</value></data>
+  <data name="ui.op.verificar.titulo" xml:space="preserve"><value>Verificar el sistema de archivos</value></data>
+  <data name="ui.op.verificar.desc" xml:space="preserve"><value>Revisa la partición con chkdsk. Elegí hasta dónde llegar.</value></data>
+  <data name="ui.op.chk.opcion.scan" xml:space="preserve"><value>Solo revisar (/scan): lee y no cambia nada</value></data>
+  <data name="ui.op.chk.opcion.spotfix" xml:space="preserve"><value>Corregir puntos (/spotfix): arregla errores ya detectados</value></data>
+  <data name="ui.op.chk.opcion.fix" xml:space="preserve"><value>Corregir y buscar sectores malos (/f /r): puede tardar horas</value></data>
+  <data name="ui.op.chk.modo.scan" xml:space="preserve"><value>solo revisar</value></data>
+  <data name="ui.op.chk.modo.spotfix" xml:space="preserve"><value>corregir puntos</value></data>
+  <data name="ui.op.chk.modo.fix" xml:space="preserve"><value>corregir y buscar sectores</value></data>
+  <data name="ui.op.chk.plan" xml:space="preserve"><value>Chequeo de {0} ({1})</value></data>
+  <data name="ui.op.chk.paso.scan" xml:space="preserve"><value>chkdsk {0} /scan: revisa el volumen en línea, sin cambiar nada.</value></data>
+  <data name="ui.op.chk.paso.spotfix" xml:space="preserve"><value>chkdsk {0} /spotfix: corrige los errores que ya se detectaron.</value></data>
+  <data name="ui.op.chk.paso.fix" xml:space="preserve"><value>chkdsk {0} /f /r: corrige errores y lee todo el volumen buscando sectores malos.</value></data>
+  <data name="ui.op.chk.aviso.fix" xml:space="preserve"><value>Mientras corre, el volumen queda desmontado o bloqueado. En una unidad grande puede tardar horas.</value></data>
+  <data name="ui.prox.titulo" xml:space="preserve"><value>Próximamente</value></data>
+  <data name="ui.prox.zfsraid.titulo" xml:space="preserve"><value>ZFS / RAID</value></data>
+  <data name="ui.prox.zfsraid.texto" xml:space="preserve"><value>Los pools ZFS, los Espacios de almacenamiento y los discos dinámicos llegan en una próxima versión.</value></data>
+  <data name="ui.prox.conversion.titulo" xml:space="preserve"><value>Conversión a ZFS</value></data>
+  <data name="ui.prox.conversion.texto" xml:space="preserve"><value>Convertir una partición a ZFS sin perder los datos llega en una próxima versión.</value></data>
+  <data name="ui.salud.titulo" xml:space="preserve"><value>Salud del disco</value></data>
+  <data name="ui.salud.disco" xml:space="preserve"><value>Disco</value></data>
+  <data name="ui.salud.actualizar" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="ui.salud.leyendo" xml:space="preserve"><value>Leyendo la salud del disco...</value></data>
+  <data name="ui.salud.error" xml:space="preserve"><value>No se pudo leer la salud: {0}</value></data>
+  <data name="ui.salud.sindiscos" xml:space="preserve"><value>No hay discos para mostrar.</value></data>
+  <data name="ui.salud.estadoetq" xml:space="preserve"><value>Estado de salud</value></data>
+  <data name="ui.salud.estado.ok" xml:space="preserve"><value>Bueno</value></data>
+  <data name="ui.salud.estado.warning" xml:space="preserve"><value>Precaución</value></data>
+  <data name="ui.salud.estado.bad" xml:space="preserve"><value>Malo</value></data>
+  <data name="ui.salud.estado.unknown" xml:space="preserve"><value>Desconocido</value></data>
+  <data name="ui.salud.temperatura" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="ui.salud.info" xml:space="preserve"><value>Datos del disco</value></data>
+  <data name="ui.salud.interfaz" xml:space="preserve"><value>Interfaz</value></data>
+  <data name="ui.salud.firmware" xml:space="preserve"><value>Firmware</value></data>
+  <data name="ui.salud.serie" xml:space="preserve"><value>Número de serie</value></data>
+  <data name="ui.salud.horas" xml:space="preserve"><value>Horas encendido</value></data>
+  <data name="ui.salud.ciclos" xml:space="preserve"><value>Ciclos de encendido</value></data>
+  <data name="ui.salud.leido" xml:space="preserve"><value>Total leído</value></data>
+  <data name="ui.salud.escrito" xml:space="preserve"><value>Total escrito</value></data>
+  <data name="ui.salud.hallazgo" xml:space="preserve"><value>Hallazgo</value></data>
+  <data name="ui.salud.sinhallazgos" xml:space="preserve"><value>Sin problemas detectados</value></data>
+  <data name="ui.salud.atributos" xml:space="preserve"><value>Atributos SMART</value></data>
+  <data name="ui.salud.nvme" xml:space="preserve"><value>Información NVMe</value></data>
+  <data name="ui.salud.col.id" xml:space="preserve"><value>ID</value></data>
+  <data name="ui.salud.col.nombre" xml:space="preserve"><value>Atributo</value></data>
+  <data name="ui.salud.col.actual" xml:space="preserve"><value>Actual</value></data>
+  <data name="ui.salud.col.peor" xml:space="preserve"><value>Peor</value></data>
+  <data name="ui.salud.col.umbral" xml:space="preserve"><value>Umbral</value></data>
+  <data name="ui.salud.col.crudo" xml:space="preserve"><value>Crudo</value></data>
+  <data name="ui.salud.col.estado" xml:space="preserve"><value>Estado</value></data>
+  <data name="ui.sup.titulo" xml:space="preserve"><value>Prueba de superficie</value></data>
+  <data name="ui.sup.aviso" xml:space="preserve"><value>Solo lee: no escribe ni cambia nada en el disco. En un disco grande puede tardar mucho.</value></data>
+  <data name="ui.sup.iniciar" xml:space="preserve"><value>Iniciar prueba</value></data>
+  <data name="ui.sup.inactivo" xml:space="preserve"><value>Elegí un disco y tocá Iniciar prueba.</value></data>
+  <data name="ui.sup.progreso" xml:space="preserve"><value>Progreso de la prueba</value></data>
+  <data name="ui.sup.grilla" xml:space="preserve"><value>Mapa de bloques del disco</value></data>
+  <data name="ui.sup.leyenda" xml:space="preserve"><value>Leyenda del mapa de bloques</value></data>
+  <data name="ui.sup.leyenda.ok" xml:space="preserve"><value>Leído bien</value></data>
+  <data name="ui.sup.leyenda.lento" xml:space="preserve"><value>Lento</value></data>
+  <data name="ui.sup.leyenda.ilegible" xml:space="preserve"><value>Ilegible</value></data>
+  <data name="ui.sup.leyenda.pendiente" xml:space="preserve"><value>Pendiente</value></data>
+  <data name="ui.sup.conteo" xml:space="preserve"><value>{0} bien, {1} lentos, {2} ilegibles, {3} pendientes</value></data>
+  <data name="ui.sup.datos" xml:space="preserve"><value>{0} %  -  {1}/s  -  transcurrido {2}  -  quedan {3}</value></data>
+  <data name="ui.sup.total" xml:space="preserve"><value>{0} bloques leídos en {1}</value></data>
+  <data name="ui.sup.fin.ok" xml:space="preserve"><value>Terminó sin problemas: todos los bloques se leyeron bien.</value></data>
+  <data name="ui.sup.fin.lentos" xml:space="preserve"><value>Terminó: {0} bloque(s) lento(s). Puede ser un disco que está empezando a fallar.</value></data>
+  <data name="ui.sup.fin.malos" xml:space="preserve"><value>Terminó con {0} bloque(s) ilegible(s) y {1} lento(s). Hacé una copia de lo importante.</value></data>
+  <data name="ui.sup.fin.cancelada" xml:space="preserve"><value>Prueba cancelada: el mapa muestra lo que se alcanzó a leer.</value></data>
 </root>

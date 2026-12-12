@@ -1,8 +1,13 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Windows.Forms;
 using DiskSavior.App;
 using DiskSavior.App.Estado;
 using DiskSavior.App.Ventana;
+using DiskSavior.App.Ventana.DialogosOp;
+using DiskSavior.Core.Contracts;
+using DiskSavior.Core.DiskOps;
+using DiskSavior.Core.Native;
 
 namespace DiskSavior.Tests.App;
 
@@ -24,7 +29,7 @@ public class CapturasVentanaTests
         return resultado!;
     }
 
-    internal static Bitmap Dibujar(int ancho, int alto, float escala, ElementoRef? elegido, bool idiomaIngles = false)
+    internal static Bitmap Dibujar(int ancho, int alto, float escala, ElementoRef? elegido, bool idiomaIngles = false, Action<VentanaPrincipal>? despues = null)
     {
         return EnHiloSta(() =>
         {
@@ -41,6 +46,8 @@ public class CapturasVentanaTests
                 typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(v, new object[] { true });
                 v.CargarSincrono();
                 v.Estado.Seleccionar(elegido);
+                v.PerformLayout();
+                despues?.Invoke(v);
                 v.PerformLayout();
                 var bmp = new Bitmap(v.Width, v.Height);
                 v.DrawToBitmap(bmp, new Rectangle(0, 0, v.Width, v.Height));
@@ -82,5 +89,217 @@ public class CapturasVentanaTests
 
         using var f = Dibujar(1280, 800, 1f, new ElementoRef(1, null, new DiscosDeEjemplo().Read().Single(d => d.Disk.Number == 1).Unallocated[0].Offset), idiomaIngles: true);
         Guardar(f, "05-1280x800-ingles.png");
+    }
+
+    // ---------- diálogos y vistas nuevas ----------
+
+    private static readonly Servicios SinServicios = new(null!, null!, null!, null!, null!);
+
+    /// <summary>Crea el formulario sin mostrarlo, lo deja listo con <paramref name="despues"/> y lo dibuja a un bitmap.</summary>
+    private static Bitmap DibujarForm(Func<Form> crear, float escala = 1f, bool ingles = false, Action<Form>? despues = null)
+    {
+        return EnHiloSta(() =>
+        {
+            try
+            {
+                Textos.Establecer(ingles ? "en" : "es");
+                DiskSavior.App.Ventana.Tema.EscalaPrueba = escala;
+                using var f = crear();
+                if (escala != 1f) f.Scale(new SizeF(escala, escala));
+                typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(f, new object[] { true });
+                f.PerformLayout();
+                despues?.Invoke(f);
+                f.PerformLayout();
+                var bmp = new Bitmap(f.Width, f.Height);
+                f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+                PintarCamposNativos(f, bmp);
+                return bmp;
+            }
+            finally { DiskSavior.App.Ventana.Tema.EscalaPrueba = 1f; Textos.Establecer("es"); }
+        });
+    }
+
+    /// <summary>
+    /// Con la ventana sin mostrar, Windows no dibuja el contenido de los campos nativos (cuadros de texto, listas desplegables,
+    /// numéricos) en DrawToBitmap. Para poder revisar la captura se les pinta encima el borde y el texto que tendrían.
+    /// </summary>
+    private static bool VisibleEnSuPadre(Control c)
+    {
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var estados = typeof(Control).GetNestedType("States", System.Reflection.BindingFlags.NonPublic)!;
+        var m = typeof(Control).GetMethod("GetState", flags, null, new[] { estados }, null)!;
+        return (bool)m.Invoke(c, new[] { Enum.ToObject(estados, 0x2) })!;   // STATE_VISIBLE: la marca propia, sin mirar si la ventana está mostrada
+    }
+
+    private static void PintarCamposNativos(Form f, Bitmap bmp)
+    {
+        int borde = (f.Width - f.ClientSize.Width) / 2, arriba = f.Height - f.ClientSize.Height - borde;
+        using var g = Graphics.FromImage(bmp);
+        void Recorrer(Control c)
+        {
+            foreach (Control h in c.Controls)
+            {
+                if (VisibleEnSuPadre(h) && (h is TextBoxBase || h is ComboBox || h is UpDownBase))
+                {
+                    var p = h.Location; for (var q = h.Parent; q is not null && q != f; q = q.Parent) p = new Point(p.X + q.Left, p.Y + q.Top);
+                    var r = new Rectangle(p.X + borde, p.Y + arriba, h.Width, h.Height);
+                    using (var b = new SolidBrush(h.Enabled ? Color.White : SystemColors.Control)) g.FillRectangle(b, r);
+                    g.DrawRectangle(h.Enabled ? Pens.Gray : Pens.LightGray, r.X, r.Y, r.Width - 1, r.Height - 1);
+                    var texto = h is ComboBox cb ? cb.Text : h is UpDownBase ud ? ud.Text : h.Text;
+                    var area = new Rectangle(r.X + 3, r.Y, r.Width - 22, r.Height);
+                    if (h is UpDownBase) { area = new Rectangle(r.X + 3, r.Y, r.Width - 22, r.Height); texto = ((NumericUpDown)h).Value.ToString("N0"); }
+                    TextRenderer.DrawText(g, texto, h.Font, area, h.Enabled ? SystemColors.WindowText : SystemColors.GrayText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    if (h is ComboBox) { var fl = new Rectangle(r.Right - 18, r.Y + r.Height / 2 - 2, 8, 4); g.FillPolygon(Brushes.Black, new[] { new Point(fl.X, fl.Y), new Point(fl.Right, fl.Y), new Point(fl.X + 4, fl.Bottom) }); }
+                }
+                else if (h.HasChildren && VisibleEnSuPadre(h)) Recorrer(h);
+            }
+        }
+        Recorrer(f);
+    }
+
+    private static Form Contenedor(Control vista, int ancho = 1180, int alto = 700)
+    {
+        var f = new Form { AutoScaleDimensions = new SizeF(96F, 96F), AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(ancho, alto), BackColor = DiskSavior.App.Ventana.Tema.Fondo, FormBorderStyle = FormBorderStyle.None };
+        vista.Dock = DockStyle.Fill;
+        f.Controls.Add(vista);
+        return f;
+    }
+
+    private static IReadOnlyList<DiskView> Fijos { get; } = new DiscosDeEjemplo().Read();   // mismos objetos en cada lectura: el planificador compara GUID
+    /// <summary>Los discos de ejemplo con la letra como la informa Windows de verdad: una sola letra, sin dos puntos.</summary>
+    private sealed class LayoutFijo : IDiskLayout
+    {
+        private static readonly IReadOnlyList<DiskView> Vistas = Fijos.Select(d => d with
+        {
+            Partitions = d.Partitions.Select(p => p with { Info = p.Info with { DriveLetter = p.Info.DriveLetter?.TrimEnd(':') } }).ToList(),
+        }).ToList();
+        public IReadOnlyList<DiskView> Read() => Vistas;
+    }
+
+    private static PlanVista Plan(DiskOpRequest pedido)
+    {
+        var planner = new DiskOpsPlanner(new LayoutFijo(), (k, a) => Textos.T(k, a), WindowsEditionKind.Professional, null);
+        var p = planner.Plan(pedido);
+        return new PlanVista(p.Summary, p.Steps, p.Warnings, p.Destructive);
+    }
+
+    private static DiskView D(int n) => Fijos.Single(d => d.Disk.Number == n);
+    private static PartitionView P(int disco, int n) => D(disco).Partitions.Single(p => p.Info.Number == n);
+
+    private void Captura(Bitmap b, string nombre)
+    {
+        using (b)
+        {
+            Assert.True(ColoresDistintos(b) > 8, $"{nombre}: la captura salió en blanco");
+            Guardar(b, nombre);
+        }
+    }
+
+    [Fact]
+    public void LosDialogosDeOperacionesSeDibujanSinMostrarse()
+    {
+        var todos = Fijos;
+        var libre = D(1).Unallocated.OrderByDescending(u => u.Length).First();
+        Captura(DibujarForm(() => new OpCrear(SinServicios, D(1), libre, todos)), "10-op-crear.png");
+        Captura(DibujarForm(() => new OpCrear(SinServicios, D(1), libre, todos), 1.5f), "11-op-crear-escala-150.png");
+        Captura(DibujarForm(() => new OpCrear(SinServicios, D(1), libre, todos), ingles: true), "12-op-crear-ingles.png");
+        Captura(DibujarForm(() => new OpFormatear(SinServicios, D(1), P(1, 4))), "13-op-formatear-refs.png");
+        Captura(DibujarForm(() => new OpLetra(SinServicios, D(1), P(1, 4), todos)), "14-op-letra.png");
+        Captura(DibujarForm(() => new OpEtiqueta(SinServicios, D(1), P(1, 4))), "15-op-etiqueta.png");
+        Captura(DibujarForm(() => new OpTamano(SinServicios, D(1), P(1, 3)), despues: f =>
+            ((OpTamano)f).Aplicar(RangoTamano.DeSoportado(260L << 30, 600L << 30))), "16-op-tamano.png");
+        Captura(DibujarForm(() => new OpInicializar(SinServicios, D(4))), "17-op-inicializar.png");
+        Captura(DibujarForm(() => new OpConvertir(SinServicios, D(3))), "18-op-convertir.png");
+        Captura(DibujarForm(() => new OpVerificar(SinServicios, D(1), P(1, 4))), "19-op-verificar.png");
+        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4))), "20-op-eliminar.png");
+        Captura(DibujarForm(() => new OpActiva(SinServicios, D(3), P(3, 1))), "21-op-activa.png");
+        Captura(DibujarForm(() => new OpLimpiar(SinServicios, D(3))), "22-op-limpiar.png");
+    }
+
+    [Fact]
+    public void ElPlanLaConfirmacionYElResultadoSeDibujan()
+    {
+        var eliminar = Pedidos.Eliminar(Pedidos.Ref(D(1), P(1, 4)));
+        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "30-plan-eliminar-confirmar.png");
+        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), 1.5f, despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "31-plan-eliminar-escala-150.png");
+        Captura(DibujarForm(() => new OpEliminar(SinServicios, D(1), P(1, 4)), ingles: true, despues: f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar))), "32-plan-eliminar-ingles.png");
+        var letra = Pedidos.CambiarLetra(Pedidos.Ref(D(1), P(1, 4)), 'K');
+        Captura(DibujarForm(() => new OpLetra(SinServicios, D(1), P(1, 4), Fijos), despues: f => ((OpLetra)f).MostrarPlanDePrueba(Plan(letra))), "33-plan-letra-sin-confirmar.png");
+        Captura(DibujarForm(() => new OpLetra(SinServicios, D(1), P(1, 4), Fijos), despues: f => ((OpLetra)f).MostrarResultadoDePrueba(new ResultadoOp(true, Textos.T("ui.op.ok", Plan(letra).Resumen)))), "34-resultado-ok.png");
+        Captura(DibujarForm(() => new OpLetra(SinServicios, D(1), P(1, 4), Fijos), despues: f => ((OpLetra)f).MostrarResultadoDePrueba(new ResultadoOp(false, Textos.T("ui.op.fallo", Plan(letra).Resumen) + Environment.NewLine + "formatear: el volumen está en uso"))), "35-resultado-error.png");
+        Captura(DibujarForm(() => new OpVerificar(SinServicios, D(1), P(1, 4)), despues: f => ((OpVerificar)f).MostrarResultadoDePrueba(
+            new ResultadoOp(true, Textos.T("superficie.chk.Clean", 0), "Windows ha analizado el sistema de archivos y no ha encontrado problemas.\r\nNo se necesitan más acciones.\r\n  976.757.759 KB de espacio total en disco.", @"C:\Informes\chequeo.html"))), "36-resultado-chequeo.png");
+    }
+
+    [Fact]
+    public void ElDialogoProximamenteSeDibuja()
+    {
+        Captura(DibujarForm(() => Proximamente.Crear("ui.prox.zfsraid.titulo", "ui.prox.zfsraid.texto")), "40-proximamente-zfs-raid.png");
+        Captura(DibujarForm(() => Proximamente.Crear("ui.prox.conversion.titulo", "ui.prox.conversion.texto"), ingles: true), "41-proximamente-conversion-ingles.png");
+    }
+
+    private static HealthDetail DetalleSata(HealthStatus estado, bool conFalla)
+    {
+        var atr = new List<SmartAttribute>
+        {
+            new(0x01, "Raw Read Error Rate", 100, 100, 50, 0, 0), new(0x05, "Reallocated Sectors Count", conFalla ? 4 : 100, 100, 10, conFalla ? 1840 : 0, 0),
+            new(0x09, "Power-On Hours", 97, 97, 0, 14233, 0), new(0x0C, "Power Cycle Count", 99, 99, 0, 1204, 0),
+            new(0xB1, "Wear Range Delta", 91, 91, 0, 9, 0), new(0xB5, "Program Fail Count", 100, 100, 10, 0, 0),
+            new(0xB6, "Erase Fail Count", 100, 100, 10, 0, 0), new(0xBB, "Reported Uncorrectable Errors", 100, 100, 0, 0, 0),
+            new(0xC2, "Temperature", 64, 53, 0, 36, 0), new(0xC3, "Hardware ECC Recovered", 200, 200, 0, 0, 0),
+            new(0xC4, "Reallocation Event Count", conFalla ? 8 : 100, 100, 10, conFalla ? 920 : 0, 0), new(0xC6, "Offline Uncorrectable", 100, 100, 0, 0, 0),
+            new(0xC7, "UDMA CRC Error Count", 100, 100, 0, 3, 0), new(0xE9, "Media Wearout Indicator", 99, 99, 0, 14, 0),
+            new(0xF1, "Total LBAs Written", 99, 99, 0, 22145187, 0), new(0xF2, "Total LBAs Read", 99, 99, 0, 31998120, 0),
+        };
+        var hallazgos = conFalla ? new[] { "Atributo 05 (Sectores reasignados) por debajo del umbral.", "Hay 1840 sectores reasignados." } : Array.Empty<string>();
+        return new HealthDetail(new DiskHealth(0, "Samsung SSD 840 EVO 500GB", "S1DHNSAF123456X", estado, hallazgos), "SATA 6 Gb/s (ATA)", atr, null,
+            conFalla ? 58 : 36, 14233, 1204, 31L << 40, 22L << 40, "EXT0DB6Q");
+    }
+
+    [Fact]
+    public void LaVistaDeSaludSeDibuja()
+    {
+        var disco = new Servicios(null!, null!, null!, null!, null!);
+        Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Ok, false)))), "50-salud-sata-bueno.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Bad, true)))), "51-salud-sata-malo.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), ingles: true, despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Warning, false)))), "52-salud-precaucion-ingles.png");
+        var nvme = new NvmeHealthLog(0, 312, 100, 10, 4, 52_000_000, 38_000_000, 900_000_000, 700_000_000, 3_200, 410, 5_120, 17, 0, 3, 0, 0, new[] { 312, 318 });
+        var det = new HealthDetail(new DiskHealth(1, "WD Black SN770 1TB", "23101A800123", HealthStatus.Ok, Array.Empty<string>()), "NVMe", Array.Empty<SmartAttribute>(), nvme, 39, 5120, 410, null, null, "731130WD");
+        Captura(DibujarForm(() => Contenedor(new VistaSalud(disco)), despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(det))), "53-salud-nvme.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSalud(disco), 1180, 760), 1.5f, despues: f => ((VistaSalud)f.Controls[0]).Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Ok, false)))), "54-salud-escala-150.png");
+        Captura(Dibujar(1400, 860, 1f, new ElementoRef(0), despues: v => { v.MostrarVista(VentanaPrincipal.VistaActiva.Salud); v.Salud.Poner(ModeloSalud.Crear(DetalleSata(HealthStatus.Ok, false))); }), "55-salud-en-la-ventana.png");
+    }
+
+    private static ResultadoSuperficie ResultadoSup(bool conProblemas, bool completo)
+    {
+        const int n = 120_000;
+        var rnd = new Random(7);
+        var b = new SurfaceBlockState[n];
+        for (int i = 0; i < n; i++) b[i] = completo || i < n * 42 / 100 ? SurfaceBlockState.Ok : SurfaceBlockState.Pending;
+        if (conProblemas)
+        {
+            foreach (var i in new[] { 8_000, 8_001, 52_300, 90_411 }) b[i] = SurfaceBlockState.Error;
+            for (int k = 0; k < 40; k++) b[rnd.Next(1_000, n * 40 / 100)] = SurfaceBlockState.Slow;
+        }
+        var cuenta = b.Count(x => x == SurfaceBlockState.Error);
+        return new ResultadoSuperficie(new SurfaceResult(new SurfaceMap(1 << 20, b), cuenta, b.Count(x => x == SurfaceBlockState.Slow), completo), @"C:\Users\yo\Documents\DiskSavior\Informes\superficie.html", null);
+    }
+
+    [Fact]
+    public void LaVistaDeSuperficieSeDibuja()
+    {
+        var s = new Servicios(null!, null!, null!, null!, null!);
+        void Preparar(Form f, ResultadoSuperficie r, bool enCurso)
+        {
+            var v = (VistaSuperficie)f.Controls[0];
+            v.Mostrar(Fijos, 1);
+            v.MostrarResultado(r, enCurso);
+        }
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => Preparar(f, ResultadoSup(true, false), true)), "60-superficie-en-curso.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => Preparar(f, ResultadoSup(true, true), false)), "61-superficie-con-problemas.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => Preparar(f, ResultadoSup(false, true), false)), "62-superficie-sana.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), ingles: true, despues: f => Preparar(f, ResultadoSup(true, true), false)), "63-superficie-ingles.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s), 1180, 760), 1.5f, despues: f => Preparar(f, ResultadoSup(true, true), false)), "64-superficie-escala-150.png");
+        Captura(DibujarForm(() => Contenedor(new VistaSuperficie(s)), despues: f => ((VistaSuperficie)f.Controls[0]).Mostrar(Fijos, 1)), "65-superficie-inicial.png");
     }
 }

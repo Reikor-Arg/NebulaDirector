@@ -80,4 +80,126 @@
   <data name="ui.estado.discos" xml:space="preserve"><value>{0} disks</value></data>
   <data name="ui.estado.pronto" xml:space="preserve"><value>{0}: not available yet.</value></data>
   <data name="ui.enlace.error" xml:space="preserve"><value>Could not open the link: {0}</value></data>
+  <data name="ui.dlg.continuar" xml:space="preserve"><value>Continue</value></data>
+  <data name="ui.dlg.aplicar" xml:space="preserve"><value>Apply</value></data>
+  <data name="ui.dlg.atras" xml:space="preserve"><value>Back</value></data>
+  <data name="ui.dlg.cerrar" xml:space="preserve"><value>Close</value></data>
+  <data name="ui.dlg.revisando" xml:space="preserve"><value>Checking...</value></data>
+  <data name="ui.dlg.aplicando" xml:space="preserve"><value>Applying...</value></data>
+  <data name="ui.dlg.terminado" xml:space="preserve"><value>Done</value></data>
+  <data name="ui.dlg.fallo" xml:space="preserve"><value>Could not finish</value></data>
+  <data name="ui.dlg.pasos" xml:space="preserve"><value>What will be done</value></data>
+  <data name="ui.dlg.avisos" xml:space="preserve"><value>Warnings</value></data>
+  <data name="ui.dlg.confirmar" xml:space="preserve"><value>To confirm, type {0}:</value></data>
+  <data name="ui.vista.volver" xml:space="preserve"><value>Back to the disks</value></data>
+  <data name="ui.campo.tamano" xml:space="preserve"><value>Size (MiB)</value></data>
+  <data name="ui.campo.tamano.actual" xml:space="preserve"><value>Current size</value></data>
+  <data name="ui.campo.fs" xml:space="preserve"><value>File system</value></data>
+  <data name="ui.campo.etiqueta" xml:space="preserve"><value>Label</value></data>
+  <data name="ui.campo.letra" xml:space="preserve"><value>Drive letter</value></data>
+  <data name="ui.campo.sinletra" xml:space="preserve"><value>(no letter)</value></data>
+  <data name="ui.campo.sinformato" xml:space="preserve"><value>(do not format)</value></data>
+  <data name="ui.campo.rapido" xml:space="preserve"><value>Quick format</value></data>
+  <data name="ui.campo.devdrive" xml:space="preserve"><value>Dev Drive (development volume, ReFS)</value></data>
+  <data name="ui.campo.integridad" xml:space="preserve"><value>Data integrity (ReFS only)</value></data>
+  <data name="ui.campo.nota.refs" xml:space="preserve"><value>On Windows Home, ReFS can only be used as a Dev Drive. Dev Drive needs a partition of at least {0}.</value></data>
+  <data name="ui.val.sinrango" xml:space="preserve"><value>There is no valid size range for this partition.</value></data>
+  <data name="ui.val.tamano.menor" xml:space="preserve"><value>The size must be at least {0} MiB.</value></data>
+  <data name="ui.val.tamano.mayor" xml:space="preserve"><value>The size cannot exceed {1} MiB.</value></data>
+  <data name="ui.op.ok" xml:space="preserve"><value>Done: {0}</value></data>
+  <data name="ui.op.fallo" xml:space="preserve"><value>Could not complete: {0}</value></data>
+  <data name="ui.op.sinservicio" xml:space="preserve"><value>This operation is not available right now.</value></data>
+  <data name="ui.op.subtitulo.part" xml:space="preserve"><value>Partition {0} of disk {1}: {2} ({3})</value></data>
+  <data name="ui.op.crear.titulo" xml:space="preserve"><value>Create partition</value></data>
+  <data name="ui.op.crear.desc" xml:space="preserve"><value>A new partition is created in the unallocated space. Pick the size with the slider or type it.</value></data>
+  <data name="ui.op.eliminar.titulo" xml:space="preserve"><value>Delete partition</value></data>
+  <data name="ui.op.eliminar.desc" xml:space="preserve"><value>The partition is deleted and everything on it is lost. You will see the details before applying and must confirm.</value></data>
+  <data name="ui.op.formatear.titulo" xml:space="preserve"><value>Format partition</value></data>
+  <data name="ui.op.formatear.desc" xml:space="preserve"><value>Formatting erases everything on the partition. You will see the details before applying and must confirm.</value></data>
+  <data name="ui.op.letra.titulo" xml:space="preserve"><value>Change drive letter</value></data>
+  <data name="ui.op.letra.desc" xml:space="preserve"><value>Pick the new letter or leave it without one. Programs that used the old letter will no longer find the drive.</value></data>
+  <data name="ui.op.etiqueta.titulo" xml:space="preserve"><value>Change label</value></data>
+  <data name="ui.op.etiqueta.desc" xml:space="preserve"><value>The label is the name File Explorer shows for the drive.</value></data>
+  <data name="ui.op.tamano.titulo" xml:space="preserve"><value>Resize partition</value></data>
+  <data name="ui.op.tamano.desc" xml:space="preserve"><value>Shrink or grow without erasing data. Windows reports the limits based on what the partition holds.</value></data>
+  <data name="ui.op.tamano.leyendo" xml:space="preserve"><value>Reading the limits Windows allows...</value></data>
+  <data name="ui.op.tamano.limites" xml:space="preserve"><value>Minimum {0}, maximum {1}.</value></data>
+  <data name="ui.op.tamano.error" xml:space="preserve"><value>Could not read the limits: {0}</value></data>
+  <data name="ui.op.inicializar.titulo" xml:space="preserve"><value>Initialize disk</value></data>
+  <data name="ui.op.inicializar.desc" xml:space="preserve"><value>The disk is new and has no partition table yet. Pick the style.</value></data>
+  <data name="ui.op.inicializar.gpt" xml:space="preserve"><value>GPT: recommended, UEFI boot and disks larger than 2 TB</value></data>
+  <data name="ui.op.inicializar.mbr" xml:space="preserve"><value>MBR: older machines, up to 2 TB and 4 partitions</value></data>
+  <data name="ui.op.convertir.titulo" xml:space="preserve"><value>Convert MBR / GPT</value></data>
+  <data name="ui.op.convertir.desc" xml:space="preserve"><value>The disk is converted from {0} to {1}. An empty disk gets a new table; with data, only MBR to GPT on the system disk is allowed.</value></data>
+  <data name="ui.op.limpiar.titulo" xml:space="preserve"><value>Erase the whole disk</value></data>
+  <data name="ui.op.limpiar.desc" xml:space="preserve"><value>The partition table and every partition on the disk are removed. Nothing that was there can be recovered from this program.</value></data>
+  <data name="ui.op.activa.titulo" xml:space="preserve"><value>Mark partition active</value></data>
+  <data name="ui.op.activa.desc" xml:space="preserve"><value>On MBR disks the computer boots from the active partition. Mark it only if you know it holds the boot files.</value></data>
+  <data name="ui.op.verificar.titulo" xml:space="preserve"><value>Check the file system</value></data>
+  <data name="ui.op.verificar.desc" xml:space="preserve"><value>Checks the partition with chkdsk. Pick how far to go.</value></data>
+  <data name="ui.op.chk.opcion.scan" xml:space="preserve"><value>Scan only (/scan): reads and changes nothing</value></data>
+  <data name="ui.op.chk.opcion.spotfix" xml:space="preserve"><value>Spot fix (/spotfix): fixes errors already found</value></data>
+  <data name="ui.op.chk.opcion.fix" xml:space="preserve"><value>Fix and look for bad sectors (/f /r): can take hours</value></data>
+  <data name="ui.op.chk.modo.scan" xml:space="preserve"><value>scan only</value></data>
+  <data name="ui.op.chk.modo.spotfix" xml:space="preserve"><value>spot fix</value></data>
+  <data name="ui.op.chk.modo.fix" xml:space="preserve"><value>fix and look for bad sectors</value></data>
+  <data name="ui.op.chk.plan" xml:space="preserve"><value>Check of {0} ({1})</value></data>
+  <data name="ui.op.chk.paso.scan" xml:space="preserve"><value>chkdsk {0} /scan: checks the volume online without changing anything.</value></data>
+  <data name="ui.op.chk.paso.spotfix" xml:space="preserve"><value>chkdsk {0} /spotfix: fixes the errors that were already detected.</value></data>
+  <data name="ui.op.chk.paso.fix" xml:space="preserve"><value>chkdsk {0} /f /r: fixes errors and reads the whole volume looking for bad sectors.</value></data>
+  <data name="ui.op.chk.aviso.fix" xml:space="preserve"><value>While it runs the volume is dismounted or locked. On a large drive it can take hours.</value></data>
+  <data name="ui.prox.titulo" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="ui.prox.zfsraid.titulo" xml:space="preserve"><value>ZFS / RAID</value></data>
+  <data name="ui.prox.zfsraid.texto" xml:space="preserve"><value>ZFS pools, Storage Spaces and dynamic disks arrive in a future version.</value></data>
+  <data name="ui.prox.conversion.titulo" xml:space="preserve"><value>Conversion to ZFS</value></data>
+  <data name="ui.prox.conversion.texto" xml:space="preserve"><value>Converting a partition to ZFS without losing data arrives in a future version.</value></data>
+  <data name="ui.salud.titulo" xml:space="preserve"><value>Disk health</value></data>
+  <data name="ui.salud.disco" xml:space="preserve"><value>Disk</value></data>
+  <data name="ui.salud.actualizar" xml:space="preserve"><value>Refresh</value></data>
+  <data name="ui.salud.leyendo" xml:space="preserve"><value>Reading the disk health...</value></data>
+  <data name="ui.salud.error" xml:space="preserve"><value>Could not read the health: {0}</value></data>
+  <data name="ui.salud.sindiscos" xml:space="preserve"><value>There are no disks to show.</value></data>
+  <data name="ui.salud.estadoetq" xml:space="preserve"><value>Health status</value></data>
+  <data name="ui.salud.estado.ok" xml:space="preserve"><value>Good</value></data>
+  <data name="ui.salud.estado.warning" xml:space="preserve"><value>Caution</value></data>
+  <data name="ui.salud.estado.bad" xml:space="preserve"><value>Bad</value></data>
+  <data name="ui.salud.estado.unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ui.salud.temperatura" xml:space="preserve"><value>Temperature</value></data>
+  <data name="ui.salud.info" xml:space="preserve"><value>Disk information</value></data>
+  <data name="ui.salud.interfaz" xml:space="preserve"><value>Interface</value></data>
+  <data name="ui.salud.firmware" xml:space="preserve"><value>Firmware</value></data>
+  <data name="ui.salud.serie" xml:space="preserve"><value>Serial number</value></data>
+  <data name="ui.salud.horas" xml:space="preserve"><value>Power-on hours</value></data>
+  <data name="ui.salud.ciclos" xml:space="preserve"><value>Power cycles</value></data>
+  <data name="ui.salud.leido" xml:space="preserve"><value>Total read</value></data>
+  <data name="ui.salud.escrito" xml:space="preserve"><value>Total written</value></data>
+  <data name="ui.salud.hallazgo" xml:space="preserve"><value>Finding</value></data>
+  <data name="ui.salud.sinhallazgos" xml:space="preserve"><value>No problems detected</value></data>
+  <data name="ui.salud.atributos" xml:space="preserve"><value>SMART attributes</value></data>
+  <data name="ui.salud.nvme" xml:space="preserve"><value>NVMe information</value></data>
+  <data name="ui.salud.col.id" xml:space="preserve"><value>ID</value></data>
+  <data name="ui.salud.col.nombre" xml:space="preserve"><value>Attribute</value></data>
+  <data name="ui.salud.col.actual" xml:space="preserve"><value>Current</value></data>
+  <data name="ui.salud.col.peor" xml:space="preserve"><value>Worst</value></data>
+  <data name="ui.salud.col.umbral" xml:space="preserve"><value>Threshold</value></data>
+  <data name="ui.salud.col.crudo" xml:space="preserve"><value>Raw</value></data>
+  <data name="ui.salud.col.estado" xml:space="preserve"><value>Status</value></data>
+  <data name="ui.sup.titulo" xml:space="preserve"><value>Surface test</value></data>
+  <data name="ui.sup.aviso" xml:space="preserve"><value>Read-only: it writes and changes nothing on the disk. On a large disk it can take a long time.</value></data>
+  <data name="ui.sup.iniciar" xml:space="preserve"><value>Start test</value></data>
+  <data name="ui.sup.inactivo" xml:space="preserve"><value>Pick a disk and press Start test.</value></data>
+  <data name="ui.sup.progreso" xml:space="preserve"><value>Test progress</value></data>
+  <data name="ui.sup.grilla" xml:space="preserve"><value>Disk block map</value></data>
+  <data name="ui.sup.leyenda" xml:space="preserve"><value>Block map legend</value></data>
+  <data name="ui.sup.leyenda.ok" xml:space="preserve"><value>Read OK</value></data>
+  <data name="ui.sup.leyenda.lento" xml:space="preserve"><value>Slow</value></data>
+  <data name="ui.sup.leyenda.ilegible" xml:space="preserve"><value>Unreadable</value></data>
+  <data name="ui.sup.leyenda.pendiente" xml:space="preserve"><value>Pending</value></data>
+  <data name="ui.sup.conteo" xml:space="preserve"><value>{0} OK, {1} slow, {2} unreadable, {3} pending</value></data>
+  <data name="ui.sup.datos" xml:space="preserve"><value>{0} %  -  {1}/s  -  elapsed {2}  -  {3} left</value></data>
+  <data name="ui.sup.total" xml:space="preserve"><value>{0} blocks read in {1}</value></data>
+  <data name="ui.sup.fin.ok" xml:space="preserve"><value>Finished with no problems: every block was read fine.</value></data>
+  <data name="ui.sup.fin.lentos" xml:space="preserve"><value>Finished: {0} slow block(s). The disk may be starting to fail.</value></data>
+  <data name="ui.sup.fin.malos" xml:space="preserve"><value>Finished with {0} unreadable and {1} slow block(s). Back up anything important.</value></data>
+  <data name="ui.sup.fin.cancelada" xml:space="preserve"><value>Test cancelled: the map shows what was read so far.</value></data>
 </root>

@@ -1,6 +1,7 @@
 using DiskSavior.App.Estado;
 using DiskSavior.App.Ventana.Asistentes;
 using DiskSavior.App.Ventana.Controles;
+using DiskSavior.App.Ventana.DialogosOp;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
 
@@ -21,6 +22,9 @@ internal sealed class VentanaPrincipal : Form
     private readonly PanelAsistentes _panel = new() { Width = 272 };
     private readonly TablaDiscos _tabla;
     private readonly MapaDiscos _mapa;
+    private readonly Panel _vistaDiscos = new() { Dock = DockStyle.Fill, BackColor = Tema.Fondo };
+    private readonly VistaSalud _salud;
+    private readonly VistaSuperficie _superficie;
     private readonly Panel _pie = new() { Height = 36, BackColor = Tema.Superficie };
     private readonly Label _estadoTexto = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label _idiomaEtiqueta = new() { AutoSize = true };
@@ -38,6 +42,11 @@ internal sealed class VentanaPrincipal : Form
         _layout = layout ?? new LayoutReader();
         _tabla = new TablaDiscos(_estado);
         _mapa = new MapaDiscos(_estado);
+        _salud = new VistaSalud(servicios) { Dock = DockStyle.Fill, Visible = false };
+        _superficie = new VistaSuperficie(servicios) { Dock = DockStyle.Fill, Visible = false };
+        _salud.Volver += () => MostrarVista(VistaActiva.Discos);
+        _superficie.Volver += () => MostrarVista(VistaActiva.Discos);
+        FormClosing += (_, _) => _superficie.Detener();
 
         Text = Textos.T("app.titulo");
         Font = new Font(Tema.Familia, 9f);
@@ -90,8 +99,11 @@ internal sealed class VentanaPrincipal : Form
         };
 
         // El último que se agrega se acopla primero: pie y barra en los bordes, panel a la izquierda, mapa debajo de la tabla.
-        Controls.Add(_tabla);
-        Controls.Add(_mapa);
+        _vistaDiscos.Controls.Add(_tabla);
+        _vistaDiscos.Controls.Add(_mapa);
+        Controls.Add(_vistaDiscos);
+        Controls.Add(_salud);
+        Controls.Add(_superficie);
         Controls.Add(_panel);
         Controls.Add(_pie);
         Controls.Add(_barra);
@@ -140,7 +152,10 @@ internal sealed class VentanaPrincipal : Form
         {
             case AccionBarra.Copiar: AbrirAsistente(new AsistenteCopia(_s)); break;
             case AccionBarra.Clonar: AbrirAsistente(new AsistenteClon(_s)); break;
-            case AccionBarra.Particiones: _tabla.Focus(); break;
+            case AccionBarra.Particiones: MostrarVista(VistaActiva.Discos); _tabla.Focus(); break;
+            case AccionBarra.Salud: _ = MostrarSaludAsync(); break;
+            case AccionBarra.Superficie: MostrarSuperficie(); break;
+            case AccionBarra.ZfsRaid: Proximo("ui.prox.zfsraid.titulo", "ui.prox.zfsraid.texto"); break;
             case AccionBarra.Donar: AbrirEnlace(BarraAcciones.UrlDonar); break;
             case AccionBarra.Estrella: AbrirEnlace(BarraAcciones.UrlEstrella); break;
             default: Pronto(Textos.T("ui.barra." + a.ToString().ToLowerInvariant())); break;
@@ -149,12 +164,81 @@ internal sealed class VentanaPrincipal : Form
 
     private void AlPedirOperacion(AccionId id, string texto)
     {
+        var sel = _estado.Seleccion;
+        var todos = _estado.Discos;
         switch (id)
         {
             case AccionId.AsistenteCopia: AbrirAsistente(new AsistenteCopia(_s)); break;
             case AccionId.AsistenteClon: AbrirAsistente(new AsistenteClon(_s)); break;
-            default: Pronto(texto); break;   // las demás operaciones se conectan en las fases siguientes
+            case AccionId.AsistenteZfs: Proximo("ui.prox.conversion.titulo", "ui.prox.conversion.texto"); break;
+            case AccionId.DiscoSalud: _ = MostrarSaludAsync(); break;
+            case AccionId.DiscoSuperficie: MostrarSuperficie(); break;
+            case AccionId.DiscoInicializar: AbrirOperacion(sel.Disco, d => new OpInicializar(_s, d)); break;
+            case AccionId.DiscoConvertirEstilo: AbrirOperacion(sel.Disco, d => new OpConvertir(_s, d)); break;
+            case AccionId.DiscoLimpiar: AbrirOperacion(sel.Disco, d => new OpLimpiar(_s, d)); break;
+            case AccionId.ParticionCrear:
+                var libre = sel.Libre ?? (sel.Particion is null ? sel.Disco?.Unallocated.OrderByDescending(u => u.Length).FirstOrDefault() : null);
+                if (libre is not null) AbrirOperacion(sel.Disco, d => new OpCrear(_s, d, libre, todos));
+                break;
+            case AccionId.ParticionBorrar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpEliminar(_s, d, p)); break;
+            case AccionId.ParticionFormatear: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpFormatear(_s, d, p)); break;
+            case AccionId.ParticionLetra: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpLetra(_s, d, p, todos)); break;
+            case AccionId.ParticionEtiqueta: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpEtiqueta(_s, d, p)); break;
+            case AccionId.ParticionRedimensionar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpTamano(_s, d, p)); break;
+            case AccionId.ParticionActiva: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpActiva(_s, d, p)); break;
+            case AccionId.ParticionVerificar: AbrirOperacion(sel.Disco, sel.Particion, (d, p) => new OpVerificar(_s, d, p)); break;
+            default: Pronto(texto); break;
         }
+    }
+
+    private void AbrirOperacion(DiskView? disco, Func<DiskView, DialogoOp> fabrica)
+    {
+        if (disco is not null) _ = EjecutarDialogoAsync(fabrica(disco));
+    }
+
+    private void AbrirOperacion(DiskView? disco, PartitionView? particion, Func<DiskView, PartitionView, DialogoOp> fabrica)
+    {
+        if (disco is not null && particion is not null) _ = EjecutarDialogoAsync(fabrica(disco, particion));
+    }
+
+    /// <summary>Abre el diálogo y, si llegó a aplicar algo, vuelve a leer los discos (la lectura va fuera del hilo de la UI).</summary>
+    private async Task EjecutarDialogoAsync(DialogoOp dialogo)
+    {
+        bool aplicado;
+        using (dialogo) { dialogo.ShowDialog(this); aplicado = dialogo.Aplicado; }
+        if (aplicado) await CargarAsync();
+    }
+
+    private void Proximo(string tituloClave, string textoClave)
+    {
+        using var f = Proximamente.Crear(tituloClave, textoClave);
+        f.ShowDialog(this);
+    }
+
+    // ---------- vistas ----------
+
+    internal enum VistaActiva { Discos, Salud, Superficie }
+
+    internal void MostrarVista(VistaActiva v)
+    {
+        _vistaDiscos.Visible = v == VistaActiva.Discos;
+        _salud.Visible = v == VistaActiva.Salud;
+        _superficie.Visible = v == VistaActiva.Superficie;
+    }
+
+    internal VistaSalud Salud => _salud;
+    internal VistaSuperficie Superficie => _superficie;
+
+    private async Task MostrarSaludAsync()
+    {
+        MostrarVista(VistaActiva.Salud);
+        await _salud.MostrarAsync(_estado.Discos, _estado.Seleccion.Disco?.Disk.Number);
+    }
+
+    private void MostrarSuperficie()
+    {
+        MostrarVista(VistaActiva.Superficie);
+        _superficie.Mostrar(_estado.Discos, _estado.Seleccion.Disco?.Disk.Number);
     }
 
     private void Pronto(string nombre) => _estadoTexto.Text = Textos.T("ui.estado.pronto", nombre);
