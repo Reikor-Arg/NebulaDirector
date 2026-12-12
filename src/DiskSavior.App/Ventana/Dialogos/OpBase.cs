@@ -81,6 +81,7 @@ internal abstract class DialogoOp : Form
     private ResultadoOp? _resultadoFinal;
     private CancellationTokenSource? _cts;
     private bool _cancelando, _cancelarOfrecido;
+    private readonly int _alto;
 
     /// <summary>True si se llegó a aplicar algo (aunque haya fallado a medias): quien abrió el diálogo tiene que releer los discos.</summary>
     public bool Aplicado { get; private set; }
@@ -125,8 +126,9 @@ internal abstract class DialogoOp : Form
         ClientSize = new Size(600, alto);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent;
         KeyPreview = true;
+        AjusteVentana.Instalar(this);
+        _alto = alto;
 
         _titulo.Text = Text;
         _titulo.Font = new Font(Tema.Familia, 14f, FontStyle.Bold);
@@ -177,7 +179,8 @@ internal abstract class DialogoOp : Form
         _paginaProgreso.Controls.Add(_detalle); _paginaProgreso.Controls.Add(_resultado); _paginaProgreso.Controls.Add(_barra); _paginaProgreso.Controls.Add(_estado);
 
         _cuerpo.Controls.Add(_paginaCampos); _cuerpo.Controls.Add(_paginaPlan); _cuerpo.Controls.Add(_paginaProgreso);
-        Controls.Add(_cuerpo); Controls.Add(pie); Controls.Add(cab);
+        // Si la ventana queda más baja que lo preferido, el cuerpo se desplaza; el encabezado y los botones quedan fijos.
+        Controls.Add(AjusteVentana.Desplazable(_cuerpo, _alto - cab.Height - pie.Height)); Controls.Add(pie); Controls.Add(cab);
         _principal.TabIndex = 0; _secundario.TabIndex = 1;
         _timer.Start();
         MostrarFase(Fase.Campos);

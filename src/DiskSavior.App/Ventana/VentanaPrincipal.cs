@@ -44,13 +44,7 @@ internal sealed class VentanaPrincipal : Form
     /// Tamaño y posición de la ventana: lo preferido, pero nunca más grande que el área de trabajo de la pantalla (sin barra de tareas),
     /// y centrada en ella. El mínimo también se recorta al área, para que la ventana siempre se pueda ver entera.
     /// </summary>
-    internal static (Rectangle Limites, Size Minimo) AjustarAlArea(Size preferido, Size minimo, Rectangle area)
-    {
-        var tam = new Size(Math.Min(preferido.Width, area.Width), Math.Min(preferido.Height, area.Height));
-        var min = new Size(Math.Min(minimo.Width, tam.Width), Math.Min(minimo.Height, tam.Height));
-        var pos = new Point(area.X + (area.Width - tam.Width) / 2, area.Y + (area.Height - tam.Height) / 2);
-        return (new Rectangle(pos, tam), min);
-    }
+    internal static (Rectangle Limites, Size Minimo) AjustarAlArea(Size preferido, Size minimo, Rectangle area) => AjusteVentana.Ajustar(preferido, minimo, area);
 
     private void AjustarAPantalla()
     {

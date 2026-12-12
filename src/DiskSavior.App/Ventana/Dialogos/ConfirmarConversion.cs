@@ -29,7 +29,8 @@ internal sealed class ConfirmarConversion : Form
         AutoScaleDimensions = new SizeF(96F, 96F); AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(600, 540);
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent; KeyPreview = true;
+        KeyPreview = true;
+        AjusteVentana.Instalar(this);
 
         var titulo = new Label { Text = Text, Dock = DockStyle.Top, Height = 38, Font = new Font(Tema.Familia, 14f, FontStyle.Bold), TextAlign = ContentAlignment.BottomLeft };
         var resumen = new ListaPlan { Dock = DockStyle.Fill };
@@ -54,7 +55,7 @@ internal sealed class ConfirmarConversion : Form
         pie.Controls.Add(_ok); pie.Controls.Add(_cancelar);
         var cuerpo = new Panel { Dock = DockStyle.Fill, Padding = new Padding(22, 14, 22, 8), BackColor = Tema.Fondo };
         cuerpo.Controls.Add(resumen); cuerpo.Controls.Add(campos); cuerpo.Controls.Add(titulo);
-        Controls.Add(cuerpo); Controls.Add(pie);
+        Controls.Add(AjusteVentana.Desplazable(cuerpo, 540 - pie.Height)); Controls.Add(pie);
     }
 
     private void Validar() => _ok.Enabled = Confirmacion.Coincide(_palabra.Text, Operaciones.PalabraConfirmacion) && SerieDestino.Coincide(_disco, _serie.Text);

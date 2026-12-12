@@ -7,7 +7,7 @@ internal static class Dialogos
     /// <summary>Base común: ventana fija, centrada, a 96 dpi lógicos para que escale bien.</summary>
     internal static Form Crear(string titulo, Size tamano)
     {
-        return new Form
+        var f = new Form
         {
             Text = titulo,
             AutoScaleDimensions = new SizeF(96F, 96F),
@@ -17,8 +17,26 @@ internal static class Dialogos
             MaximizeBox = false,
             MinimizeBox = false,
             ShowInTaskbar = false,
-            StartPosition = FormStartPosition.CenterParent,
         };
+        AjusteVentana.Instalar(f);
+        return f;
+    }
+
+    /// <summary>Cuerpo con scroll vertical: lo que no entra se desplaza y la fila de botones (acoplada a la ventana) queda siempre visible.</summary>
+    private static Panel Cuerpo(Form f, int altoPreferido, int altoBotones)
+    {
+        var c = new Panel { Dock = DockStyle.Fill };
+        AjusteVentana.ConScroll(c, altoPreferido - altoBotones - f.Padding.Vertical);
+        return c;
+    }
+
+    /// <summary>Solo para pruebas: recibe el diálogo armado en lugar de mostrarlo (el diálogo se cierra como Cancelar).</summary>
+    internal static Action<Form>? AntesDeMostrarPrueba { get; set; }
+
+    private static DialogResult Mostrar(Form f, IWin32Window padre)
+    {
+        if (AntesDeMostrarPrueba is { } h) { h(f); return DialogResult.Cancel; }
+        return f.ShowDialog(padre);
     }
 
     /// <summary>Solo para pruebas: contesta en lugar del cuadro de "¿Cancelar?" (recibe el texto; true = sí, cancelar).</summary>
@@ -46,9 +64,9 @@ internal static class Dialogos
         var botones = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 44, Padding = new Padding(0, 8, 0, 0) };
         botones.Controls.AddRange(new Control[] { cancelar, seguir });
         f.Padding = new Padding(12);
-        f.Controls.Add(texto); f.Controls.Add(aviso); f.Controls.Add(botones);
+        f.Controls.Add(texto); f.Controls.Add(aviso); f.Controls.Add(botones);   // el texto (Fill) tiene su propio scroll
         f.AcceptButton = cancelar; f.CancelButton = cancelar; // por seguridad el botón por defecto es Cancelar
-        return f.ShowDialog(padre) == DialogResult.OK;
+        return Mostrar(f, padre) == DialogResult.OK;
     }
 
     /// <summary>Conflicto: Pisar / Saltear / Crear copia (n) + aplicar a todos. Cerrar la ventana equivale a Saltear.</summary>
@@ -75,9 +93,11 @@ internal static class Dialogos
         var saltear = Boton("btn.saltear", ConflictAction.Skip);
         botones.Controls.AddRange(new Control[] { Boton("btn.pisar", ConflictAction.Overwrite), saltear, Boton("btn.copian", ConflictAction.CreateNumbered) });
         f.Padding = new Padding(12);
-        f.Controls.Add(todos); f.Controls.Add(detalle); f.Controls.Add(botones);
+        var cuerpo = Cuerpo(f, 250, botones.Height);
+        cuerpo.Controls.Add(todos); cuerpo.Controls.Add(detalle);
+        f.Controls.Add(cuerpo); f.Controls.Add(botones);
         f.CancelButton = null;
-        f.ShowDialog(padre);
+        Mostrar(f, padre);
         var aplicarATodos = f.DialogResult == DialogResult.OK && todos.Checked;
         return new ConflictDecision(f.DialogResult == DialogResult.OK ? accion : ConflictAction.Skip, aplicarATodos);
     }
@@ -100,10 +120,10 @@ internal static class Dialogos
         var botones = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 44, Padding = new Padding(0, 8, 0, 0) };
         botones.Controls.AddRange(new Control[] { cancelar, ok });
         f.Padding = new Padding(12);
-        f.Controls.Add(texto); f.Controls.Add(pedido);  // Fill primero, luego los Bottom (el último agregado se acopla primero)
+        f.Controls.Add(texto); f.Controls.Add(pedido);  // Fill primero, luego los Bottom (el último agregado se acopla primero); el plan tiene su propio scroll
         f.Controls.Add(entrada); f.Controls.Add(botones);
         f.CancelButton = cancelar;
         f.Shown += (_, _) => entrada.Focus();
-        return f.ShowDialog(padre) == DialogResult.OK;
+        return Mostrar(f, padre) == DialogResult.OK;
     }
 }

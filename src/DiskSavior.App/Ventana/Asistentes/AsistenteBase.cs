@@ -22,6 +22,7 @@ internal abstract class AsistenteBase : Form
     private readonly BotonTema _iniciar = new() { Primario = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(130, 38), Glifo = "" };
     private readonly BotonTema _cancelar = new() { Contorno = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(130, 38), Glifo = "", Enabled = false };
     private readonly BotonTema _verInforme = new() { Contorno = true, Disposicion = Disposicion.IconoIzquierda, Size = new Size(170, 38), Glifo = "", Enabled = false };
+    private readonly FlowLayoutPanel _botones = new() { FlowDirection = FlowDirection.LeftToRight, BackColor = Tema.Superficie };
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 200 };
     private readonly ConcurrentQueue<string> _pendienteLog = new();
     private volatile ProgressInfo? _ultimoProgreso;
@@ -41,9 +42,9 @@ internal abstract class AsistenteBase : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(800, 700);
         MinimumSize = new Size(720, 620);
-        StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
         MinimizeBox = false;
+        AjusteVentana.Instalar(this);
         _timer.Tick += (_, _) => RefrescarProgreso();
         FormClosing += AlCerrar;
     }
@@ -58,18 +59,27 @@ internal abstract class AsistenteBase : Form
         campos.Dock = DockStyle.Top;
         raiz.Controls.Add(campos, 0, 0);
         raiz.Controls.Add(ConstruirProgreso(), 0, 1);
-        Controls.Add(raiz);
+
+        // Los botones quedan fijos abajo, fuera del scroll; el resto se desplaza si la ventana queda más baja que lo preferido.
+        var pie = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = Tema.Superficie };
+        pie.Paint += (_, e) => { using var p = new Pen(Tema.Borde); e.Graphics.DrawLine(p, 0, 0, pie.Width, 0); };
+        _botones.Dock = DockStyle.Fill; _botones.Padding = new Padding(16, 10, 16, 0); _botones.Margin = new Padding(0);
+        pie.Controls.Add(_botones);
+        var cuerpo = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Fondo };
+        raiz.Dock = DockStyle.Fill;
+        cuerpo.Controls.Add(raiz);
+        AjusteVentana.ConScroll(cuerpo, ClientSize.Height - pie.Height);
+        Controls.Add(cuerpo); Controls.Add(pie);
         _timer.Start();
     }
 
     private Control ConstruirProgreso()
     {
         var g = new GroupBox { Text = Textos.T("progreso.titulo"), Dock = DockStyle.Fill, Padding = new Padding(8) };
-        var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+        var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
         t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (var i = 0; i < 4; i++) t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         t.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         _barra.MinimumSize = new Size(0, 22);
         _fase.Text = Textos.T("progreso.inactivo");
@@ -85,9 +95,7 @@ internal abstract class AsistenteBase : Form
         _iniciar.Click += async (_, _) => await IniciarAsync();
         _cancelar.Click += (_, _) => { _cts?.Cancel(); _cancelar.Enabled = false; };
         _verInforme.Click += (_, _) => AbrirInforme();
-        var botones = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 8, 0, 0) };
-        botones.Controls.AddRange(new Control[] { _iniciar, _cancelar, _verInforme });
-        t.Controls.Add(botones, 0, 5);
+        _botones.Controls.AddRange(new Control[] { _iniciar, _cancelar, _verInforme });
         g.Controls.Add(t);
         return g;
     }

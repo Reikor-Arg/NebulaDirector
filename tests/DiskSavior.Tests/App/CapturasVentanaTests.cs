@@ -5,6 +5,7 @@ using DiskSavior.App;
 using DiskSavior.App.Estado;
 using DiskSavior.App.Ventana;
 using DiskSavior.App.Ventana.Asistentes;
+using DiskSavior.App.Ventana.Controles;
 using DiskSavior.App.Ventana.DialogosOp;
 using DiskSavior.Core.Contracts;
 using DiskSavior.Core.DiskOps;
@@ -100,7 +101,7 @@ public class CapturasVentanaTests
     private static readonly Servicios SinServicios = new(null!, null!, null!, null!, null!);
 
     /// <summary>Crea el formulario sin mostrarlo, lo deja listo con <paramref name="despues"/> y lo dibuja a un bitmap.</summary>
-    private static Bitmap DibujarForm(Func<Form> crear, float escala = 1f, bool ingles = false, Action<Form>? despues = null)
+    private static Bitmap DibujarForm(Func<Form> crear, float escala = 1f, bool ingles = false, Action<Form>? despues = null, Size? area = null)
     {
         return EnHiloSta(() =>
         {
@@ -115,6 +116,7 @@ public class CapturasVentanaTests
                 despues?.Invoke(f);
                 typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(f, new object[] { true });   // lo que agregó "despues"
                 f.PerformLayout();
+                if (area is { } a) { AjusteVentana.Aplicar(f, new Rectangle(Point.Empty, a)); f.PerformLayout(); VerificarEntra(f, a); }
                 var bmp = new Bitmap(f.Width, f.Height);
                 f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
                 PintarCamposNativos(f, bmp);
@@ -506,5 +508,144 @@ public class CapturasVentanaTests
             new ResultadoOp(true, Textos.T("ui.conv.ok", 10, 1), null, @"C:\Users\yo\Documents\DiskSavior\Informes\conversion.html"))), "109-conv-resultado-informe.png");
         Captura(DibujarForm(() => new AsistenteConversion(s, discos, origen), despues: f => ((AsistenteConversion)f).MostrarResultadoDePrueba(
             new ResultadoOp(false, Textos.T("ui.conv.fallo", 10, 1) + Environment.NewLine + Textos.T("fin.abortado", "la verificación encontró 3 archivos distintos") + Environment.NewLine + Textos.T("ui.conv.fallo.diario", @"C:\Users\yo\AppData\Local\DiskSavior\conversion-S5Y2NX0T123456.tsv")))), "110-conv-resultado-fallo.png");
+    }
+    /// <summary>La ventana entra en el área y los botones fijos (los que no están dentro de un panel con scroll) se ven enteros.</summary>
+    private static void VerificarEntra(Form f, Size area)
+    {
+        Assert.True(f.Width <= area.Width && f.Height <= area.Height, $"{f.Text}: {f.Size} no entra en {area}");
+        void Recorrer(Control c)
+        {
+            foreach (Control h in c.Controls)
+            {
+                if (!VisibleEnSuPadre(h)) continue;
+                if (h is ScrollableControl { AutoScroll: true }) continue;   // lo de adentro se desplaza
+                if (h is BotonTema)
+                {
+                    var p = h.Location; for (var q = h.Parent; q is not null && q != f; q = q.Parent) p = new Point(p.X + q.Left, p.Y + q.Top);
+                    Assert.True(p.X >= 0 && p.Y >= 0 && p.X + h.Width <= f.ClientSize.Width && p.Y + h.Height <= f.ClientSize.Height,
+                        $"{f.Text}: el botón '{h.Text}' queda cortado ({new Rectangle(p, h.Size)} en {f.ClientSize})");
+                }
+                if (h.HasChildren) Recorrer(h);
+            }
+        }
+        Recorrer(f);
+    }
+
+    private static Bitmap DibujarDialogo(Action invocar, Size area)
+    {
+        return EnHiloSta(() =>
+        {
+            Bitmap? bmp = null;
+            try
+            {
+                Textos.Establecer("es");
+                Dialogos.AntesDeMostrarPrueba = f =>
+                {
+                    typeof(System.Windows.Forms.Control).GetMethod("CreateControl", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, new[] { typeof(bool) })!.Invoke(f, new object[] { true });
+                    f.PerformLayout();
+                    AjusteVentana.Aplicar(f, new Rectangle(Point.Empty, area)); f.PerformLayout();
+                    VerificarEntra(f, area);
+                    bmp = new Bitmap(f.Width, f.Height);
+                    f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+                    PintarCamposNativos(f, bmp);
+                };
+                invocar();
+                return bmp!;
+            }
+            finally { Dialogos.AntesDeMostrarPrueba = null; }
+        });
+    }
+
+    [Fact]
+    public void AjusteVentanaRecortaCentraYConservaLoQueEntra()
+    {
+        var area = new Rectangle(0, 0, 1024, 728);
+        var (limites, minimo) = AjusteVentana.Ajustar(new Size(816, 842), new Size(736, 662), area);
+        Assert.Equal(new Rectangle(104, 0, 816, 728), limites);   // alto recortado, ancho intacto, centrado
+        Assert.Equal(new Size(736, 662), minimo);
+        var (l2, m2) = AjusteVentana.Ajustar(new Size(2000, 2000), new Size(1500, 900), new Rectangle(1920, 0, 1366, 728));   // segundo monitor
+        Assert.Equal(new Rectangle(1920, 0, 1366, 728), l2);
+        Assert.Equal(new Size(1366, 728), m2);
+        var (l3, _) = AjusteVentana.Ajustar(new Size(600, 400), Size.Empty, area);   // chica: no se agranda
+        Assert.Equal(new Rectangle(212, 164, 600, 400), l3);
+    }
+
+    /// <summary>Todos los diálogos y asistentes en pantallas de 1024x768 y 1366x768 (área de trabajo sin barra de tareas): entran y los botones se ven.</summary>
+    [Fact]
+    public void LosDialogosYAsistentesEntranEnPantallasChicas()
+    {
+        const long GiB = 1L << 30;
+        var todos = Fijos;
+        var libre = D(1).Unallocated.OrderByDescending(u => u.Length).First();
+        var win = P(0, 2);
+        var sys = Pedidos.Ref(D(0), win);
+        var limites = new[] { new ShrinkLimiter(SystemTweak.Hibernation, 12 * GiB), new ShrinkLimiter(SystemTweak.PagingFile, 8 * GiB), new ShrinkLimiter(SystemTweak.ShadowCopies, null, 4) };
+        var info = new ShrinkInfo(sys, 'C', win.Info.Length, 78 * GiB, 98 * GiB, win.Info.Length, limites, true);
+        var pendiente = new List<AppliedTweak> { new(SystemTweak.Hibernation, 'C', DateTime.UtcNow, false, new Dictionary<string, string>()) };
+        var planner = new DiskOpsPlanner(new LayoutFijo(), (k, a) => Textos.T(k, a), WindowsEditionKind.Professional, _ => (98 * GiB, 120 * GiB));
+        var svc = new ShrinkSystemService(new DiskOpsService(planner, null!), new LayoutFijo(), _ => (98 * GiB, 120 * GiB), null!, new ShrinkStateStore(Path.GetTempPath()), (k, a) => Textos.T(k, a), WindowsEditionKind.Professional, 'C');
+        var pedidoAchicar = new ShrinkSystemRequest(sys, 100 * GiB, new NewPartitionSpec(VolumeFileSystem.Ntfs, "DATOS", 'T'));
+        var planAchicar = svc.Plan(pedidoAchicar);
+
+        var eliminar = Pedidos.Eliminar(Pedidos.Ref(D(1), P(1, 4)));
+        var raid = DatosRaidUi.Servicios();
+        var raidDiscos = DatosRaidUi.Discos();
+        var zfsC = ReglasRaid.Candidatos(FamiliaRaid.Zfs, raidDiscos).Where(c => c.Disco.Number is 7 or 8).ToList();
+        var opZfs = new OperacionZfsCrear(new FakeZfs(), "tanque", TipoRaid.ZfsMirror, 'T', zfsC);
+        var planZfs = PlanDe(opZfs);
+        var zs = DatosRaidUi.Servicios(ZfsInstallState.NotInstalled);
+        var disco7 = raidDiscos.First(d => d.Disk.Number == 7).Disk;
+        var destruir = new OperacionZfsPool(new FakeZfs(), AccionPoolZfs.Destruir, "tanque", new[] { "Harddisk7Partition1" }, new[] { disco7 });
+        var convS = DatosRaidUi.Servicios(conversion: new FakeConversion());
+        var d10 = raidDiscos.First(d => d.Disk.Number == 10);
+        var origen = new PartitionRef(d10.Disk, 1, d10.Partitions[0].Info.Offset, d10.Partitions[0].Info.GptId);
+        var opConv = new OperacionConversion(new FakeConversion(), null, origen, ConversionTarget.Zfs, DatosRaidUi.NoPregunta);
+        var planConv = PlanDe(opConv);
+        var planConf = FakeConversion.Armar(origen, ConversionTarget.Zfs);
+
+        var casos = new List<(string Nombre, Func<Form> Crear, Action<Form>? Despues)>
+        {
+            ("crear", () => new OpCrear(SinServicios, D(1), libre, todos), null),
+            ("formatear", () => new OpFormatear(SinServicios, D(1), P(1, 4)), null),
+            ("letra", () => new OpLetra(SinServicios, D(1), P(1, 4), todos), null),
+            ("etiqueta", () => new OpEtiqueta(SinServicios, D(1), P(1, 4)), null),
+            ("tamano", () => new OpTamano(SinServicios, D(1), P(1, 3)), f => ((OpTamano)f).Aplicar(RangoTamano.DeSoportado(260L << 30, 600L << 30))),
+            ("inicializar", () => new OpInicializar(SinServicios, D(4)), null),
+            ("convertir", () => new OpConvertir(SinServicios, D(3)), null),
+            ("verificar", () => new OpVerificar(SinServicios, D(1), P(1, 4)), null),
+            ("eliminar", () => new OpEliminar(SinServicios, D(1), P(1, 4)), null),
+            ("eliminar-plan", () => new OpEliminar(SinServicios, D(1), P(1, 4)), f => ((OpEliminar)f).MostrarPlanDePrueba(Plan(eliminar), new OperacionDisco(new IDiskOpsFalso(), eliminar))),
+            ("activa", () => new OpActiva(SinServicios, D(3), P(3, 1)), null),
+            ("limpiar", () => new OpLimpiar(SinServicios, D(3)), null),
+            ("zfs-importar", () => new OpZfsImportar(zs), null),
+            ("zfs-instalar", () => InstalacionZfs.Instalador(zs, zs.ZfsInstalador!), null),
+            ("zfs-destruir-plan", () => new OpOperacion(zs, "ui.zfs.titulo.destruir", Textos.T("ui.zfs.desc.destruir"), Textos.T("ui.zfs.sub", "tanque"), destruir, 520), f => ((DialogoOp)f).MostrarPlanDePrueba(PlanDe(destruir), destruir)),
+            ("achicar", () => new AsistenteAchicarWindows(SinServicios, Fijos, sys), f => ((AsistenteAchicarWindows)f).Aplicar(info, Array.Empty<AppliedTweak>())),
+            ("achicar-completo", () => new AsistenteAchicarWindows(SinServicios, Fijos, sys), f => { var a = (AsistenteAchicarWindows)f; a.ExpandirParaCaptura(); a.Aplicar(info, pendiente); }),
+            ("achicar-plan", () => new AsistenteAchicarWindows(SinServicios, Fijos, sys), f => ((AsistenteAchicarWindows)f).MostrarPlanDePrueba(new PlanVista(planAchicar.Summary, planAchicar.Steps, planAchicar.Warnings, planAchicar.Destructive), new OperacionAchicar(svc, pedidoAchicar))),
+            ("proximamente", () => Proximamente.Crear("ui.prox.zfsraid.titulo", "ui.prox.zfsraid.texto"), null),
+            ("confirmar-conversion", () => new DiskSavior.App.Ventana.DialogosOp.ConfirmarConversion(planConf), null),
+            ("asistente-copia", () => new AsistenteCopia(SinServicios), null),
+            ("asistente-clon", () => new AsistenteClon(SinServicios), null),
+            ("asistente-conversion", () => new AsistenteConversion(convS, raidDiscos, origen), null),
+            ("asistente-conversion-plan", () => new AsistenteConversion(convS, raidDiscos, origen), f => ((AsistenteConversion)f).MostrarPlanDePrueba(planConv, opConv)),
+            ("asistente-raid", () => Raid(raid, TipoRaid.ZfsMirror, "d7p1", "d8p1"), null),
+            ("asistente-raid-plan", () => Raid(raid, TipoRaid.ZfsMirror, "d7p1", "d8p1"), f => ((AsistenteRaid)f).MostrarPlanDePrueba(planZfs, opZfs)),
+        };
+        foreach (var (ancho, alto, tam) in new[] { (1024, 728, "1024x768"), (1366, 728, "1366x768") })
+        {
+            var n = 200;
+            foreach (var (nombre, crear, despues) in casos)
+                Captura(DibujarForm(crear, despues: despues, area: new Size(ancho, alto)), $"{++n}-{tam}-{nombre}.png");
+
+            var salud = new[] { new DiskHealth(0, "Samsung SSD 840 EVO 500GB", "S1DHNSAF123456X", HealthStatus.Bad, new[] { new HealthFinding(HealthFindingCodes.ReallocatedSectors, 1840L), new HealthFinding(HealthFindingCodes.PendingSectors, 12L) }) };
+            Captura(DibujarDialogo(() => Dialogos.PreguntarSeguirPorSalud(null!, salud), new Size(ancho, alto)), $"{++n}-{tam}-dialogo-salud.png");
+            var conflicto = new ConflictInfo(@"Proyectos\Documentos\informe-final.docx", 123456, DateTime.UtcNow.AddDays(-3), 120000, DateTime.UtcNow.AddDays(-9));
+            Captura(DibujarDialogo(() => Dialogos.PreguntarConflicto(null!, conflicto), new Size(ancho, alto)), $"{++n}-{tam}-dialogo-conflicto.png");
+            var clon = new ClonePlan(new CloneOptions(0, 1, null), D(0).Disk, D(1).Disk, true, PartitionStyleKind.Gpt,
+                D(0).Partitions.Select(x => new PlannedPartition(x.Info, x.Info.Offset, x.Info.Length, "Bloques", false, false)).ToList(),
+                new[] { "El destino se borra por completo." });
+            Captura(DibujarDialogo(() => Dialogos.ConfirmarClon(null!, clon), new Size(ancho, alto)), $"{++n}-{tam}-dialogo-confirmar-clon.png");
+        }
     }
 }
