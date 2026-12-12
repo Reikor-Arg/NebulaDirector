@@ -15,10 +15,19 @@ internal static class AyudasConsola
         return (Preguntar(Textos.T("salud.aviso") + " " + Textos.T("cli.sino")), salud);
     }
 
-    public static bool Preguntar(string pregunta)
+    /// <summary>--yes / -y: las preguntas no destructivas se responden que sí. No cubre las confirmaciones de borrado.</summary>
+    public static bool ResponderSi { get; set; }
+
+    public static bool Preguntar(string pregunta) =>
+        Preguntar(pregunta, ResponderSi, Console.IsInputRedirected, Console.ReadLine);
+
+    /// <summary>Con --yes responde sí. Sin --yes y con la entrada redirigida no pregunta: lanza <see cref="PreguntaSinEntradaException"/>.</summary>
+    internal static bool Preguntar(string pregunta, bool responderSi, bool entradaRedirigida, Func<string?> leer)
     {
+        if (responderSi) { Console.WriteLine(pregunta + " " + Textos.T("cli.respondido.si")); return true; }
+        if (entradaRedirigida) throw new PreguntaSinEntradaException();
         Console.Write(pregunta + " ");
-        var resp = Console.ReadLine()?.Trim().ToLowerInvariant();
+        var resp = leer()?.Trim().ToLowerInvariant();
         return resp is "s" or "si" or "sí" or "y" or "yes";
     }
 
@@ -30,4 +39,10 @@ internal static class AyudasConsola
         catch (Exception e) { Console.Error.WriteLine(Textos.T("fin.informe.error", e.Message)); }
         return Operaciones.CodigoSalida(informe);
     }
+}
+
+/// <summary>Hay que preguntar algo pero no hay quien conteste (entrada redirigida) y no vino --yes.</summary>
+internal sealed class PreguntaSinEntradaException : Exception
+{
+    public PreguntaSinEntradaException() : base("Pregunta sin entrada interactiva y sin --yes.") { }
 }

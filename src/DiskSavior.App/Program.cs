@@ -32,6 +32,8 @@ internal static class Program
 
         _ = Arranque.ImportarPoolsAsync(servicios);
         ConsolaNativa.OcultarSiDobleClic();
+        if (ModoConsola.AvisoNetFramework() is { } aviso)
+            MessageBox.Show(aviso, Textos.T("app.titulo"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         ApplicationConfiguration.Initialize();
         VentanaPrincipal v;
         do

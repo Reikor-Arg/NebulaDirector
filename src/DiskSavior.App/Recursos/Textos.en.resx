@@ -99,6 +99,9 @@
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelling...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No disks found.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(y/n):</value></data>
+  <data name="netfx.falta" xml:space="preserve"><value>Disk Savior needs .NET Framework {0} or newer to read the disks on this version of Windows (Release {1} is installed). Install it from {2} or through Windows Update.</value></data>
+  <data name="cli.respondido.si" xml:space="preserve"><value>yes</value></data>
+  <data name="cli.err.sinentrada" xml:space="preserve"><value>There is no interactive input to answer the question: run the command with --yes (or -y) to answer yes.</value></data>
   <data name="cli.restante" xml:space="preserve"><value>{0} left</value></data>
   <data name="cli.conflicto" xml:space="preserve"><value>1 = Overwrite, 2 = Skip, 3 = Create copy (n); add * to apply to all:</value></data>
   <data name="cli.tecla" xml:space="preserve"><value>Press any key to close...</value></data>
@@ -121,6 +124,7 @@ Usage:
 Options:
   --conflicts ask|auto   Conflicts: ask (default) or create a numbered copy
   --no-snapshot          do not read the Source from a Snapshot
+  --yes, -y              answer yes to non-destructive questions (without it, with redirected input the command exits with code 2); it does not replace --confirm or --confirm-serial
   --convert mbr|gpt      convert the Destination partition table
   --confirm ERASE        required for clone: the whole Destination is erased (BORRAR also works)
   --confirm-serial X     required for clone: serial of the Destination disk (case-insensitive); if it has none, its UniqueId

@@ -34,6 +34,15 @@ public sealed record ResultadoArgumentos(ComandoConsola? Comando, string? ClaveE
 
 public static class ArgumentosConsola
 {
+    /// <summary>Saca --yes / -y de los argumentos (vale para todos los comandos) y dice si estaba.</summary>
+    public static bool QuitarSi(ref string[] args)
+    {
+        var sin = args.Where(a => !(a.Equals("--yes", StringComparison.OrdinalIgnoreCase) || a.Equals("-y", StringComparison.OrdinalIgnoreCase))).ToArray();
+        var estaba = sin.Length != args.Length;
+        args = sin;
+        return estaba;
+    }
+
     public static ResultadoArgumentos Parsear(string[] args)
     {
         if (args.Length == 0) return new(new ComandoAyuda());

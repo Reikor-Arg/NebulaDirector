@@ -99,6 +99,9 @@
   <data name="cli.cancelando" xml:space="preserve"><value>Cancelando...</value></data>
   <data name="cli.disks.vacio" xml:space="preserve"><value>No se encontraron discos.</value></data>
   <data name="cli.sino" xml:space="preserve"><value>(s/n):</value></data>
+  <data name="netfx.falta" xml:space="preserve"><value>Disk Savior necesita .NET Framework {0} o más nuevo para leer los discos en esta versión de Windows (tiene el Release {1}). Instalalo desde {2} o por Windows Update.</value></data>
+  <data name="cli.respondido.si" xml:space="preserve"><value>sí</value></data>
+  <data name="cli.err.sinentrada" xml:space="preserve"><value>No hay entrada interactiva para contestar la pregunta: corré el comando con --yes (o -y) para responder que sí.</value></data>
   <data name="cli.restante" xml:space="preserve"><value>quedan {0}</value></data>
   <data name="cli.conflicto" xml:space="preserve"><value>1 = Pisar, 2 = Saltear, 3 = Crear copia (n); agregá * para aplicar a todos:</value></data>
   <data name="cli.tecla" xml:space="preserve"><value>Apretá una tecla para cerrar...</value></data>
@@ -121,6 +124,7 @@ Uso:
 Opciones:
   --conflicts ask|auto   Conflictos: preguntar (por defecto) o crear copia numerada
   --no-snapshot          no leer el Origen desde una Instantánea
+  --yes, -y              responde que sí a las preguntas no destructivas (sin esto, con la entrada redirigida el comando termina con código 2); no reemplaza --confirm ni --confirm-serial
   --convert mbr|gpt      convertir la tabla de particiones del Destino
   --confirm BORRAR       obligatorio en clone: se borra todo el Destino (también vale ERASE)
   --confirm-serial X     obligatorio en clone: serie del disco Destino (sin distinguir mayúsculas); si no tiene serie, su UniqueId
