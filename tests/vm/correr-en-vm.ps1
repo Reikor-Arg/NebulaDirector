@@ -4,7 +4,7 @@
     -SinPublicar    no hace dotnet publish; usa el exe ya publicado.
     -Restaurar      vuelve al snapshot 'limpia' antes de correr.
     -Vmx/-Resultados/-Cred  apuntan a otra VM (p. ej. la de Windows Server en vm-server, vmx tcc-ws2025.vmx).
-    -Exe            usa ese DiskSavior.exe en vez del publish del repo (con -SinPublicar).
+    -Exe            usa ese NebulaDirector.exe en vez del publish del repo (con -SinPublicar).
     -CrearSnapshot  crea el snapshot 'limpia' (VM recien instalada) y sale.
   Credenciales: F:\tmp\DiskSavior\vm\credenciales.txt (usuario=..., contrasena=...). Nunca van al repo.
   La VM siempre arranca con 'nogui'. Los logs vuelven a F:\tmp\DiskSavior\vm\resultados\.
@@ -20,7 +20,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not $Exe) { $Exe = Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe' }
+if (-not $Exe) { $Exe = Join-Path $Repo 'src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe' }
 $VmRun = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'
 $kv = @{}; Get-Content $Cred | ForEach-Object { if ($_ -match '^(\w+)=(.*)$') { $kv[$Matches[1]] = $Matches[2].Trim() } }
 $gu = $kv['usuario']; $gp = $kv['contrasena']
@@ -56,14 +56,14 @@ EsperarTools; Esperar-Invitado
 
 if (-not $SinPublicar) {
     Write-Host '=== dotnet publish ==='
-    & dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
+    & dotnet publish (Join-Path $Repo 'src\NebulaDirector.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish fallo' }
 }
 if (-not (Test-Path $Exe)) { throw "No existe el exe: $Exe" }
 
 # Preparacion del invitado: F: = disco extra de 6 GB (NTFS), carpetas de trabajo
-$prep = Join-Path $env:TEMP 'ds-prep-invitado.ps1'
+$prep = Join-Path $env:TEMP 'nd-prep-invitado.ps1'
 @'
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force C:\pruebas, C:\pruebas\logs | Out-Null
@@ -87,19 +87,19 @@ VmG @('runProgramInGuest', $Vmx, $ps, '-NoProfile', '-ExecutionPolicy', 'Bypass'
 
 # Copiar exe y scripts de admin
 foreach ($d in 'C:\pruebas\admin', 'C:\pruebas\trabajo') { & $VmRun -T ws -gu $gu -gp $gp createDirectoryInGuest $Vmx $d 2>&1 | Out-Null }
-VmG @('copyFileFromHostToGuest', $Vmx, $Exe, 'C:\pruebas\DiskSavior.exe') | Out-Null
+VmG @('copyFileFromHostToGuest', $Vmx, $Exe, 'C:\pruebas\NebulaDirector.exe') | Out-Null
 foreach ($f in Get-ChildItem (Join-Path $Repo 'tests\admin') -File) {
     VmG @('copyFileFromHostToGuest', $Vmx, $f.FullName, "C:\pruebas\admin\$($f.Name)") | Out-Null
 }
-$soloTxt = Join-Path $env:TEMP 'ds-solo.txt'
+$soloTxt = Join-Path $env:TEMP 'nd-solo.txt'
 Set-Content $soloTxt -Value ($Solo -join ',') -Encoding ASCII   # con -File un arreglo llega como un solo texto con comas
 VmG @('copyFileFromHostToGuest', $Vmx, $soloTxt, 'C:\pruebas\solo.txt') | Out-Null
 
 # Orquestador dentro del invitado: mismo bucle que tests\admin\correr-todo.ps1 pero sin publicar (usa el exe copiado)
-$orq = Join-Path $env:TEMP 'ds-orquestador.ps1'
+$orq = Join-Path $env:TEMP 'nd-orquestador.ps1'
 @'
 $ErrorActionPreference = 'Continue'
-$Exe = 'C:\pruebas\DiskSavior.exe'
+$Exe = 'C:\pruebas\NebulaDirector.exe'
 $Log = 'C:\pruebas\logs\admin-log.txt'; $Fin = 'C:\pruebas\logs\admin-fin.txt'
 Remove-Item $Log, $Fin -Force -ErrorAction SilentlyContinue
 Start-Transcript -Path $Log -Force | Out-Null

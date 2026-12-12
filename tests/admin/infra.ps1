@@ -22,11 +22,11 @@ try {
     if (-not $archivo) { throw "No encontré ningún archivo en $Volume para listar." }
     $rel = $archivo.FullName.Substring($Volume.Length)
     $mapeada = "$dev\$rel"
-    cmd /c mklink /d "$env:TEMP\ds-vss-link" "$dev\" | Out-Null
+    cmd /c mklink /d "$env:TEMP\nd-vss-link" "$dev\" | Out-Null
     try {
-        if (Test-Path -LiteralPath "$env:TEMP\ds-vss-link\$rel") { Write-Host "OK: '$rel' visible por la ruta mapeada ($mapeada)" }
+        if (Test-Path -LiteralPath "$env:TEMP\nd-vss-link\$rel") { Write-Host "OK: '$rel' visible por la ruta mapeada ($mapeada)" }
         else { Write-Host "FALLO: no se ve '$rel' en la Instantánea"; $ok = $false }
-    } finally { cmd /c rmdir "$env:TEMP\ds-vss-link" | Out-Null }
+    } finally { cmd /c rmdir "$env:TEMP\nd-vss-link" | Out-Null }
 } finally {
     $sc2 = Get-CimInstance Win32_ShadowCopy | Where-Object { $_.ID -eq $id }
     if ($sc2) { Remove-CimInstance -InputObject $sc2 }

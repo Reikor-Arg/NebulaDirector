@@ -1,4 +1,4 @@
-# Disk Savior
+# Nebula Director
 
 Programa para pasar el contenido de un disco a otro sin perder nada y comprobando que cada byte llegó bien.
 
@@ -85,7 +85,7 @@ Función de Windows (Storage Spaces) que junta discos en un **Pool** y crea disc
 _Evitar_: RAID de Windows
 
 **Disco dinámico**:
-Disco con el formato LDM de Windows, que permite volúmenes distribuidos (spanned) o seccionados (striped). No está en Windows Home. Disk Savior no opera sobre uno existente.
+Disco con el formato LDM de Windows, que permite volúmenes distribuidos (spanned) o seccionados (striped). No está en Windows Home. Nebula Director no opera sobre uno existente.
 _Evitar_: disco avanzado
 
 **Identidad del disco**:

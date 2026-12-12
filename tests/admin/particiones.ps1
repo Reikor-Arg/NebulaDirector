@@ -1,5 +1,5 @@
 ﻿<#
- Prueba de punta a punta de las operaciones de disco (DiskSavior part ...) con discos virtuales VHDX. REQUIERE ADMIN.
+ Prueba de punta a punta de las operaciones de disco (NebulaDirector part ...) con discos virtuales VHDX. REQUIERE ADMIN.
  - Windows 11 Home no tiene New-VHD: los VHDX se crean y montan con diskpart.
  - Solo toca discos con BusType "File Backed Virtual" (o los de -Discos, que no pueden ser de arranque ni de sistema).
  - Verifica el EFECTO de cada operacion con Get-Disk / Get-Partition / Get-Volume, no solo el codigo de salida.
@@ -7,10 +7,10 @@
    format y delete con confirmacion (sin ella, con serie equivocada y correcta), rechazo del disco de sistema,
    clean, convert de disco vacio MBR<->GPT, active (MBR), ReFS (en Home se espera el rechazo) y Dev Drive (con -ConDevDrive, necesita Windows 11).
  - NO prueba mbr2gpt (necesita un disco de sistema MBR en una VM con BIOS): se prueba aparte.
- Uso: powershell -ExecutionPolicy Bypass -File tests\admin\particiones.ps1 -Exe D:\ruta\DiskSavior.exe [-Discos 7,8] [-ConDevDrive]
+ Uso: powershell -ExecutionPolicy Bypass -File tests\admin\particiones.ps1 -Exe D:\ruta\NebulaDirector.exe [-Discos 7,8] [-ConDevDrive]
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\vhd',
     [int[]]$Discos = @(),          # discos extra ya existentes (por ejemplo los de la VM); sin esto se crean VHDX
     [switch]$ConDevDrive
@@ -31,7 +31,7 @@ $script:edition = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\Current
 $script:isHome = ($script:edition -notmatch 'Enterprise|Workstation|Server')
 
 function Invoke-Diskpart([string[]]$Lines) {
-    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('nd-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
         $out = & diskpart.exe /s $f
@@ -93,7 +93,7 @@ function Get-Serie([int]$Disk) {
     return $d.UniqueId.Trim()
 }
 
-# Corre "DiskSavior part ..." y devuelve @{ Code; Out }. El codigo de salida se verifica aparte.
+# Corre "NebulaDirector part ..." y devuelve @{ Code; Out }. El codigo de salida se verifica aparte.
 function Invoke-Part([string[]]$PartArgs) {
     Write-Host ">> part $($PartArgs -join ' ')"
     # PS 5.1 con ErrorActionPreference=Stop vuelve excepcion el stderr redirigido: se baja a Continue solo aca.

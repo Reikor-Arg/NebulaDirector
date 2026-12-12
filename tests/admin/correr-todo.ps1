@@ -6,7 +6,7 @@
 #>
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))
+$Exe  = [IO.Path]::GetFullPath((Join-Path $Repo 'src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))
 $Dir  = 'F:\tmp\DiskSavior'
 $Log  = Join-Path $Dir 'admin-log.txt'
 $Fin  = Join-Path $Dir 'admin-fin.txt'
@@ -23,7 +23,7 @@ Start-Transcript -Path $Log -Force | Out-Null
 $resultado = New-Object System.Collections.Generic.List[string]
 try {
     Write-Host '=== dotnet publish (single-file, self-contained, Release, win-x64) ==='
-    & dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
+    & dotnet publish (Join-Path $Repo 'src\NebulaDirector.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true 2>&1 | Out-Host
     $okPublish = ($LASTEXITCODE -eq 0)
     $resultado.Add($(if ($okPublish) { 'publish: OK' } else { 'publish: FALLÓ' }))

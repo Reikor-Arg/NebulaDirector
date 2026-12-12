@@ -1,5 +1,5 @@
 <#
- Prueba de "Achicar Windows y crear particion" (DiskSavior part shrink-info / shrink-system). REQUIERE ADMIN y SE CORRE SOLO EN LA VM
+ Prueba de "Achicar Windows y crear particion" (NebulaDirector part shrink-info / shrink-system). REQUIERE ADMIN y SE CORRE SOLO EN LA VM
  (guardia: aborta si el equipo no es virtual). Nunca en el host.
  Tres fases, porque la verificacion de arranque necesita reiniciar el invitado entre medio:
    1) -Fase Achicar    : guarda hashes de archivos de control en C:, corre shrink-info, achica C: unos GB (sin bajar de lo seguro:
@@ -11,8 +11,8 @@
    3) -Fase Verificar  : despues del reinicio comprueba hostname, hashes de C:, particion Z: y que C: mantiene el tamano achicado.
    4) -Fase Restaurar  : borra la particion Z: (solo si es la que creo la fase 1: etiqueta y tamano guardados), agranda C: al maximo
                          y verifica los hashes.
- Estado entre fases: C:\ds-achicar-estado.json. Archivos de control: C:\ds-achicar-control\.
- Uso: powershell -ExecutionPolicy Bypass -File achicar-sistema.ps1 -Exe C:\pruebas\DiskSavior.exe -Fase Achicar [-LiberarGB 4]
+ Estado entre fases: C:\nd-achicar-estado.json. Archivos de control: C:\nd-achicar-control\.
+ Uso: powershell -ExecutionPolicy Bypass -File achicar-sistema.ps1 -Exe C:\pruebas\NebulaDirector.exe -Fase Achicar [-LiberarGB 4]
 #>
 param(
     [Parameter(Mandatory)][string]$Exe,
@@ -29,8 +29,8 @@ $modelo = (Get-CimInstance Win32_ComputerSystem).Model
 if ($modelo -notmatch 'VMware|Virtual|KVM|QEMU') { throw "GUARDIA: este equipo no es una VM (modelo '$modelo'). Aborto." }
 if (-not (Test-Path $Exe)) { throw "No encuentro el exe: $Exe" }
 
-$Estado = 'C:\ds-achicar-estado.json'
-$Control = 'C:\ds-achicar-control'
+$Estado = 'C:\nd-achicar-estado.json'
+$Control = 'C:\nd-achicar-control'
 $Etiqueta = 'ACHICAR'
 $sysLetter = $env:SystemDrive.TrimEnd(':')
 $script:fallas = @()
@@ -107,8 +107,8 @@ if ($Fase -eq 'Achicar') {
         Check 'la nueva es NTFS con la etiqueta pedida' ($zv.FileSystem -eq 'NTFS' -and $zv.FileSystemLabel -eq $Etiqueta)
         Check 'la nueva ocupa el espacio liberado (tolerancia 64 MB)' ([Math]::Abs($z.Size - $libera) -le 64MB) "tiene $($z.Size), esperado $libera"
         Check 'la nueva esta en el mismo disco' ($z.DiskNumber -eq $part.DiskNumber)
-        Set-Content -Path "${LetraNueva}:\prueba.txt" -Value 'ds-achicar' -Encoding ASCII
-        Check 'se puede escribir en la nueva' ((Get-Content "${LetraNueva}:\prueba.txt") -eq 'ds-achicar')
+        Set-Content -Path "${LetraNueva}:\prueba.txt" -Value 'nd-achicar' -Encoding ASCII
+        Check 'se puede escribir en la nueva' ((Get-Content "${LetraNueva}:\prueba.txt") -eq 'nd-achicar')
     }
     Check 'los datos de C: siguen iguales' (((Hashes) -join '|') -eq ($antes -join '|'))
     $scan = Repair-Volume -DriveLetter $sysLetter -Scan

@@ -1,16 +1,16 @@
 ﻿<#
- Prueba de punta a punta de ZFS (DiskSavior zfs ...) con discos virtuales VHDX. REQUIERE ADMIN.
+ Prueba de punta a punta de ZFS (NebulaDirector zfs ...) con discos virtuales VHDX. REQUIERE ADMIN.
  - Si OpenZFS no está instalado, lo instala con `zfs install` (descarga fija, SHA-256 y firma comprobados). No lo desinstala al final.
  - Solo toca discos con BusType "File Backed Virtual" (o los de -Discos, que no pueden ser de arranque ni de sistema).
  - Casos: pool sobre una partición con lz4 y letra; rechazo con serie equivocada; datos con hashes SHA-256; scrub sin errores;
    agrandar (Resize-Partition, export, import, zpool online -e con el nombre nuevo); add + remove a otro disco con los mismos hashes;
    export/import; destroy con serie equivocada (rechazado) y correcta; limpieza de todo.
- - La consola de DiskSavior todavía no tiene `zfs add`, `zfs remove` ni `zfs expand`: esos pasos se hacen con zpool.exe de InstallLocation.
+ - La consola de NebulaDirector todavía no tiene `zfs add`, `zfs remove` ni `zfs expand`: esos pasos se hacen con zpool.exe de InstallLocation.
  - Verifica el EFECTO de cada paso (zpool, zfs, Win32_LogicalDisk, hashes), no solo el código de salida.
- Uso: powershell -ExecutionPolicy Bypass -File tests\admin\zfs.ps1 -Exe D:\ruta\DiskSavior.exe [-Discos 7,8]
+ Uso: powershell -ExecutionPolicy Bypass -File tests\admin\zfs.ps1 -Exe D:\ruta\NebulaDirector.exe [-Discos 7,8]
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\zfs',
     [int[]]$Discos = @()           # dos discos extra ya existentes (por ejemplo los de la VM); sin esto se crean dos VHDX
 )
@@ -33,7 +33,7 @@ function Check([bool]$Ok, [string]$Caso) {
 }
 
 function Invoke-Diskpart([string[]]$Lines) {
-    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('nd-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
         # Tras export/import de un pool queda un volumen fantasma y vds.exe se cae (vdsbas.dll, 0xc0000005): diskpart da "RPC failed".
@@ -100,7 +100,7 @@ function Get-FreeLetter {
     throw 'No quedan letras.'
 }
 
-# Corre "DiskSavior zfs ..." y devuelve @{ Code; Out }.
+# Corre "NebulaDirector zfs ..." y devuelve @{ Code; Out }.
 function Invoke-Zfs([string[]]$ZfsArgs) {
     Write-Host ">> zfs $($ZfsArgs -join ' ')"
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'

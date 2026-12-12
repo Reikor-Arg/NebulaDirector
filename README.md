@@ -1,9 +1,13 @@
-# Disk Savior
+# Nebula Director
 
-Programa para Windows que pasa el contenido de un disco a otro sin perder nada y comprobando que cada byte llegó bien: Copia archivo por archivo y Clon de discos completos (incluido el disco del sistema), con Verificación de lo escrito, Chequeo de salud previo e Informe final.
+Documento interno. Producto: software propietario gratuito (código cerrado), se descarga solo desde https://nebuladirector.com. Repo privado.
 
-Estado: **en desarrollo**. Todavía no hay una versión utilizable.
+Programa para Windows que gestiona discos: Copia archivo por archivo y Clon de discos completos (incluido el del sistema) con Verificación de lo escrito, particiones, Chequeo de salud, ZFS, RAID, prueba de superficie e Informe final.
+
+## Documentos
+
+- `docs/DISENO.md`: diseño y contrato entre módulos. `docs/FUNCIONES.md`: lista de funciones. `docs/DISENO-RED.md`: Unidad de red (futuro). `GLOSSARY.md`: vocabulario.
 
 ## Licencia
 
-GPL v3. Ver el archivo `LICENSE`.
+Propietaria, freeware. Ver `LICENSE` (EULA) y `THIRD-PARTY-NOTICES.md`.

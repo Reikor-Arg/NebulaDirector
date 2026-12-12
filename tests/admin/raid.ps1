@@ -1,5 +1,5 @@
 ﻿<#
- Prueba de punta a punta de los Espacios de almacenamiento y los discos dinamicos (DiskSavior raid ...). REQUIERE ADMIN.
+ Prueba de punta a punta de los Espacios de almacenamiento y los discos dinamicos (NebulaDirector raid ...). REQUIERE ADMIN.
  PENSADA PARA LA VM DE PRUEBAS (Windows 11 Pro): no correrla en la PC del dueno.
  - Usa 3 discos extra, vacios: por defecto los de -Discos (en la VM: 8 GB, 12 GB y 6 GB, en ese orden); sin -Discos crea 3 VHDX con diskpart.
  - Solo toca esos discos. Guardia: nunca un disco de arranque o de sistema, ni uno que no sea de -Discos o "File Backed Virtual".
@@ -9,10 +9,10 @@
      paridad 8/12/6 (3 columnas) con escritura; simple fino (thin) con escritura;
      dinamico stripe 8+12 con escritura (en Windows Home se espera el rechazo); raid list muestra cada cosa.
  - Limpia al terminar: pools, discos virtuales, discos dinamicos (diskpart clean) y los VHDX.
- Uso: powershell -ExecutionPolicy Bypass -File tests\admin\raid.ps1 -Exe D:\ruta\DiskSavior.exe [-Discos 3,4,5]
+ Uso: powershell -ExecutionPolicy Bypass -File tests\admin\raid.ps1 -Exe D:\ruta\NebulaDirector.exe [-Discos 3,4,5]
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\raid',
     [int[]]$Discos = @()           # tres discos extra ya existentes (8, 12 y 6 GB); sin esto se crean VHDX
 )
@@ -33,7 +33,7 @@ $script:isHome = ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\Current
 $script:pools = @()
 
 function Invoke-Diskpart([string[]]$Lines) {
-    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('nd-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
         $out = & diskpart.exe /s $f

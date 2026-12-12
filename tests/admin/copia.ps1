@@ -9,7 +9,7 @@ Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo a
 #>
 param(
     [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [switch]$KeepFiles
 )
 
@@ -43,10 +43,10 @@ New-Item -ItemType Directory -Path $Src, $Dst | Out-Null
 if (Test-Path $Exe) { Write-Host "1) Usando el exe publicado: $Exe" }
 else {
     Write-Host '1) Publicando el exe...'
-    dotnet publish (Join-Path $Repo 'src\DiskSavior.App') -c Release -r win-x64 --self-contained `
+    dotnet publish (Join-Path $Repo 'src\NebulaDirector.App') -c Release -r win-x64 --self-contained `
         -p:PublishSingleFile=true -o $Publish | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish falló' }
-    $Exe = Join-Path $Publish 'DiskSavior.exe'
+    $Exe = Join-Path $Publish 'NebulaDirector.exe'
 }
 
 # --- 2. Armar el árbol de prueba ---
@@ -109,7 +109,7 @@ Check 'ADS copiado' ((Get-Content (Join-Path $Dst 'ads.txt') -Stream 'extra' -Ra
 $enlaces = @(fsutil hardlink list (Join-Path $Dst 'duro-a.txt')).Count
 Check 'enlace duro conservado (2 nombres, un solo archivo)' ($enlaces -eq 2) "nombres: $enlaces"
 
-Check 'no quedó la carpeta de diario' (-not (Test-Path (Join-Path $Dst '.DiskSavior')))
+Check 'no quedó la carpeta de diario' (-not (Test-Path (Join-Path $Dst '.NebulaDirector')))
 $shadows = @(Get-CimInstance Win32_ShadowCopy | Where-Object { $_.InstallDate -gt (Get-Date).AddMinutes(-10) })
 Check 'la Instantánea se borró al terminar' ($shadows.Count -eq 0) "quedaron $($shadows.Count) instantáneas recientes"
 

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="raid.err.sistema" xml:space="preserve"><value>Disk {0} is a boot or system disk: it cannot join a Space. Nothing was touched.</value></data>
+  <data name="raid.err.particiones" xml:space="preserve"><value>Disk {0} has {1} partition(s): a Space only uses empty disks. Clean it first (part clean). Nothing was touched.</value></data>
+  <data name="raid.err.sinidentidad" xml:space="preserve"><value>Disk {0} has no serial number or UniqueId: I cannot confirm it is the one you chose. Nothing was touched.</value></data>
+  <data name="raid.err.nombre" xml:space="preserve"><value>Invalid name: it must be 1 to {0} characters, with no leading or trailing spaces, control characters, quotes, backslashes, %, * or ?.</value></data>
+  <data name="raid.err.letra" xml:space="preserve"><value>Invalid drive letter: {0}</value></data>
+  <data name="raid.err.letra.usada" xml:space="preserve"><value>Drive letter {0}: is already in use.</value></data>
+  <data name="raid.err.sindiscos" xml:space="preserve"><value>No disks were chosen.</value></data>
+  <data name="raid.err.duplicado" xml:space="preserve"><value>Disk {0} appears twice in the list.</value></data>
+  <data name="raid.err.copias" xml:space="preserve"><value>{0} data copies are not valid for type {1}.</value></data>
+  <data name="raid.err.minimo" xml:space="preserve"><value>{0} needs at least {1} disks and there are {2}.</value></data>
+  <data name="raid.err.chico" xml:space="preserve"><value>The disks are too small for the Space (Windows reserves room on each one).</value></data>
+  <data name="raid.err.tamano.minimo" xml:space="preserve"><value>The minimum size of a virtual disk is {0}.</value></data>
+  <data name="raid.err.tamano.mayor" xml:space="preserve"><value>The requested size ({0}) does not fit in the pool: the estimated maximum is {1}. With --thin you can ask for more.</value></data>
+  <data name="raid.err.pool.existe" xml:space="preserve"><value>A pool named '{0}' already exists.</value></data>
+  <data name="raid.err.pool.noexiste" xml:space="preserve"><value>Pool '{0}' does not exist.</value></data>
+  <data name="raid.err.pool.cambio" xml:space="preserve"><value>Pool '{0}' no longer has the same disks as when you chose it. Nothing was touched.</value></data>
+  <data name="raid.err.pool.sinvdisk" xml:space="preserve"><value>I created pool '{0}' but the virtual disk failed: {1}. The pool is still there (raid list); delete it with raid delete-space if you do not want it.</value></data>
+  <data name="raid.err.vdisk.existe" xml:space="preserve"><value>A virtual disk named '{0}' already exists in that pool.</value></data>
+  <data name="raid.aviso.tamano.menor" xml:space="preserve"><value>I asked for {1} for '{0}' but Windows created a {2} disk: that is the most this pool supports for that type.</value></data>
+  <data name="raid.err.formato" xml:space="preserve"><value>I created virtual disk '{0}' (disk {1}) but could not prepare it: {2}</value></data>
+  <data name="raid.err.disco.noexiste" xml:space="preserve"><value>Disk {0} no longer exists. Nothing was touched.</value></data>
+  <data name="raid.err.disco.cambio" xml:space="preserve"><value>Disk {0} is no longer the one you chose (its model, serial, size or contents changed). Nothing was touched.</value></data>
+  <data name="raid.err.fisico.noexiste" xml:space="preserve"><value>Windows does not see physical disk {0} for Storage Spaces. Nothing was touched.</value></data>
+  <data name="raid.err.nopool" xml:space="preserve"><value>Disk {0} cannot be added to a pool (Windows says: {1}). Nothing was touched.</value></data>
+  <data name="raid.err.dinamico.home" xml:space="preserve"><value>Windows Home does not include dynamic disks. Use Storage Spaces (raid create-space).</value></data>
+  <data name="raid.err.dinamico.minimo" xml:space="preserve"><value>A {0} volume needs at least {1} disks and there are {2}.</value></data>
+  <data name="raid.err.dinamico.espejo2" xml:space="preserve"><value>A dynamic mirror uses exactly 2 disks and there are {0}.</value></data>
+  <data name="raid.err.dinamico.raid5.edicion" xml:space="preserve"><value>Dynamic RAID-5 only exists on Windows Server: on this edition diskpart rejects it ("not available with this version of Windows"). Use Storage Spaces with parity (raid create-space --type parity).</value></data>
+  <data name="raid.aviso.footprint" xml:space="preserve"><value>In a mirror, a {0} virtual disk takes about {1} of the pool (around {2} times its size, because of the write cache).</value></data>
+  <data name="raid.aviso.thin" xml:space="preserve"><value>Thin provisioning: the virtual disk grows as it is used and can run out of room in the pool (raw capacity: {0}).</value></data>
+  <data name="raid.aviso.desparejos" xml:space="preserve"><value>The disks have different sizes: estimated usable capacity is {0} of {1} raw; the rest cannot be used.</value></data>
+  <data name="raid.aviso.estimado" xml:space="preserve"><value>Capacities are estimates: Windows rounds and reserves metadata.</value></data>
+  <data name="raid.aviso.borrar.datos" xml:space="preserve"><value>All data in the pool's virtual disks is lost and the disks become free.</value></data>
+  <data name="raid.aviso.dinamico.obsoleto" xml:space="preserve"><value>Dynamic disks are deprecated (Microsoft recommends Storage Spaces) and Windows Home cannot read them.</value></data>
+  <data name="raid.aviso.dinamico.convierte" xml:space="preserve"><value>The disks become dynamic; the only way back is erasing them (part clean). Nebula Director cannot operate on them afterwards, only show them.</value></data>
+  <data name="raid.aviso.stripe.sinredundancia" xml:space="preserve"><value>A striped volume has no redundancy: if one disk fails everything is lost.</value></data>
+  <data name="raid.aviso.span.sinredundancia" xml:space="preserve"><value>A spanned volume has no redundancy: if one disk fails everything is lost.</value></data>
+  <data name="raid.aviso.espejo.resync" xml:space="preserve"><value>The mirror starts in Rebuild state: Windows takes a while to sync both disks.</value></data>
+  <data name="raid.aviso.raid5.resync" xml:space="preserve"><value>RAID-5 starts in Rebuild state: Windows takes a while to compute parity. It survives one disk failure.</value></data>
+  <data name="raid.tipo.simple" xml:space="preserve"><value>Simple (no redundancy)</value></data>
+  <data name="raid.tipo.espejo" xml:space="preserve"><value>Mirror</value></data>
+  <data name="raid.tipo.espejo3" xml:space="preserve"><value>Three-way mirror</value></data>
+  <data name="raid.tipo.paridad" xml:space="preserve"><value>Parity</value></data>
+  <data name="raid.tipo.paridad2" xml:space="preserve"><value>Dual parity</value></data>
+  <data name="raid.dinamico.Spanned" xml:space="preserve"><value>spanned</value></data>
+  <data name="raid.dinamico.Striped" xml:space="preserve"><value>striped</value></data>
+  <data name="raid.dinamico.Mirrored" xml:space="preserve"><value>mirrored</value></data>
+  <data name="raid.dinamico.Raid5" xml:space="preserve"><value>RAID-5</value></data>
+  <data name="raid.plan.espacio" xml:space="preserve"><value>Space '{0}' ({1}) with {2} disks: size {3}, takes about {4} of the pool, estimated usable capacity {5}.</value></data>
+  <data name="raid.plan.borrar" xml:space="preserve"><value>Delete pool '{0}' ({1} disks, {2} virtual disks).</value></data>
+  <data name="raid.plan.dinamico" xml:space="preserve"><value>Dynamic {0} volume with {1} disks, usable capacity {2}.</value></data>
+  <data name="raid.cli.plan" xml:space="preserve"><value>Plan: {0}</value></data>
+  <data name="raid.cli.plan.aviso" xml:space="preserve"><value>  ! {0}</value></data>
+  <data name="raid.cli.confirm" xml:space="preserve"><value>This erases data: it requires --confirm ERASE (or --confirm BORRAR) and one --confirm-serial per disk. See the serials with: NebulaDirector part list</value></data>
+  <data name="raid.cli.hecho" xml:space="preserve"><value>Done.</value></data>
+  <data name="raid.cli.pool" xml:space="preserve"><value>Pool {0}: {1}, used {2}, disks: {3}</value></data>
+  <data name="raid.cli.vdisk" xml:space="preserve"><value>  Virtual disk {0}: {1}, {2}, takes {3}, {4}, health {5} ({6}), disk {7}</value></data>
+  <data name="raid.cli.thin" xml:space="preserve"><value>thin</value></data>
+  <data name="raid.cli.fijo" xml:space="preserve"><value>fixed</value></data>
+  <data name="raid.cli.dinamico" xml:space="preserve"><value>Dynamic disk {0}: {1}, {2} (display only)</value></data>
+  <data name="raid.cli.dinamico.vol" xml:space="preserve"><value>  Volume {0} {1} {2} {3}</value></data>
+  <data name="raid.cli.nada" xml:space="preserve"><value>There are no Storage Spaces pools or dynamic disks.</value></data>
+  <data name="raid.cli.noexiste.disco" xml:space="preserve"><value>Disk {0} does not exist. Nothing was touched.</value></data>
+  <data name="raid.cli.noexiste.pool" xml:space="preserve"><value>Pool '{0}' does not exist.</value></data>
+  <data name="raid.cli.err.leer" xml:space="preserve"><value>I could not read Storage Spaces (administrator needed): {0}</value></data>
+  <data name="raid.cli.err.serie.sobra" xml:space="preserve"><value>Serial '{0}' does not belong to any of the chosen disks. Nothing was touched.</value></data>
+  <data name="raid.cli.err.sub" xml:space="preserve"><value>Unknown raid subcommand: {0}. Use: list, create-space, delete-space, create-dynamic.</value></data>
+  <data name="raid.cli.err.dinamico" xml:space="preserve"><value>Unknown dynamic volume type: {0}. Use stripe, mirror, span or raid5 (raid5 only exists on Windows Server).</value></data>
+  <data name="raid.cli.err.falta" xml:space="preserve"><value>Missing option {0}.</value></data>
+  <data name="raid.cli.err.tipo" xml:space="preserve"><value>Unknown type: {0}. Use simple, mirror or parity.</value></data>
+  <data name="raid.cli.err.tamano" xml:space="preserve"><value>Invalid size: {0}. Use a number with suffix K, M, G or T (for example 100G).</value></data>
+  <data name="raid.cli.ayuda" xml:space="preserve"><value>Usage:
+  NebulaDirector raid list
+  NebulaDirector raid create-space &lt;name&gt; &lt;disks...&gt; --type simple|mirror|parity [--size N] [--thin] --confirm ERASE --confirm-serial &lt;serial&gt; (one per disk)
+  NebulaDirector raid delete-space &lt;name&gt; --confirm ERASE --confirm-serial &lt;serial&gt; (one per pool disk)
+  NebulaDirector raid create-dynamic stripe|mirror|span|raid5 &lt;disks...&gt; --confirm ERASE --confirm-serial &lt;serial&gt; (one per disk)</value></data>
+  <data name="raid.ejemplo" xml:space="preserve"><value>Example text (raid)</value></data>
+</root>

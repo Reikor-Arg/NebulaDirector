@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="zfs.ejemplo" xml:space="preserve"><value>Texto de ejemplo (zfs)</value></data>
+  <data name="zfs.cli.ayuda" xml:space="preserve"><value>zfs install, status, create &lt;pool&gt; &lt;disco&gt;:&lt;partición&gt;... [--layout stripe, mirror, raidz1, raidz2, raidz3] [--letter X] --confirm BORRAR --confirm-serial &lt;serie[,serie...]&gt;, scrub &lt;pool&gt;, export &lt;pool&gt;, import [&lt;pool o id&gt;], destroy &lt;pool&gt; --confirm BORRAR --confirm-serial &lt;serie[,serie...]&gt;</value></data>
+  <data name="zfs.cli.creado" xml:space="preserve"><value>Pool '{0}' creado.</value></data>
+  <data name="zfs.cli.letra.nomonta" xml:space="preserve"><value>Aviso: el pool '{0}' quedó creado, pero Windows todavía no abre la letra {1}: (pasa a veces después de particionar discos con OpenZFS instalado). Reiniciá Windows y el pool se monta con esa letra.</value></data>
+  <data name="zfs.cli.destruido" xml:space="preserve"><value>Pool '{0}' destruido.</value></data>
+  <data name="zfs.cli.err.confirm" xml:space="preserve"><value>Este comando borra datos: exige --confirm BORRAR (o --confirm ERASE) y --confirm-serial &lt;serie de cada disco, separadas por coma&gt;. Mirá las series con: NebulaDirector disks</value></data>
+  <data name="zfs.cli.err.miembro" xml:space="preserve"><value>'{0}' no es un miembro válido: usá &lt;disco&gt;:&lt;partición&gt;, por ejemplo 2:1.</value></data>
+  <data name="zfs.cli.err.miembro.repetido" xml:space="preserve"><value>El miembro '{0}' está repetido.</value></data>
+  <data name="zfs.cli.err.sub" xml:space="preserve"><value>Subcomando de zfs desconocido: {0}</value></data>
+  <data name="zfs.cli.estado.instalado" xml:space="preserve"><value>OpenZFS instalado: versión {0} en {1}</value></data>
+  <data name="zfs.cli.estado.noinstalado" xml:space="preserve"><value>OpenZFS no está instalado. Instalalo con: NebulaDirector zfs install</value></data>
+  <data name="zfs.cli.estado.pool" xml:space="preserve"><value>Pool {0}: {1}, tamaño {2}, usado {3}, disposición {4}, dispositivos: {5}</value></data>
+  <data name="zfs.cli.estado.reinicio" xml:space="preserve"><value>OpenZFS está instalado (versión {0} en {1}) pero falta reiniciar Windows para que el driver funcione.</value></data>
+  <data name="zfs.cli.estado.remove" xml:space="preserve"><value>  Quitar dispositivo: {0}</value></data>
+  <data name="zfs.cli.estado.scan" xml:space="preserve"><value>  Verificación: {0}</value></data>
+  <data name="zfs.cli.estado.sinpools" xml:space="preserve"><value>No hay pools importados.</value></data>
+  <data name="zfs.cli.exportado" xml:space="preserve"><value>Pool '{0}' exportado.</value></data>
+  <data name="zfs.cli.import.item" xml:space="preserve"><value>Pool {0} (id {1}), estado {2}, dispositivos: {3}</value></data>
+  <data name="zfs.cli.import.ninguno" xml:space="preserve"><value>No hay pools para importar.</value></data>
+  <data name="zfs.cli.importado" xml:space="preserve"><value>Pool '{0}' importado.</value></data>
+  <data name="zfs.cli.instalado" xml:space="preserve"><value>OpenZFS instalado.</value></data>
+  <data name="zfs.cli.instalado.reinicio" xml:space="preserve"><value>OpenZFS instalado. Reiniciá Windows antes de usarlo.</value></data>
+  <data name="zfs.cli.noexiste.disco" xml:space="preserve"><value>El disco {0} no existe.</value></data>
+  <data name="zfs.cli.noexiste.part" xml:space="preserve"><value>La partición {1} del disco {0} no existe.</value></data>
+  <data name="zfs.cli.noinstalado" xml:space="preserve"><value>OpenZFS no está instalado (o falta reiniciar). Instalalo con: NebulaDirector zfs install</value></data>
+  <data name="zfs.cli.nopool" xml:space="preserve"><value>No hay un pool importado llamado '{0}'.</value></data>
+  <data name="zfs.cli.plan.borra" xml:space="preserve"><value>Se borra todo lo que haya en esas particiones.</value></data>
+  <data name="zfs.cli.plan.crear" xml:space="preserve"><value>Crear el pool '{0}' ({1}) con {2} partición(es); letra: {3}</value></data>
+  <data name="zfs.cli.plan.destruir" xml:space="preserve"><value>Destruir el pool '{0}'. Discos: {1}. Se pierden todos sus datos.</value></data>
+  <data name="zfs.cli.plan.miembro" xml:space="preserve"><value>  Disco {0}, partición {1}: {2}, {3}, sistema de archivos: {4}</value></data>
+  <data name="zfs.cli.plan.sinredundancia" xml:space="preserve"><value>Aviso: con varias particiones en stripe no hay redundancia: si falla un disco se pierde todo el pool.</value></data>
+  <data name="zfs.cli.scrub.empieza" xml:space="preserve"><value>Verificando el pool '{0}' (scrub)...</value></data>
+  <data name="zfs.cli.scrub.listo" xml:space="preserve"><value>Scrub del pool '{0}' terminado sin errores.</value></data>
+  <data name="zfs.cli.marca.sistema" xml:space="preserve"><value>La partición {1} del disco {0} es de arranque, de sistema o tiene el archivo de paginación: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.bitlocker" xml:space="preserve"><value>La partición {1} del disco {0} tiene BitLocker: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.dinamico" xml:space="preserve"><value>El disco {0} es dinámico: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.pool" xml:space="preserve"><value>La partición {1} del disco {0} es miembro de un Espacio de almacenamiento: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.marca.zfs" xml:space="preserve"><value>La partición {1} del disco {0} ya es miembro de un pool ZFS: no se usa para otro.</value></data>
+  <data name="zfs.cli.marca.reservada" xml:space="preserve"><value>La partición {1} del disco {0} es reservada (EFI, MSR, recuperación o sin tipo reconocido): no se usa para ZFS.</value></data>
+  <data name="zfs.cli.singpt" xml:space="preserve"><value>La partición {1} del disco {0} no tiene GUID GPT: ZFS solo se arma sobre particiones de un disco GPT.</value></data>
+  <data name="zfs.cli.sistema" xml:space="preserve"><value>El disco {0} es el de arranque o de sistema: no se usa para ZFS.</value></data>
+  <data name="zfs.cli.vdev.desconocido" xml:space="preserve"><value>No pude saber a qué disco pertenece el dispositivo '{0}'. No toqué nada.</value></data>
+  <data name="zfs.err.ashift" xml:space="preserve"><value>ashift {0} inválido (va de 9 a 16).</value></data>
+  <data name="zfs.err.cmd" xml:space="preserve"><value>zpool {0} falló (código {1}): {2}</value></data>
+  <data name="zfs.err.inst.api" xml:space="preserve"><value>GitHub contestó {0} al consultar la versión de OpenZFS. No instalé nada.</value></data>
+  <data name="zfs.err.inst.api.digest" xml:space="preserve"><value>El digest que publica GitHub ({0}) no es el esperado. No instalé nada.</value></data>
+  <data name="zfs.err.inst.api.json" xml:space="preserve"><value>La respuesta de GitHub no se pudo leer. No instalé nada.</value></data>
+  <data name="zfs.err.inst.api.sindigest" xml:space="preserve"><value>GitHub no informa el digest del instalador. No instalé nada.</value></data>
+  <data name="zfs.err.inst.codigo" xml:space="preserve"><value>El instalador de OpenZFS terminó con el código {0}. Registro: {1}</value></data>
+  <data name="zfs.err.inst.descarga" xml:space="preserve"><value>La descarga de OpenZFS falló ({0}). No instalé nada.</value></data>
+  <data name="zfs.err.inst.export" xml:space="preserve"><value>No pude exportar los pools antes de instalar: {0}</value></data>
+  <data name="zfs.err.inst.firma" xml:space="preserve"><value>La firma digital del instalador no es válida (WinVerifyTrust {0}). No lo ejecuté.</value></data>
+  <data name="zfs.err.inst.firmante" xml:space="preserve"><value>El instalador está firmado por '{0}' (huella {1}), que no es el firmante esperado. No lo ejecuté.</value></data>
+  <data name="zfs.err.inst.hash" xml:space="preserve"><value>El SHA-256 del instalador descargado ({0}) no es el esperado. No lo ejecuté.</value></data>
+  <data name="zfs.err.inst.https" xml:space="preserve"><value>La descarga no terminó en una dirección https. No instalé nada.</value></data>
+  <data name="zfs.err.version" xml:space="preserve"><value>ZFS no está disponible en esta versión de Windows; requiere Windows 10 1809 / Server 2019 o posterior.</value></data>
+  <data name="zfs.err.inst.noregistro" xml:space="preserve"><value>El instalador terminó bien pero OpenZFS no figura instalado en el registro. Registro: {0}</value></data>
+  <data name="zfs.err.inst.preflight" xml:space="preserve"><value>El instalador se negó a instalar porque hay un pool importado (código 7). Exportá los pools y probá de nuevo. Registro: {0}</value></data>
+  <data name="zfs.err.inst.tamano" xml:space="preserve"><value>El tamaño del instalador ({0} bytes) no es el esperado ({1}). No lo ejecuté.</value></data>
+  <data name="zfs.err.letra" xml:space="preserve"><value>'{0}' no es una letra de unidad válida.</value></data>
+  <data name="zfs.err.noinstalado" xml:space="preserve"><value>OpenZFS no está instalado. Instalalo primero (zfs install).</value></data>
+  <data name="zfs.err.nombre" xml:space="preserve"><value>'{0}' no es un nombre de pool válido (empieza con letra; solo letras, números, _ . : -; no puede ser una palabra reservada como mirror o raidz).</value></data>
+  <data name="zfs.err.pocosdiscos" xml:space="preserve"><value>La disposición {0} necesita al menos {1} particiones.</value></data>
+  <data name="zfs.err.remove.sigue" xml:space="preserve"><value>Terminó la evacuación pero {0} sigue en el pool.</value></data>
+  <data name="zfs.err.repetidos" xml:space="preserve"><value>Hay particiones repetidas entre los miembros.</value></data>
+  <data name="zfs.err.scrub.cancelado" xml:space="preserve"><value>El scrub del pool '{0}' se canceló.</value></data>
+  <data name="zfs.err.scrub.errores" xml:space="preserve"><value>El scrub del pool '{0}' terminó con {1} errores. {2}</value></data>
+  <data name="zfs.err.scrub.noempezo" xml:space="preserve"><value>El scrub del pool '{0}' no empezó.</value></data>
+  <data name="zfs.err.sistema" xml:space="preserve"><value>No se usan discos de arranque o de sistema para ZFS.</value></data>
+  <data name="zfs.err.vdev.noexiste" xml:space="preserve"><value>No encuentro ninguna partición con el GUID {0}. No toqué nada.</value></data>
+  <data name="zfs.err.vdev.repetido" xml:space="preserve"><value>Hay más de una partición con el GUID {0} (¿un disco clonado?). No toqué nada.</value></data>
+  <data name="zfs.err.vdev.singuid" xml:space="preserve"><value>La partición no tiene GUID GPT: no se puede identificar. No toqué nada.</value></data>
+  <data name="zfs.inst.api" xml:space="preserve"><value>Consultando la versión en GitHub</value></data>
+  <data name="zfs.inst.descarga" xml:space="preserve"><value>Descargando OpenZFS</value></data>
+  <data name="zfs.inst.exportando" xml:space="preserve"><value>Exportando los pools antes de instalar...</value></data>
+  <data name="zfs.inst.firma" xml:space="preserve"><value>Verificando la firma digital</value></data>
+  <data name="zfs.inst.instalando" xml:space="preserve"><value>Instalando OpenZFS</value></data>
+  <data name="zfs.inst.listo" xml:space="preserve"><value>OpenZFS {0} instalado.</value></data>
+  <data name="zfs.inst.reinicio" xml:space="preserve"><value>OpenZFS quedó instalado pero falta reiniciar Windows para que el driver funcione.</value></data>
+  <data name="zfs.inst.yaesta" xml:space="preserve"><value>OpenZFS {0} ya está instalado.</value></data>
+  <data name="zfs.scrub.fase" xml:space="preserve"><value>Scrub</value></data>
+  <data name="zfs.scrub.ok" xml:space="preserve"><value>Scrub del pool '{0}' sin errores. {1}</value></data>
+  <data name="zfs.err.vdev.otrodisco" xml:space="preserve"><value>La partición con GUID {0} está en el disco {1} y el plan es del disco {2}. No toqué nada.</value></data>
+</root>

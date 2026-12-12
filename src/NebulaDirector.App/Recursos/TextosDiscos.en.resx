@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="discos.ejemplo" xml:space="preserve"><value>Example text (discos)</value></data>
+  <data name="discos.plan.disco" xml:space="preserve"><value>disk {0} ({1}, {2})</value></data>
+  <data name="discos.plan.particion" xml:space="preserve"><value>partition {0} of disk {1} ({2}, {3})</value></data>
+  <data name="discos.rapido" xml:space="preserve"><value>quick</value></data>
+  <data name="discos.completo" xml:space="preserve"><value>full</value></data>
+  <data name="discos.paso.formato" xml:space="preserve"><value>Format as {0} (label "{1}", {2} format)</value></data>
+  <data name="discos.paso.formato.devdrive" xml:space="preserve"><value>Format as Dev Drive (ReFS), label "{0}"</value></data>
+  <data name="discos.paso.formato.sinetiqueta" xml:space="preserve"><value>Format as {0} (no label, {1} format)</value></data>
+  <data name="discos.paso.formato.devdrive.sinetiqueta" xml:space="preserve"><value>Format as Dev Drive (ReFS), no label</value></data>
+  <data name="discos.paso.integridad" xml:space="preserve"><value>Turn on ReFS integrity streams</value></data>
+  <data name="discos.paso.crear" xml:space="preserve"><value>Create the {0} partition at offset {1}</value></data>
+  <data name="discos.paso.letra" xml:space="preserve"><value>Assign letter {0}:</value></data>
+  <data name="discos.paso.letra.quitar" xml:space="preserve"><value>Remove letter {0}:</value></data>
+  <data name="discos.paso.borrar" xml:space="preserve"><value>Delete partition {0}</value></data>
+  <data name="discos.paso.etiqueta" xml:space="preserve"><value>Set the label "{0}"</value></data>
+  <data name="discos.paso.etiqueta.vacia" xml:space="preserve"><value>Remove the label</value></data>
+  <data name="discos.paso.achicar" xml:space="preserve"><value>Shrink the partition from {0} to {1}</value></data>
+  <data name="discos.paso.agrandar" xml:space="preserve"><value>Grow the partition from {0} to {1}</value></data>
+  <data name="discos.paso.inicializar" xml:space="preserve"><value>Initialize the disk as {0}</value></data>
+  <data name="discos.paso.limpiar" xml:space="preserve"><value>Clean the disk (erases the partition table)</value></data>
+  <data name="discos.paso.mbr2gpt.validar" xml:space="preserve"><value>Validate disk {0} with mbr2gpt /validate</value></data>
+  <data name="discos.paso.mbr2gpt.convertir" xml:space="preserve"><value>Convert disk {0} with mbr2gpt /convert</value></data>
+  <data name="discos.paso.activa" xml:space="preserve"><value>Mark partition {0} as active</value></data>
+  <data name="discos.plan.crear" xml:space="preserve"><value>Create a {0} partition on {1}</value></data>
+  <data name="discos.plan.borrar" xml:space="preserve"><value>Delete {0}</value></data>
+  <data name="discos.plan.formatear" xml:space="preserve"><value>Format {0} as {1}</value></data>
+  <data name="discos.plan.letra" xml:space="preserve"><value>Change the letter of {0} to {1}</value></data>
+  <data name="discos.plan.etiqueta" xml:space="preserve"><value>Change the label of {0} to "{1}"</value></data>
+  <data name="discos.plan.etiqueta.vacia" xml:space="preserve"><value>Remove the label of {0}</value></data>
+  <data name="discos.plan.tamano" xml:space="preserve"><value>Resize {0} to {1}</value></data>
+  <data name="discos.plan.inicializar" xml:space="preserve"><value>Initialize {0} as {1}</value></data>
+  <data name="discos.plan.limpiar" xml:space="preserve"><value>Clean {0}</value></data>
+  <data name="discos.plan.convertir" xml:space="preserve"><value>Convert {0} from {1} to {2}</value></data>
+  <data name="discos.plan.activa" xml:space="preserve"><value>Mark {0} as active</value></data>
+  <data name="discos.aviso.borra.datos" xml:space="preserve"><value>All the data in the partition is lost. This cannot be undone.</value></data>
+  <data name="discos.aviso.borra.especial" xml:space="preserve"><value>It is a special partition ({0}): without it the computer may not boot.</value></data>
+  <data name="discos.aviso.bitlocker" xml:space="preserve"><value>It has BitLocker.</value></data>
+  <data name="discos.aviso.usado" xml:space="preserve"><value>It holds {0} of data.</value></data>
+  <data name="discos.aviso.devdrive.letra" xml:space="preserve"><value>It has no letter: a free one is assigned to format it as Dev Drive and it keeps it.</value></data>
+  <data name="discos.aviso.letra.sistema" xml:space="preserve"><value>It belongs to the boot or system disk: changing the letter can break programs and shortcuts.</value></data>
+  <data name="discos.aviso.achicar" xml:space="preserve"><value>Shrinking moves data: have a verified copy first.</value></data>
+  <data name="discos.aviso.tamano.sistema" xml:space="preserve"><value>It is the boot or system disk.</value></data>
+  <data name="discos.aviso.mbr.2tb" xml:space="preserve"><value>MBR only uses the first 2 TB of the disk.</value></data>
+  <data name="discos.aviso.limpiar.todo" xml:space="preserve"><value>All {0} partitions of the disk and everything in them are erased. This cannot be undone.</value></data>
+  <data name="discos.aviso.convertir.vacio" xml:space="preserve"><value>The disk has no partitions: it is cleaned and initialized again.</value></data>
+  <data name="discos.aviso.mbr2gpt.uefi" xml:space="preserve"><value>After converting you must switch the firmware to UEFI or the computer will not boot.</value></data>
+  <data name="discos.aviso.mbr2gpt.bitlocker" xml:space="preserve"><value>If you use BitLocker, suspend it before converting.</value></data>
+  <data name="discos.aviso.activa.arranque" xml:space="preserve"><value>If the partition has no boot files, the computer may not boot.</value></data>
+  <data name="discos.aviso.disco.sistema" xml:space="preserve"><value>Disk {0} is the boot or system disk.</value></data>
+  <data name="discos.aviso.offset" xml:space="preserve"><value>Windows created the partition at offset {0}, not at the requested {1}.</value></data>
+  <data name="discos.err.operacion" xml:space="preserve"><value>Unknown disk operation: {0}.</value></data>
+  <data name="discos.err.disco.noexiste" xml:space="preserve"><value>Disk {0} does not exist.</value></data>
+  <data name="discos.err.disco.cambio" xml:space="preserve"><value>Disk {0} is no longer the one in the plan (different model, serial or size). I touched nothing.</value></data>
+  <data name="discos.err.part.noexiste" xml:space="preserve"><value>Partition {1} of disk {0} does not exist.</value></data>
+  <data name="discos.err.part.offset" xml:space="preserve"><value>Partition {0} starts at {1}, not at {2} as in the plan. I touched nothing.</value></data>
+  <data name="discos.err.part.guid" xml:space="preserve"><value>Partition {0} no longer has the GUID of the plan. I touched nothing.</value></data>
+  <data name="discos.err.dinamico" xml:space="preserve"><value>Disk {0} is dynamic: I do not touch it.</value></data>
+  <data name="discos.err.pool" xml:space="preserve"><value>Disk {0} is a member of a Storage Space: I do not touch it.</value></data>
+  <data name="discos.err.zfs" xml:space="preserve"><value>Disk {0} is a member of a ZFS pool: I do not touch it.</value></data>
+  <data name="discos.err.sistema" xml:space="preserve"><value>Disk {0} is the boot disk, the system disk or holds the paging file: it is not touched.</value></data>
+  <data name="discos.err.etiqueta.invalida" xml:space="preserve"><value>The label has control characters or quotes.</value></data>
+  <data name="discos.err.etiqueta.larga" xml:space="preserve"><value>The label allows at most {0} characters on {1}.</value></data>
+  <data name="discos.err.letra.invalida" xml:space="preserve"><value>Invalid letter: {0}. It must be A to Z.</value></data>
+  <data name="discos.err.letra.usada" xml:space="preserve"><value>Letter {0}: is already in use.</value></data>
+  <data name="discos.err.devdrive.refs" xml:space="preserve"><value>Dev Drive only exists with ReFS.</value></data>
+  <data name="discos.err.devdrive.tamano" xml:space="preserve"><value>Dev Drive needs at least {0} and the partition has {1}.</value></data>
+  <data name="discos.err.refs.cliente" xml:space="preserve"><value>This Windows edition does not format plain ReFS (Windows answers "ReFS file system is not supported on this device"). Use Dev Drive instead.</value></data>
+  <data name="discos.err.refs.minimo" xml:space="preserve"><value>ReFS needs a partition of at least {0} and this one has {1}: Windows does not format a smaller ReFS (it would fail with error 4097 or "Failed").</value></data>
+  <data name="discos.err.devdrive.version" xml:space="preserve"><value>Dev Drive does not exist on this Windows version (it needs Windows 11 22H2 or Windows Server 2025).</value></data>
+  <data name="discos.err.integridad.refs" xml:space="preserve"><value>Integrity streams are ReFS only.</value></data>
+  <data name="discos.err.fat32.grande" xml:space="preserve"><value>Windows does not format FAT32 larger than {0} and the partition has {1}. Use NTFS or exFAT.</value></data>
+  <data name="discos.err.sinestilo" xml:space="preserve"><value>Disk {0} is not initialized: initialize it first as MBR or GPT.</value></data>
+  <data name="discos.err.largo.minimo" xml:space="preserve"><value>The minimum size is 1 MB.</value></data>
+  <data name="discos.err.alineacion" xml:space="preserve"><value>Offset and size must be multiples of 1 MB.</value></data>
+  <data name="discos.err.sinhueco" xml:space="preserve"><value>There is no {0} of unallocated space at that offset of disk {1}.</value></data>
+  <data name="discos.err.mbr.cuatro" xml:space="preserve"><value>An MBR disk allows at most 4 primary partitions.</value></data>
+  <data name="discos.err.mbr.2tb" xml:space="preserve"><value>MBR cannot address beyond 2 TB.</value></data>
+  <data name="discos.err.letra.sinformato" xml:space="preserve"><value>To give the new partition a letter it must be formatted (--fs).</value></data>
+  <data name="discos.err.formato.especial" xml:space="preserve"><value>A {0} partition is not formatted.</value></data>
+  <data name="discos.err.letra.sinletra" xml:space="preserve"><value>Partition {0} has no letter to remove.</value></data>
+  <data name="discos.err.letra.igual" xml:space="preserve"><value>The partition already has letter {0}:.</value></data>
+  <data name="discos.err.etiqueta.sinvolumen" xml:space="preserve"><value>Partition {0} has no volume with a file system: format it first.</value></data>
+  <data name="discos.err.bitlocker.tamano" xml:space="preserve"><value>Partition {0} has BitLocker: its size is not changed.</value></data>
+  <data name="discos.err.tamano.tipo" xml:space="preserve"><value>Partition {0} is not a data partition with a file system: its size is not changed.</value></data>
+  <data name="discos.err.refs.achicar" xml:space="preserve"><value>Windows cannot shrink a ReFS partition (only grow it).</value></data>
+  <data name="discos.err.tamano.igual" xml:space="preserve"><value>The partition already has that size.</value></data>
+  <data name="discos.err.tamano.menor" xml:space="preserve"><value>{0} is less than the minimum the partition supports ({1}).</value></data>
+  <data name="discos.err.tamano.mayor" xml:space="preserve"><value>{0} is more than the maximum the partition supports ({1}).</value></data>
+  <data name="discos.err.tamano.rango" xml:space="preserve"><value>{0} bytes is outside the range Windows supports now ({1} to {2}).</value></data>
+  <data name="discos.err.estilo.invalido" xml:space="preserve"><value>The style must be MBR or GPT.</value></data>
+  <data name="discos.err.yainicializado" xml:space="preserve"><value>Disk {0} is already initialized ({1}) or has partitions.</value></data>
+  <data name="discos.err.estilo.igual" xml:space="preserve"><value>Disk {0} is already {1}.</value></data>
+  <data name="discos.err.convertir.gptmbr" xml:space="preserve"><value>Disk {0} has partitions: GPT to MBR with data is not done in place. Use Clone with --convert mbr.</value></data>
+  <data name="discos.err.convertir.datos" xml:space="preserve"><value>Disk {0} has partitions and is not the system disk: use Clone with --convert gpt.</value></data>
+  <data name="discos.err.convertir.bitlocker" xml:space="preserve"><value>Disk {0} has BitLocker: decrypt or suspend it before converting.</value></data>
+  <data name="discos.err.activa.mbr" xml:space="preserve"><value>Disk {0} is not MBR: only MBR has an active partition.</value></data>
+  <data name="discos.err.activa.ya" xml:space="preserve"><value>Partition {0} is already the active one.</value></data>
+  <data name="discos.err.activa.tipo" xml:space="preserve"><value>Partition {0} is not a primary data partition.</value></data>
+  <data name="discos.err.plan.cambio" xml:space="preserve"><value>What is on the disk changed since the plan. I touched nothing: plan again.</value></data>
+  <data name="discos.err.mbr2gpt.validar" xml:space="preserve"><value>mbr2gpt /validate failed (code {0}): {1}</value></data>
+  <data name="discos.err.mbr2gpt.convertir" xml:space="preserve"><value>mbr2gpt /convert failed (code {0}): {1}</value></data>
+  <data name="discos.informe.operacion" xml:space="preserve"><value>Disk operation</value></data>
+  <data name="discos.informe.cancelado" xml:space="preserve"><value>Cancelled before touching the disk.</value></data>
+  <data name="discos.marca.sistema" xml:space="preserve"><value>system</value></data>
+  <data name="discos.marca.dinamico" xml:space="preserve"><value>dynamic</value></data>
+  <data name="discos.marca.pool" xml:space="preserve"><value>Space</value></data>
+  <data name="discos.marca.zfs" xml:space="preserve"><value>ZFS</value></data>
+  <data name="discos.marca.bitlocker" xml:space="preserve"><value>BitLocker</value></data>
+  <data name="discos.cli.lista.disco" xml:space="preserve"><value>Disk {0}: {1} - {2} - {3} - serial {4}{5}</value></data>
+  <data name="discos.cli.lista.part" xml:space="preserve"><value>  Partition {0}: offset {1}, {2}, {3}, {4}, letter {5}, label {6}, used {7}{8}</value></data>
+  <data name="discos.cli.lista.libre" xml:space="preserve"><value>  Unallocated: offset {0}, {1}</value></data>
+  <data name="discos.cli.lista.vacio" xml:space="preserve"><value>  (no partitions)</value></data>
+  <data name="discos.cli.plan" xml:space="preserve"><value>Plan: {0}</value></data>
+  <data name="discos.cli.plan.paso" xml:space="preserve"><value>  - {0}</value></data>
+  <data name="discos.cli.plan.aviso" xml:space="preserve"><value>  ! {0}</value></data>
+  <data name="discos.cli.confirm" xml:space="preserve"><value>This operation erases data: it requires --confirm ERASE (or --confirm BORRAR) and --confirm-serial &lt;disk serial&gt;. See the serial with: NebulaDirector part list</value></data>
+  <data name="discos.cli.err.sub" xml:space="preserve"><value>Unknown part subcommand: {0}</value></data>
+  <data name="discos.cli.err.tamano" xml:space="preserve"><value>Invalid size: '{0}'. Use bytes or a K, M, G or T suffix (for example 100G).</value></data>
+  <data name="discos.cli.err.estilo" xml:space="preserve"><value>Invalid style: '{0}'. Use mbr or gpt.</value></data>
+  <data name="discos.cli.err.fs" xml:space="preserve"><value>Invalid file system: '{0}'. Use ntfs, refs, fat32 or exfat.</value></data>
+  <data name="discos.cli.err.letra" xml:space="preserve"><value>Invalid letter: '{0}'. Use a letter from A to Z.</value></data>
+  <data name="discos.cli.err.letraoquitar" xml:space="preserve"><value>It needs --letter X or --remove.</value></data>
+  <data name="discos.cli.err.falta" xml:space="preserve"><value>Missing option {0}.</value></data>
+  <data name="discos.cli.noexiste.disco" xml:space="preserve"><value>Disk {0} does not exist.</value></data>
+  <data name="discos.cli.noexiste.part" xml:space="preserve"><value>Partition {1} does not exist on disk {0}.</value></data>
+  <data name="discos.cli.sinhueco" xml:space="preserve"><value>I cannot find a suitable unallocated space on disk {0}. See: NebulaDirector part list</value></data>
+  <data name="discos.cli.hecho" xml:space="preserve"><value>Done.</value></data>
+  <data name="discos.cli.ayuda" xml:space="preserve"><value>Partitions (part):
+  NebulaDirector part list                                          layout of all disks
+  NebulaDirector part create N [--offset B] [--length T] [--fs ntfs|refs|fat32|exfat] [--label L] [--letter X]
+  NebulaDirector part delete N P --confirm ERASE --confirm-serial S
+  NebulaDirector part format N P --fs ntfs|refs|fat32|exfat [--label L] [--full] [--devdrive] [--integrity] --confirm ERASE --confirm-serial S
+  NebulaDirector part letter N P --letter X | --remove
+  NebulaDirector part label N P --label L
+  NebulaDirector part resize N P --size T                           new size of the partition
+  NebulaDirector part init N --style mbr|gpt                        uninitialized disk
+  NebulaDirector part clean N --confirm ERASE --confirm-serial S    erases the partition table
+  NebulaDirector part convert N --to mbr|gpt                        empty disk, or system MBR to GPT (mbr2gpt)
+  NebulaDirector part active N P                                    MBR only
+  NebulaDirector part shrink-info                                   used, minimum and limits of the Windows partition
+  NebulaDirector part shrink-system --to T [--create-fs ntfs|refs|fat32|exfat [--label L] [--letter X] --confirm ERASE --confirm-serial S]   shrinks Windows live and creates another partition
+Sizes take K, M, G or T (powers of 1024). Without --offset and --length, create uses the first unallocated space.</value></data>
+  <data name="discos.conv.aviso.borra" xml:space="preserve"><value>Partition {0}: is deleted only after the verified copy and after you type ERASE.</value></data>
+  <data name="discos.conv.aviso.cerrar" xml:space="preserve"><value>Close any programs using {0}: during the conversion it is read in full and at the end it is deleted.</value></data>
+  <data name="discos.conv.aviso.devdrive" xml:space="preserve"><value>A Dev Drive cannot be moved: it stays where it is and the space in front of it ({0}) is left unallocated. To use it, create an NTFS partition there.</value></data>
+  <data name="discos.conv.aviso.sinmax" xml:space="preserve"><value>I could not read the maximum supported size ({0}); continuing with the one I calculated.</value></data>
+  <data name="discos.conv.aviso.zfs" xml:space="preserve"><value>ZFS does not support folder alternate data streams, 8.3 short names or the compressed attribute (lz4 compresses on its own), and EFS-encrypted files end up DECRYPTED on ZFS (the copy reads them with the user's key and stores them in clear): those cases are noted in the Report.</value></data>
+  <data name="discos.conv.cli.err.confirm" xml:space="preserve"><value>convert requires --confirm BORRAR (or ERASE) and --confirm-serial &lt;disk serial&gt;.</value></data>
+  <data name="discos.conv.cli.err.particion" xml:space="preserve"><value>'{0}' is not disk:partition (for example 2:3).</value></data>
+  <data name="discos.conv.cli.err.to" xml:space="preserve"><value>convert requires --to zfs|devdrive.</value></data>
+  <data name="discos.conv.cli.hecho" xml:space="preserve"><value>Done: {0}: has been converted.</value></data>
+  <data name="discos.conv.cli.plan" xml:space="preserve"><value>Converting {0}: (disk {1}, partition {2}) to {3}, on the same disk:</value></data>
+  <data name="discos.conv.cli.retomar" xml:space="preserve"><value>There is an unfinished conversion of {0}:{1}: resuming it.</value></data>
+  <data name="discos.conv.err.bitlocker" xml:space="preserve"><value>Partition {0} uses BitLocker: it will not be converted.</value></data>
+  <data name="discos.conv.err.confirm.palabra" xml:space="preserve"><value>To delete you must confirm with the word BORRAR (or ERASE).</value></data>
+  <data name="discos.conv.err.confirm.serie" xml:space="preserve"><value>The serial does not match disk {0} ({1}): expected '{2}' but got '{3}'.</value></data>
+  <data name="discos.conv.err.copia.aborto" xml:space="preserve"><value>The copy was aborted: {0}. Nothing was deleted.</value></data>
+  <data name="discos.conv.err.copia.fallas" xml:space="preserve"><value>The copy had {0} failures (the first: {1}: {2}). Nothing was deleted.</value></data>
+  <data name="discos.conv.err.devdrive.tamano" xml:space="preserve"><value>A Dev Drive needs at least {0} and the free space only fits {1}.</value></data>
+  <data name="discos.conv.err.gpt" xml:space="preserve"><value>Disk {0} is not GPT: ZFS identifies its partitions by the partition GUID. Convert the disk to GPT first.</value></data>
+  <data name="discos.conv.err.mbr.cuatro" xml:space="preserve"><value>Disk {0} (MBR) already has four primary partitions and the temporary one does not fit.</value></data>
+  <data name="discos.conv.err.minimo" xml:space="preserve"><value>It cannot shrink that far: Windows requires at least {0} and the plan wanted {1}.</value></data>
+  <data name="discos.conv.err.nofrente" xml:space="preserve"><value>I cannot find the new partition at the front of the disk.</value></data>
+  <data name="discos.conv.err.notemp" xml:space="preserve"><value>I cannot find the temporary partition.</value></data>
+  <data name="discos.conv.err.ntfs" xml:space="preserve"><value>Partition {0} is {1}: only NTFS can be converted.</value></data>
+  <data name="discos.conv.err.paso" xml:space="preserve"><value>Unknown step: {0}.</value></data>
+  <data name="discos.conv.err.pendiente" xml:space="preserve"><value>There is an unfinished conversion on this disk (journal: {0}). Resume it with the same command or check that journal before starting another.</value></data>
+  <data name="discos.conv.err.plancambio" xml:space="preserve"><value>The disk changed since the plan was made. I did not touch anything: plan again.</value></data>
+  <data name="discos.conv.err.pool.existe" xml:space="preserve"><value>A pool named {0} already exists. I did not touch anything.</value></data>
+  <data name="discos.conv.err.refs" xml:space="preserve"><value>Plain ReFS is not available on this Windows: for ReFS use Dev Drive (--to devdrive).</value></data>
+  <data name="discos.conv.err.reiniciar" xml:space="preserve"><value>OpenZFS is installed but needs a Windows restart. Restart and run the command again; I did not touch anything.</value></data>
+  <data name="discos.conv.err.singuid" xml:space="preserve"><value>Partition {0} has no GPT GUID: ZFS needs it to identify it.</value></data>
+  <data name="discos.conv.err.singuid.temp" xml:space="preserve"><value>The new partition has no GPT GUID.</value></data>
+  <data name="discos.conv.err.sinidentidad" xml:space="preserve"><value>Disk {0} has no serial or UniqueId: I cannot be sure it is the same disk at each step.</value></data>
+  <data name="discos.conv.err.sinletra" xml:space="preserve"><value>Partition {0} has no drive letter: assign one before converting it.</value></data>
+  <data name="discos.conv.err.sinletradestino" xml:space="preserve"><value>I do not know which letter the copy destination has.</value></data>
+  <data name="discos.conv.err.sinletras" xml:space="preserve"><value>No free drive letters left.</value></data>
+  <data name="discos.conv.err.sinlugar" xml:space="preserve"><value>The partition is {0} with {1} used: even shrunk to {2} it frees no room for the new partition.</value></data>
+  <data name="discos.conv.err.sinlugar.b" xml:space="preserve"><value>The freed space holds {0} and the new partition needs {1} (used: {2} plus margin).</value></data>
+  <data name="discos.conv.err.sinuso" xml:space="preserve"><value>I could not tell how much partition {0} uses.</value></data>
+  <data name="discos.conv.err.verificar" xml:space="preserve"><value>The full Verification found {0} differences: {1}. Nothing was deleted.</value></data>
+  <data name="discos.conv.err.zfsnoinstalo" xml:space="preserve"><value>OpenZFS could not be installed. I did not touch anything.</value></data>
+  <data name="discos.conv.fase.listo" xml:space="preserve"><value>Conversion finished</value></data>
+  <data name="discos.conv.fase.verificar" xml:space="preserve"><value>Full Verification</value></data>
+  <data name="discos.conv.informe.cancelado" xml:space="preserve"><value>Cancelled by the user.</value></data>
+  <data name="discos.conv.informe.destino.devdrive" xml:space="preserve"><value>Dev Drive (ReFS)</value></data>
+  <data name="discos.conv.informe.destino.zfs" xml:space="preserve"><value>ZFS (lz4), pool {0}</value></data>
+  <data name="discos.conv.informe.noconfirmado" xml:space="preserve"><value>Deleting the NTFS partition was not confirmed.</value></data>
+  <data name="discos.conv.informe.operacion" xml:space="preserve"><value>Conversion</value></data>
+  <data name="discos.conv.informe.origen" xml:space="preserve"><value>{0}: (disk {1} - {2}, partition {3})</value></data>
+  <data name="discos.conv.informe.retomar" xml:space="preserve"><value>The NTFS volume {0}: was already deleted: run the same command again to resume from the last completed step.</value></data>
+  <data name="discos.conv.informe.revertido" xml:space="preserve"><value>Everything was rolled back: {0}: is as it was, with its data intact.</value></data>
+  <data name="discos.conv.informe.revertir" xml:space="preserve"><value>Roll back what was created</value></data>
+  <data name="discos.conv.informe.revertir.mal" xml:space="preserve"><value>I could not roll everything back: the data on {0}: is still in its partition, but something that was created remains (see the log). The journal is kept for review.</value></data>
+  <data name="discos.conv.paso.achicar" xml:space="preserve"><value>Shrink {0}: from {1} to {2}</value></data>
+  <data name="discos.conv.paso.agrandar" xml:space="preserve"><value>Grow the new partition to the end</value></data>
+  <data name="discos.conv.paso.agregar" xml:space="preserve"><value>Add the new partition to pool {0}</value></data>
+  <data name="discos.conv.paso.borrar" xml:space="preserve"><value>Delete partition {0}: (copy already verified)</value></data>
+  <data name="discos.conv.paso.borrartemp" xml:space="preserve"><value>Delete the temporary partition</value></data>
+  <data name="discos.conv.paso.confirmar" xml:space="preserve"><value>Confirm deleting the NTFS partition (ERASE)</value></data>
+  <data name="discos.conv.paso.copiar" xml:space="preserve"><value>Copy {0}: with Verification</value></data>
+  <data name="discos.conv.paso.crearfrente" xml:space="preserve"><value>Create the final partition in the gap at the front</value></data>
+  <data name="discos.conv.paso.crearpool" xml:space="preserve"><value>Create pool {0} (lz4) on the temporary partition</value></data>
+  <data name="discos.conv.paso.creartemp" xml:space="preserve"><value>Create the temporary {0} partition at the end</value></data>
+  <data name="discos.conv.paso.expandir" xml:space="preserve"><value>Expand pool {0} (export, import, online -e)</value></data>
+  <data name="discos.conv.paso.formatotemp" xml:space="preserve"><value>Format the temporary partition as a Dev Drive</value></data>
+  <data name="discos.conv.paso.instalarzfs" xml:space="preserve"><value>Install OpenZFS if missing</value></data>
+  <data name="discos.conv.paso.letra" xml:space="preserve"><value>Give the new volume the letter {0}:</value></data>
+  <data name="discos.conv.paso.n" xml:space="preserve"><value>Step {0} of {1}: {2}</value></data>
+  <data name="discos.conv.paso.quitar" xml:space="preserve"><value>Remove the temporary partition from pool {0} (its data moves to the final one)</value></data>
+  <data name="discos.conv.paso.scrub" xml:space="preserve"><value>Final scrub of pool {0}</value></data>
+  <data name="discos.conv.paso.verificar.devdrive" xml:space="preserve"><value>Full Verification: re-read the destination and compare with the source</value></data>
+  <data name="discos.conv.paso.verificar.zfs" xml:space="preserve"><value>Export and import the pool, full Verification and scrub</value></data>
+  <data name="discos.conv.retomando" xml:space="preserve"><value>Resuming the conversion from the last completed step (journal: {0}).</value></data>
+  <data name="discos.conv.revertir.error" xml:space="preserve"><value>While rolling back: {0}</value></data>
+  <data name="discos.conv.revirtiendo" xml:space="preserve"><value>Something failed before deleting {0}: rolling back what was created.</value></data>
+  <data name="discos.conv.verificado" xml:space="preserve"><value>Verified {0} files ({1} bytes) re-read from disk.</value></data>
+  <data name="discos.conv.err.diario.alterado" xml:space="preserve"><value>The conversion journal ({0}) does not match the plan it stores ({1}): it may be tampered with or damaged. I changed nothing. Check it or delete it by hand if you are sure there is no half-done conversion.</value></data>
+  <data name="discos.conv.err.disco.ambiguo" xml:space="preserve"><value>More than one disk has the same identity as the plan's disk {0} (a clone?). I changed nothing.</value></data>
+  <data name="discos.conv.aviso.renumerado" xml:space="preserve"><value>The disk that was number {0} is now number {1}: I located it by its serial.</value></data>
+  <data name="discos.conv.err.part.ajena" xml:space="preserve"><value>There is already a partition ({0}, offset {1}) where a new conversion partition goes and this conversion did not create it. I will not use or touch it.</value></data>
+  <data name="discos.conv.err.sinvolumen" xml:space="preserve"><value>I could not get the volume (\\?\Volume{{GUID}}) of {0}: stopping.</value></data>
+  <data name="discos.conv.err.letra.cambio" xml:space="preserve"><value>The plan's partition had letter {0} and now has {1}. Stopping: check it is the same one.</value></data>
+  <data name="discos.conv.err.volumen.cambio" xml:space="preserve"><value>The NTFS volume changed since the conversion started (it was {0}, now {1}). Stopping.</value></data>
+  <data name="discos.conv.aviso.sinbloqueo" xml:space="preserve"><value>I could not set {0} read-only ({1}). Continuing: before deleting I compare the tree and, if anything changed, I do not delete.</value></data>
+  <data name="discos.conv.err.origen.cambio" xml:space="preserve"><value>Something changed on {0} after the copy was verified. I deleted nothing: resume the conversion to copy and verify again.</value></data>
+  <data name="discos.conv.err.origen.noesta" xml:space="preserve"><value>Partition {0} is not on the disk and this conversion had not started deleting it. Stopping.</value></data>
+  <data name="discos.conv.err.origen.largo" xml:space="preserve"><value>The NTFS partition is {0} and the plan expected {1}. I will not delete it.</value></data>
+  <data name="discos.conv.err.sinfirma" xml:space="preserve"><value>The journal has no fingerprint of the verified tree: verify again before deleting the NTFS.</value></data>
+  <data name="discos.conv.err.letra.zfs" xml:space="preserve"><value>I could not confirm that pool {0} got letter {1}: the letter did not change even after export and import. Try assigning it by hand.</value></data>
+  <data name="discos.conv.aviso.sinpersistir" xml:space="preserve"><value>The conversion finished, but I could not set pool {0} to import itself after a reboot ({1}). Import it by hand with zpool import {0} if needed.</value></data>
+  <data name="discos.conv.revertir.sinorigen" xml:space="preserve"><value>Partition {0} is no longer as the plan left it: I revert nothing so I do not lose the only copy. Resume the conversion.</value></data>
+</root>

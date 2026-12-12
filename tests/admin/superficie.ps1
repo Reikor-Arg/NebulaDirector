@@ -8,10 +8,10 @@
      surface 999 y chkdsk Q      -> código 2 (no existe)
  - Con -Disco <n> corre SOLO `surface <n>` (solo lectura) sobre un disco real o extra. Sectores malos reales solo se prueban así, con un disco que los tenga.
  - Solo toca discos con BusType "File Backed Virtual" para el chkdsk. Limpia el VHDX al terminar.
- Uso: powershell -ExecutionPolicy Bypass -File tests\admin\superficie.ps1 [-Exe ruta\DiskSavior.exe] [-Disco N]
+ Uso: powershell -ExecutionPolicy Bypass -File tests\admin\superficie.ps1 [-Exe ruta\NebulaDirector.exe] [-Disco N]
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\superficie',
     [int]$Disco = -1
 )
@@ -32,7 +32,7 @@ function Correr([string[]]$Argumentos) {
     return @{ Codigo = $cod; Salida = $out }
 }
 function Invoke-Diskpart([string[]]$Lineas) {
-    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('nd-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lineas -Encoding ASCII
     try { $o = & diskpart.exe /s $f; if ($LASTEXITCODE -ne 0) { throw "diskpart falló: $($o -join "`n")" } } finally { Remove-Item $f -ErrorAction SilentlyContinue }
 }
@@ -66,7 +66,7 @@ try {
     $r = Correr @('surface', "$n")
     Verificar 'surface: código 0' ($r.Codigo -eq 0)
     Verificar 'surface: resumen con 0 ilegibles' ($r.Salida -match '(Ilegibles|Unreadable): 0')
-    $informe = (Get-ChildItem (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'DiskSavior\Informes') -Filter 'informe-*.html' | Sort-Object LastWriteTime | Select-Object -Last 1)
+    $informe = (Get-ChildItem (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NebulaDirector\Informes') -Filter 'informe-*.html' | Sort-Object LastWriteTime | Select-Object -Last 1)
     Verificar 'surface: se escribió el informe' ($null -ne $informe -and (Get-Content $informe.FullName -Raw) -match 'Prueba de superficie')
 
     $r = Correr @('chkdsk', "$letra", '--scan');    Verificar 'chkdsk --scan: código 0' ($r.Codigo -eq 0)

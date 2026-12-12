@@ -1,5 +1,5 @@
 ﻿<#
- Prueba de punta a punta de la conversion en el mismo disco (DiskSavior convert ...) con un VHDX. REQUIERE ADMIN.
+ Prueba de punta a punta de la conversion en el mismo disco (NebulaDirector convert ...) con un VHDX. REQUIERE ADMIN.
  - Si OpenZFS no esta instalado, el propio convert lo instala (no lo desinstala al final).
  - Solo toca discos con BusType "File Backed Virtual" (o el de -Disco, que no puede ser de arranque ni de sistema).
  - Casos: (0) --confirm-serial equivocada: rechazada sin tocar nada; (1) falla a proposito ANTES de borrar el NTFS (se ocupan todas
@@ -7,10 +7,10 @@
    letra, sus hashes iguales, sin particiones ni pools de sobra y sin diario; (2) convert --to zfs completo: hashes iguales, la letra
    original ahora es ZFS, el pool ocupa toda la particion, lz4, scrub sin errores y sin diario.
  - Verifica el EFECTO de cada paso (particiones, zpool, Win32_LogicalDisk, hashes), no solo el codigo de salida.
- Uso: powershell -ExecutionPolicy Bypass -File tests\admin\conversion.ps1 -Exe D:\ruta\DiskSavior.exe [-Disco 7]
+ Uso: powershell -ExecutionPolicy Bypass -File tests\admin\conversion.ps1 -Exe D:\ruta\NebulaDirector.exe [-Disco 7]
 #>
 param(
-    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\DiskSavior.App\bin\Release\net10.0-windows\win-x64\publish\DiskSavior.exe'))),
+    [string]$Exe = ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\src\NebulaDirector.App\bin\Release\net10.0-windows\win-x64\publish\NebulaDirector.exe'))),
     [string]$Work = 'F:\tmp\DiskSavior\conversion',
     [int]$Disco = -1,              # un disco extra ya existente (por ejemplo el de la VM, de 6 GB o mas); sin esto se crea un VHDX
     [switch]$ConDevDrive           # caso 3: convert --to devdrive sobre un VHDX expandable de 64 GB (Windows 11)
@@ -34,7 +34,7 @@ function Check([bool]$Ok, [string]$Caso) {
 }
 
 function Invoke-Diskpart([string[]]$Lines) {
-    $f = Join-Path $env:TEMP ('ds-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $f = Join-Path $env:TEMP ('nd-dp-' + [guid]::NewGuid().ToString('N') + '.txt')
     Set-Content -Path $f -Value $Lines -Encoding ASCII
     try {
         $out = & diskpart.exe /s $f
@@ -87,10 +87,10 @@ function Get-Serie([int]$Disk) {
 
 function Get-Diario([string]$Serie) {
     $safe = ($Serie -replace '[^A-Za-z0-9_-]', '_')
-    return Join-Path $env:ProgramData "DiskSavior\estado\conversion-$safe.tsv"
+    return Join-Path $env:ProgramData "NebulaDirector\estado\conversion-$safe.tsv"
 }
 
-# Corre "DiskSavior convert ..." y devuelve @{ Code; Out }.
+# Corre "NebulaDirector convert ..." y devuelve @{ Code; Out }.
 function Invoke-Convert([string[]]$ConvArgs) {
     Write-Host ">> convert $($ConvArgs -join ' ')"
     $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
