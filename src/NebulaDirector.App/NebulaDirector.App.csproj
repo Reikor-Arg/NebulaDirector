@@ -12,6 +12,7 @@
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
     <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Recursos/nebula.ico</ApplicationIcon>
     <Product>Nebula Director</Product>
     <Description>Nebula Director: copia con verificacion, clon de discos, particiones, salud, ZFS y RAID para Windows.</Description>
     <Copyright>Copyright (c) Nebula Director. All rights reserved.</Copyright>
