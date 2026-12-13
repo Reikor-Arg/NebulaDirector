@@ -5,10 +5,14 @@ using NebulaDirector.Core.Copy;
 
 namespace NebulaDirector.Tests.Copy;
 
-/// <summary>Carpeta temporal bajo F:\tmp\DiskSavior\pruebas\ con Origen y Destino.</summary>
+/// <summary>Carpeta temporal con Origen y Destino: NEBULADIRECTOR_TEST_TMP si está definida,
+/// si no F:\tmp\DiskSavior\pruebas cuando existe F:\ (PC de desarrollo), si no el temporal del sistema (CI).</summary>
 internal sealed class TempTree : IDisposable
 {
-    public const string Base = @"F:\tmp\DiskSavior\pruebas";
+    public static readonly string Base =
+        Environment.GetEnvironmentVariable("NEBULADIRECTOR_TEST_TMP") is { Length: > 0 } env ? env
+        : Directory.Exists(@"F:\") ? @"F:\tmp\DiskSavior\pruebas"
+        : Path.Combine(Path.GetTempPath(), "NebulaDirectorTests");
     public string Root { get; }
     public string Src => Path.Combine(Root, "origen");
     public string Dst => Path.Combine(Root, "destino");
