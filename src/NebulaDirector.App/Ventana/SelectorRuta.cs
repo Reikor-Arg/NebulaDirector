@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.App.Ventana;
 
 /// <summary>Selector de carpeta o unidad: lista editable con las unidades + botón Carpeta...</summary>

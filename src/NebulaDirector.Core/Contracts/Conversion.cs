@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Contracts;
 
 /// <summary>ReFS solo existe como Dev Drive (ReFS común no anda en Windows Pro): el Plan rechaza ReFS y pide DevDrive.</summary>

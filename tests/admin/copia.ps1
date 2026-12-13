@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
 Prueba de Copia que necesita admin: Instantánea VSS, owner, SACL y un archivo abierto con FileShare.None.
 
   Ejecutar desde una consola elevada:   pwsh -File tests\admin\copia.ps1     (o powershell.exe)

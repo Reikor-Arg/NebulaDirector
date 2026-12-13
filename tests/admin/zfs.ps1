@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
  Prueba de punta a punta de ZFS (NebulaDirector zfs ...) con discos virtuales VHDX. REQUIERE ADMIN.
  - Si OpenZFS no está instalado, lo instala con `zfs install` (descarga fija, SHA-256 y firma comprobados). No lo desinstala al final.
  - Solo toca discos con BusType "File Backed Virtual" (o los de -Discos, que no pueden ser de arranque ni de sistema).

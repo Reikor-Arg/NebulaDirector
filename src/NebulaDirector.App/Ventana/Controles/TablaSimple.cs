@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.App.Ventana.Controles;
 
 internal sealed record ColumnaSimple(string Cabecera, float Peso, bool Derecha = false);

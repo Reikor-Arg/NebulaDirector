@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 <#
   Corre las pruebas de admin (tests\admin) dentro de la VM VMware (Windows 11) sin mostrar nada en el host.
   Uso:  powershell -ExecutionPolicy Bypass -File tests\vm\correr-en-vm.ps1 [-SinPublicar] [-Restaurar] [-CrearSnapshot]

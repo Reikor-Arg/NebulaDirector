@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 using NebulaDirector.App.Estado;
 using NebulaDirector.App.Ventana.Asistentes;
 using NebulaDirector.App.Ventana.Controles;

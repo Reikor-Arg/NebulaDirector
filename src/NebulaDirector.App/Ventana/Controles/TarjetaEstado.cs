@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.App.Ventana.Controles;
 
 /// <summary>Recuadro de un dato con color de estado: título chico arriba, valor grande al centro y detalle abajo. Solo muestra; no se acciona.</summary>

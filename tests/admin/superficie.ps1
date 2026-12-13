@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
  Prueba de la Prueba de superficie y del Chequeo (chkdsk). REQUIERE ADMIN.
  - Por defecto crea un VHDX de 128 MB con diskpart (Windows 11 Home no tiene New-VHD), lo particiona y formatea NTFS, y prueba:
      surface <n>                 -> código 0, informe HTML escrito

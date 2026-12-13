@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 <#
  Prueba de "Achicar Windows y crear particion" (NebulaDirector part shrink-info / shrink-system). REQUIERE ADMIN y SE CORRE SOLO EN LA VM
  (guardia: aborta si el equipo no es virtual). Nunca en el host.

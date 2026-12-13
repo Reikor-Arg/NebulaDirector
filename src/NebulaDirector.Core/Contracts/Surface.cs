@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Contracts;
 
 public enum SurfaceBlockState { Pending, Ok, Slow, Error }

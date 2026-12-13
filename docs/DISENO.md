@@ -6,7 +6,7 @@ Vocabulario: ver `GLOSSARY.md` (Origen, Destino, Copia, Clon, Clon de sistema, V
 - Un solo `.exe` portable (`dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`), .NET 10, `net10.0-windows`, manifest `requireAdministrator`.
 - Sin argumentos: ventana (WinForms). Con argumentos: modo consola (`AttachConsole(ATTACH_PARENT_PROCESS)`).
 - Interfaz en español e inglés (recursos `.resx`, idioma por defecto el del sistema, selector en la ventana).
-- Licencia propietaria gratuita (EULA en `LICENSE`). Repo `Reikor-Arg/NebulaDirector`. Comentarios y mensajes en español rioplatense.
+- Software libre, GPL v3 o posterior (texto en `LICENSE`, SPDX `GPL-3.0-or-later`). Repo `Reikor-Arg/NebulaDirector`. Comentarios y mensajes en español rioplatense.
 - Sin firma de IA en ningún archivo, comentario ni commit.
 
 ## Estructura

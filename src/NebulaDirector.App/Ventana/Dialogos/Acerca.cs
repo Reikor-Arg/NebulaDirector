@@ -1,9 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 using System.Reflection;
 using NebulaDirector.App.Ventana.Controles;
 
 namespace NebulaDirector.App.Ventana.DialogosOp;
 
-/// <summary>Ventana "Acerca de": versión, derechos y enlaces a la web y al soporte.</summary>
+/// <summary>Ventana "Acerca de": versión, licencia (GPL v3) y enlaces a la web, al soporte y al código fuente.</summary>
 internal static class Acerca
 {
     public static Form Crear(Action<string> abrirEnlace)
@@ -25,12 +26,13 @@ internal static class Acerca
         };
         var web = Enlace(Textos.T("ui.acerca.web"), BarraAcciones.UrlWeb, abrirEnlace);
         var soporte = Enlace(Textos.T("ui.acerca.soporte"), BarraAcciones.UrlSoporte, abrirEnlace);
+        var codigo = Enlace(Textos.T("ui.acerca.codigo"), BarraAcciones.UrlCodigo, abrirEnlace);
         var cerrar = new BotonTema { Text = Textos.T("ui.dlg.cerrar"), Primario = true, Size = new Size(120, 38), Disposicion = Disposicion.IconoIzquierda };
         cerrar.Click += (_, _) => f.Close();
         var pie = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.RightToLeft, BackColor = Tema.Fondo };
         pie.Controls.Add(cerrar);
         var enlaces = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 30, BackColor = Tema.Fondo };
-        enlaces.Controls.Add(web); enlaces.Controls.Add(soporte);
+        enlaces.Controls.Add(web); enlaces.Controls.Add(soporte); enlaces.Controls.Add(codigo);
         var cuerpo = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 18, 24, 8), BackColor = Tema.Fondo };
         cuerpo.Controls.Add(enlaces); cuerpo.Controls.Add(texto); cuerpo.Controls.Add(titulo);
         f.Controls.Add(cuerpo); f.Controls.Add(pie);

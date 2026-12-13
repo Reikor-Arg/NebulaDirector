@@ -15,7 +15,11 @@
     <ApplicationIcon>Recursos/nebula.ico</ApplicationIcon>
     <Product>Nebula Director</Product>
     <Description>Nebula Director: copia con verificacion, clon de discos, particiones, salud, ZFS y RAID para Windows.</Description>
-    <Copyright>Copyright (c) Nebula Director. All rights reserved.</Copyright>
+    <Copyright>Copyright (c) Nebula Director contributors</Copyright>
+    <Authors>Reikor-Arg</Authors>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Reikor-Arg/NebulaDirector</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Version>1.0.0</Version>
   </PropertyGroup>
 

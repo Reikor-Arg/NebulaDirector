@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Contracts;
 
 public sealed record ProgressInfo(string Phase, string? CurrentItem, long BytesDone, long BytesTotal,

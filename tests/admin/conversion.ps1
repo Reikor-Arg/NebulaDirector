@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
  Prueba de punta a punta de la conversion en el mismo disco (NebulaDirector convert ...) con un VHDX. REQUIERE ADMIN.
  - Si OpenZFS no esta instalado, el propio convert lo instala (no lo desinstala al final).
  - Solo toca discos con BusType "File Backed Virtual" (o el de -Disco, que no puede ser de arranque ni de sistema).

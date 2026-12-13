@@ -15,7 +15,8 @@
   <data name="ui.barra.acerca" xml:space="preserve"><value>About</value></data>
   <data name="ui.acerca.titulo" xml:space="preserve"><value>About Nebula Director</value></data>
   <data name="ui.acerca.version" xml:space="preserve"><value>Version {0}</value></data>
-  <data name="ui.acerca.copyright" xml:space="preserve"><value>© {0} Nebula Director. All rights reserved. Free proprietary software.</value></data>
+  <data name="ui.acerca.copyright" xml:space="preserve"><value>© {0} Nebula Director. Free software under the GNU GPL v3 or later: no warranty.</value></data>
+  <data name="ui.acerca.codigo" xml:space="preserve"><value>Source code</value></data>
   <data name="ui.acerca.web" xml:space="preserve"><value>nebuladirector.com</value></data>
   <data name="ui.acerca.soporte" xml:space="preserve"><value>Support</value></data>
   <data name="ui.panel.nombre" xml:space="preserve"><value>Operations</value></data>

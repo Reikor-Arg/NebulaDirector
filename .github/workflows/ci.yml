@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (Release, 0 warnings / 0 errors)
+        run: dotnet build NebulaDirector.sln -c Release --nologo -warnaserror
+
+      # Solo los tests unitarios de xunit. Los de tests\admin y tests\vm modifican discos de verdad y no corren aca.
+      - name: Unit tests
+        run: dotnet test NebulaDirector.sln -c Release --no-build --nologo

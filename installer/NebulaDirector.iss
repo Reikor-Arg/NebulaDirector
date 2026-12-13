@@ -13,7 +13,7 @@
   #define Raiz ".."
 #endif
 
-; LICENSE en UTF-8 con BOM para que el asistente muestre bien los acentos (release.ps1 genera la copia)
+; Pagina de licencia del instalador: la GPL v3 (archivo LICENSE)
 #ifndef Licencia
   #define Licencia Raiz + "\LICENSE"
 #endif

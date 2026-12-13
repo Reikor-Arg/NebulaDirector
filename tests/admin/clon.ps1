@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
  Prueba de punta a punta del motor de Clon con discos virtuales VHDX. REQUIERE ADMIN.
  - Windows 11 Home no tiene New-VHD: los VHDX se crean y montan con diskpart.
  - Solo toca discos con BusType "File Backed Virtual". Antes de CADA clon se comprueba en origen y destino; si no, aborta.

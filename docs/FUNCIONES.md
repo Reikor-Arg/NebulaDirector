@@ -16,9 +16,9 @@ Se usa desde una ventana moderna (español e inglés) o desde la consola, con lo
 
 **Modelo de uso**
 - Gratis para instalar y usar, sin límites de funciones.
-- Se descarga únicamente desde nebuladirector.com.
+- Se descarga desde nebuladirector.com (y desde las Releases de GitHub, compiladas por GitHub Actions).
 - Quien quiera colaborar con el proyecto puede hacerlo de forma voluntaria; nada del programa depende de eso.
-- Es software de código propietario.
+- Es software libre (GPL v3 o posterior); el código está en https://github.com/Reikor-Arg/NebulaDirector.
 
 ---
 
@@ -320,10 +320,10 @@ Todo lo de esta sección **todavía no está disponible**. Se publica para que s
 Sí. Es gratis para instalar y usar, sin versión de prueba ni funciones bloqueadas. Quien quiera colaborar con el proyecto puede hacerlo de forma voluntaria, pero no es necesario.
 
 **2. ¿Dónde lo descargo?**
-Solo desde nebuladirector.com. No lo descargues de otros sitios: no puedo garantizar que sean el programa original.
+Desde nebuladirector.com o desde las Releases oficiales de GitHub. Desconfiá de otros sitios: no puedo garantizar que sean el programa original.
 
 **3. ¿Es de código abierto?**
-No. Es software de código propietario, gratuito para usar.
+Sí. Es software libre bajo la GPL v3 o posterior y el código está en https://github.com/Reikor-Arg/NebulaDirector.
 
 **4. ¿Qué diferencia tiene con copiar con el Explorador o con robocopy?**
 Nebula Director relee cada archivo copiado directamente del disco de destino, sin la caché de Windows, y lo compara con el original. Además maneja rutas muy largas, enlaces, permisos, flujos alternativos, archivos en uso y retoma copias interrumpidas, todo con un informe final.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Clone;
 
 /// <summary>Tramo a copiar: posición en el Origen, posición en el Destino y largo (todo múltiplo del sector).</summary>

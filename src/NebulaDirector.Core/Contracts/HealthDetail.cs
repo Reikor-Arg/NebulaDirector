@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Contracts;
 
 public sealed record SmartAttribute(int Id, string Name, int Current, int Worst, int Threshold, long Raw, int Flags);

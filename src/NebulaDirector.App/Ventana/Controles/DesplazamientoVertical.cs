@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.App.Ventana.Controles;
 
 /// <summary>Desplazamiento vertical propio (rueda, arrastre del pulgar y teclado) con un pulgar fino dentro del control.</summary>

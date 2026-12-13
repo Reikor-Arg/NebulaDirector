@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 using NebulaDirector.App.Estado;
 
 namespace NebulaDirector.App.Ventana.Controles;
@@ -8,6 +9,7 @@ internal sealed class BarraAcciones : Panel
     public const string UrlDonar = "https://nebuladirector.com/#colaborar";
     public const string UrlWeb = "https://nebuladirector.com";
     public const string UrlSoporte = "https://nebuladirector.com/soporte/";
+    public const string UrlCodigo = "https://github.com/Reikor-Arg/NebulaDirector";
 
     private readonly List<(BotonTema Boton, AccionBarra Accion)> _principales = new();
     private readonly List<BotonTema> _derecha = new();

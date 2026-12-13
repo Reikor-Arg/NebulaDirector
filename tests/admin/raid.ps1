@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
  Prueba de punta a punta de los Espacios de almacenamiento y los discos dinamicos (NebulaDirector raid ...). REQUIERE ADMIN.
  PENSADA PARA LA VM DE PRUEBAS (Windows 11 Pro): no correrla en la PC del dueno.
  - Usa 3 discos extra, vacios: por defecto los de -Discos (en la VM: 8 GB, 12 GB y 6 GB, en ese orden); sin -Discos crea 3 VHDX con diskpart.

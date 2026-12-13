@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 using NebulaDirector.App.Consola;
 using NebulaDirector.App.Consola.Comandos;
 using NebulaDirector.Core.Contracts;

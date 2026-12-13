@@ -1,0 +1,173 @@
+name: release
+
+# Al subir una etiqueta v* (por ejemplo v1.0.0): compila, prueba, publica un solo exe (ReadyToRun + comprimido),
+# arma el instalador (Inno Setup), el zip portable y SHA256SUMS.txt, y crea la Release de GitHub.
+# Firma: el paso de SignPath esta preparado y apagado. Se prende creando la variable de repositorio SIGNPATH_ENABLED=true
+# cuando SignPath Foundation apruebe el proyecto (ver CODE_SIGNING_POLICY.md y docs/EMPAQUETADO.md).
+# Subida opcional a la web por FTPS: solo corre si existen los secrets FTP_HOST, FTP_USER y FTP_PASS.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # crear la Release
+  actions: read     # la accion de SignPath lee los datos del job
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      FTP_PASS: ${{ secrets.FTP_PASS }}
+      INNO_VERSION: '7.1.1'
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version desde la etiqueta
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_NAME -notmatch '^v(\d+\.\d+\.\d+)$') { throw "La etiqueta '$env:REF_NAME' no tiene el formato vX.Y.Z" }
+          "VERSION=$($Matches[1])" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "OUT=$env:RUNNER_TEMP\out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PUB=$env:RUNNER_TEMP\publish" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build (Release, 0 warnings / 0 errors)
+        run: dotnet build NebulaDirector.sln -c Release --nologo -warnaserror
+
+      - name: Unit tests
+        run: dotnet test NebulaDirector.sln -c Release --no-build --nologo
+
+      - name: Publish (win-x64, ReadyToRun, single-file comprimido)
+        shell: pwsh
+        run: |
+          dotnet publish src/NebulaDirector.App/NebulaDirector.App.csproj -c Release -r win-x64 --self-contained `
+            -p:PublishReadyToRun=true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+            -p:Version=$env:VERSION -p:DebugType=none --nologo -o $env:PUB
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish fallo' }
+          if (-not (Test-Path "$env:PUB\NebulaDirector.exe")) { throw 'No se genero NebulaDirector.exe' }
+
+      # --- Firma del exe (apagada hasta que SignPath apruebe el proyecto) ---
+      - name: Firma - subir exe sin firmar
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        id: subir-exe
+        uses: actions/upload-artifact@v6
+        with:
+          name: exe-sin-firmar
+          path: ${{ env.PUB }}\NebulaDirector.exe
+
+      - name: Firma - SignPath (exe)
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        uses: SignPath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.subir-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}\firmado-exe
+
+      - name: Firma - reemplazar el exe por el firmado
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem "$env:RUNNER_TEMP\firmado-exe" -Recurse -Filter NebulaDirector.exe | Select-Object -First 1
+          if (-not $f) { throw 'SignPath no devolvio NebulaDirector.exe' }
+          Copy-Item $f.FullName "$env:PUB\NebulaDirector.exe" -Force
+
+      # --- Instalador (Inno Setup, el mismo paquete NuGet que usa tools\release.ps1) ---
+      - name: Instalador
+        shell: pwsh
+        run: |
+          $dl = Join-Path $env:RUNNER_TEMP 'inno.zip'
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/Tools.InnoSetup/$env:INNO_VERSION" -OutFile $dl -UseBasicParsing
+          Expand-Archive $dl (Join-Path $env:RUNNER_TEMP 'inno')
+          $iscc = Join-Path $env:RUNNER_TEMP 'inno\tools\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Falta $iscc" }
+          New-Item -ItemType Directory -Force $env:OUT | Out-Null
+          # LICENSE (GPL v3) con CRLF para que la pagina de licencia del instalador se vea bien
+          $lic = Join-Path $env:RUNNER_TEMP 'LICENSE.txt'
+          [IO.File]::WriteAllText($lic, ([IO.File]::ReadAllText('LICENSE') -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding $true))
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DOrigen=$env:PUB" "/DSalida=$env:OUT" "/DRaiz=$((Get-Location).Path)" "/DLicencia=$lic" installer\NebulaDirector.iss
+          if ($LASTEXITCODE -ne 0) { throw 'ISCC fallo' }
+          if (-not (Test-Path "$env:OUT\NebulaDirector-Setup-$env:VERSION-x64.exe")) { throw 'No se genero el instalador' }
+
+      # --- Firma del instalador (apagada) ---
+      - name: Firma - subir instalador sin firmar
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        id: subir-setup
+        uses: actions/upload-artifact@v6
+        with:
+          name: instalador-sin-firmar
+          path: ${{ env.OUT }}\NebulaDirector-Setup-${{ env.VERSION }}-x64.exe
+
+      - name: Firma - SignPath (instalador)
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        uses: SignPath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.subir-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}\firmado-setup
+
+      - name: Firma - reemplazar el instalador por el firmado
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem "$env:RUNNER_TEMP\firmado-setup" -Recurse -Filter 'NebulaDirector-Setup-*.exe' | Select-Object -First 1
+          if (-not $f) { throw 'SignPath no devolvio el instalador' }
+          Copy-Item $f.FullName "$env:OUT\NebulaDirector-Setup-$env:VERSION-x64.exe" -Force
+
+      # --- Portable y sumas de control ---
+      - name: Portable y SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'portable'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item "$env:PUB\NebulaDirector.exe", 'LICENSE', 'THIRD-PARTY-NOTICES.md' $stage
+          $zip = "$env:OUT\NebulaDirector-Portable-$env:VERSION-x64.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zip -CompressionLevel Optimal
+          $setup = "$env:OUT\NebulaDirector-Setup-$env:VERSION-x64.exe"
+          $lineas = foreach ($f in $setup, $zip) { "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower()) *$(Split-Path $f -Leaf)" }
+          [IO.File]::WriteAllText("$env:OUT\SHA256SUMS.txt", (($lineas -join "`n") + "`n"), (New-Object Text.UTF8Encoding $false))
+          Get-ChildItem $env:OUT | Format-Table Name, Length
+          Get-Content "$env:OUT\SHA256SUMS.txt"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NebulaDirector-${{ env.VERSION }}
+          path: ${{ env.OUT }}\*
+
+      - name: Crear la Release de GitHub
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create $env:TAG --title "Nebula Director $env:VERSION" --generate-notes `
+            "$env:OUT\NebulaDirector-Setup-$env:VERSION-x64.exe" `
+            "$env:OUT\NebulaDirector-Portable-$env:VERSION-x64.zip" `
+            "$env:OUT\SHA256SUMS.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create fallo' }
+
+      # --- Subida opcional a la web (FTPS): solo si estan los tres secrets ---
+      - name: Subir a nebuladirector.com (FTPS) a httpdocs/descargas/
+        if: ${{ env.FTP_HOST != '' && env.FTP_USER != '' && env.FTP_PASS != '' }}
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem $env:OUT -File) {
+            curl.exe --fail --silent --show-error --ssl-reqd --ftp-create-dirs --user "$($env:FTP_USER):$($env:FTP_PASS)" `
+              -T $f.FullName "ftp://$($env:FTP_HOST)/httpdocs/descargas/$($f.Name)"
+            if ($LASTEXITCODE -ne 0) { throw "Fallo la subida de $($f.Name)" }
+          }

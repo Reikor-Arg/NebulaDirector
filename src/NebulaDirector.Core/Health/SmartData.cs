@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 namespace NebulaDirector.Core.Health;
 
 /// <summary>Datos de salud crudos de un disco; cada campo es null si no se pudo leer.</summary>

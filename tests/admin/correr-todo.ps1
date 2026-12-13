@@ -1,4 +1,5 @@
-﻿<#
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+<#
   Corre todas las pruebas de administrador: cada tests\admin\*.ps1 (infra primero, el resto en orden alfabético).
   Ejecutar desde una consola elevada:  powershell -ExecutionPolicy Bypass -File tests\admin\correr-todo.ps1
   Hace dotnet publish single-file self-contained Release win-x64 y escribe todo en F:\tmp\DiskSavior\admin-log.txt.
