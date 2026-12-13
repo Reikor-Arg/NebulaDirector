@@ -89,6 +89,7 @@ if (-not $SinOfuscar) {
     $outObf = Join-Path $W 'ofuscado'
     New-Item -ItemType Directory -Force $outObf | Out-Null
     # Omitidos: tipos que se (de)serializan con System.Text.Json (nombres de propiedad persistidos en disco) y Textos (nombres de recursos).
+    # RenameFields=false: renombrar campos de las estructuras de P/Invoke hace fallar la compilacion ReadyToRun (Code generation failed en Win32.*).
     # Los metodos sinteticos de los 'record' (Equals, ToString, Clone...) no se renombran: renombrarlos rompe la carga de tipos.
     $skipM = 'Equals', 'GetHashCode', 'ToString', 'PrintMembers', 'Deconstruct', 'op_Equality', 'op_Inequality', '&lt;Clone&gt;$', 'get_EqualityContract', 'EqualityContract'
     $skipXml = ($skipM | ForEach-Object { "    <SkipMethod type=`"*`" name=`"$_`" />" }) -join "`n"
@@ -101,7 +102,7 @@ if (-not $SinOfuscar) {
   <Var name="HidePrivateApi" value="true" />
   <Var name="RenameProperties" value="false" />
   <Var name="RenameEvents" value="false" />
-  <Var name="RenameFields" value="true" />
+  <Var name="RenameFields" value="false" />
   <Var name="HideStrings" value="true" />
   <Var name="SkipEnums" value="true" />
   <Var name="OptimizeMethods" value="true" />
