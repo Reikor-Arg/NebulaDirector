@@ -91,7 +91,8 @@ if (-not $SinOfuscar) {
     # Omitidos: tipos que se (de)serializan con System.Text.Json (nombres de propiedad persistidos en disco) y Textos (nombres de recursos).
     # RenameFields=false: renombrar campos de las estructuras de P/Invoke hace fallar la compilacion ReadyToRun (Code generation failed en Win32.*).
     # Los metodos sinteticos de los 'record' (Equals, ToString, Clone...) no se renombran: renombrarlos rompe la carga de tipos.
-    $skipM = 'Equals', 'GetHashCode', 'ToString', 'PrintMembers', 'Deconstruct', 'op_Equality', 'op_Inequality', '&lt;Clone&gt;$', 'get_EqualityContract', 'EqualityContract'
+    $skipM = 'Equals', 'GetHashCode', 'ToString', 'PrintMembers', 'Deconstruct', 'op_Equality', 'op_Inequality', '&lt;Clone&gt;$', 'get_EqualityContract', 'EqualityContract',
+        'Dispose', 'DisposeAsync', 'Report', 'Compare', 'CompareTo', 'GetEnumerator', 'MoveNext', 'Reset', 'Close', 'Flush', 'Read', 'Write', 'Seek', 'SetLength', 'Invoke', 'GetObjectData'
     $skipXml = ($skipM | ForEach-Object { "    <SkipMethod type=`"*`" name=`"$_`" />" }) -join "`n"
     $cfg = @"
 <?xml version='1.0'?>
