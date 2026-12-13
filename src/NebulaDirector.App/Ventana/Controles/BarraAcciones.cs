@@ -18,6 +18,9 @@ internal sealed class BarraAcciones : Panel
     /// <summary>Se pide una acción de la barra (el que escucha decide qué abre).</summary>
     public event Action<AccionBarra>? AccionPedida;
 
+    /// <summary>Se pide un botón que agregó un addon (el valor es su id).</summary>
+    public event Action<string>? AccionExternaPedida;
+
     public BarraAcciones()
     {
         AccessibleName = Textos.T("ui.barra.nombre");
@@ -38,18 +41,25 @@ internal sealed class BarraAcciones : Panel
         AgregarDerecha(AccionBarra.Acerca, "ui.barra.acerca", Tema.GlifoAcerca);
     }
 
-    private BotonTema Nuevo(AccionBarra a, string clave, string glifo, int ancho)
+    private BotonTema Nuevo(Action alPedir, string clave, string glifo, int ancho)
     {
         var b = new BotonTema { Text = Textos.T(clave), Glifo = glifo, Size = new Size(ancho, 68), BackColor = BackColor };
-        b.Click += (_, _) => AccionPedida?.Invoke(a);
+        b.Click += (_, _) => alPedir();
         Controls.Add(b);
         _anchoBase[b] = b.Width;
         return b;
     }
 
-    private void Agregar(AccionBarra a, string clave, string glifo) => _principales.Add((Nuevo(a, clave, glifo, 104), a));
+    private void Agregar(AccionBarra a, string clave, string glifo) => _principales.Add((Nuevo(() => AccionPedida?.Invoke(a), clave, glifo, 104), a));
 
-    private void AgregarDerecha(AccionBarra a, string clave, string glifo) => _derecha.Add(Nuevo(a, clave, glifo, a == AccionBarra.Acerca ? 120 : 92));
+    /// <summary>Suma un botón de un addon después de los propios (<paramref name="clave"/> es una clave de texto).</summary>
+    public void AgregarExterna(string id, string clave, string glifo)
+    {
+        _principales.Add((Nuevo(() => AccionExternaPedida?.Invoke(id), clave, glifo, 104), default));
+        PerformLayout();
+    }
+
+    private void AgregarDerecha(AccionBarra a, string clave, string glifo) => _derecha.Add(Nuevo(() => AccionPedida?.Invoke(a), clave, glifo, a == AccionBarra.Acerca ? 120 : 92));
 
     private int Base(BotonTema b) => Tema.Esc(this, _anchoBase[b]);
 

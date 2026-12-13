@@ -10,7 +10,7 @@ internal sealed class PanelAsistentes : Panel
     {
         public required GrupoAccion Grupo;
         public required CabeceraSeccion Cabecera;
-        public readonly List<(AccionId Id, BotonTema Boton)> Items = new();
+        public readonly List<(AccionId? Id, BotonTema Boton)> Items = new();
         public bool Abierta = true;
     }
 
@@ -18,6 +18,9 @@ internal sealed class PanelAsistentes : Panel
     private readonly ToolTip _ayuda = new() { InitialDelay = 400, ShowAlways = true };
 
     public event Action<AccionId, string>? AccionPedida;
+
+    /// <summary>Se pide una acción que agregó un addon (el valor es su id).</summary>
+    public event Action<string>? AccionExternaPedida;
 
     public PanelAsistentes()
     {
@@ -71,6 +74,17 @@ internal sealed class PanelAsistentes : Panel
             s.Items.Add((id, b));
         }
         _secciones.Add(s);
+    }
+
+    /// <summary>Suma una acción de un addon al final de los asistentes (siempre habilitada: elige sus propios discos).</summary>
+    public void AgregarExterna(string id, string clave, string glifo)
+    {
+        var s = _secciones.First(x => x.Grupo == GrupoAccion.Asistentes);
+        var b = new BotonTema { Text = Textos.T(clave), Glifo = glifo, Disposicion = Disposicion.IconoIzquierda, Height = 32 };
+        b.Click += (_, _) => AccionExternaPedida?.Invoke(id);
+        Controls.Add(b);
+        s.Items.Add((null, b));
+        PerformLayout();
     }
 
     /// <summary>Habilita o deshabilita cada operación según la selección y deja el motivo como ayuda.</summary>

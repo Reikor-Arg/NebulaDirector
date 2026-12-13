@@ -392,6 +392,6 @@ public class PlannerTests
         var pro = Planner(d).Planner;
         var msg = Err(() => pro.Plan(new FormatPartition(Ref(d, 1), VolumeFileSystem.ReFS, null, DevDrive: true)));
         Assert.StartsWith("discos.err.devdrive.tamano", msg);
-        Assert.Contains("49.99 GB", msg);
+        Assert.Matches(@"49[.,]99 GB", msg);   // separador decimal según la cultura que dejó otro test en paralelo
     }
 }

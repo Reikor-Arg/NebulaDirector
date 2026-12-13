@@ -437,4 +437,5 @@ If the original partition has not been deleted yet, everything is rolled back an
   <data name="ui.conv.confirma.cancelar" xml:space="preserve"><value>If you revert, everything created is undone and the original partition stays as it was.</value></data>
   <data name="ui.conv.confirma.borrar" xml:space="preserve"><value>Erase and continue</value></data>
   <data name="ui.conv.confirma.revertir" xml:space="preserve"><value>Revert without erasing</value></data>
+  <data name="ui.raid.motivo.externo" xml:space="preserve"><value>Already used by another module of the program.</value></data>
 </root>

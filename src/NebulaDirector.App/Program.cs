@@ -15,12 +15,15 @@ internal static class Program
 
         var faltan = Privileges.EnableAll();
         var servicios = Composicion.Crear();
+        var anfitrion = new Addons.Anfitrion(servicios);
+        Addons.CargadorAddons.CargarDeDisco(anfitrion);
+        Addons.Anfitrion.Actual = anfitrion;
 
         if (args.Length > 0)
         {
             ConsolaNativa.PrepararSalida();
             if (faltan.Count > 0) Console.Error.WriteLine(Textos.T("priv.faltan", string.Join(", ", faltan)));
-            Arranque.ImportarPoolsAsync(servicios).Wait(TimeSpan.FromSeconds(120));
+            Arranque.ImportarPoolsAsync(servicios).ContinueWith(_ => anfitrion.EjecutarArranqueAsync().Wait()).Wait(TimeSpan.FromSeconds(120));
             return ModoConsola.Ejecutar(args, servicios);
         }
 
@@ -31,7 +34,7 @@ internal static class Program
             return 2;
         }
 
-        _ = Arranque.ImportarPoolsAsync(servicios);
+        _ = Arranque.ImportarPoolsAsync(servicios).ContinueWith(_ => anfitrion.EjecutarArranqueAsync().Wait());
         ConsolaNativa.OcultarSiDobleClic();
         if (ModoConsola.AvisoNetFramework() is { } aviso)
             MessageBox.Show(aviso, Textos.T("app.titulo"), MessageBoxButtons.OK, MessageBoxIcon.Warning);

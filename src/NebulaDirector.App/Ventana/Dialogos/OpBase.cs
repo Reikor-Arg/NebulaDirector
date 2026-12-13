@@ -170,8 +170,11 @@ internal abstract class DialogoOp : Form
         pie.Controls.Add(botones);
 
         // Página de campos
+        // Unos campos con desplazamiento propio llenan el espacio (van primero: el que llena se acopla al final); los demás van arriba.
+        bool llena = campos is ScrollableControl { AutoScroll: true };
+        if (campos is not null && llena) { campos.Dock = DockStyle.Fill; _paginaCampos.Controls.Add(campos); }
         _paginaCampos.Controls.Add(_error);
-        if (campos is not null) { campos.Dock = DockStyle.Top; _paginaCampos.Controls.Add(campos); }
+        if (campos is not null && !llena) { campos.Dock = DockStyle.Top; _paginaCampos.Controls.Add(campos); }
         _paginaCampos.Controls.Add(_descripcion);
         // Página del plan
         _confirmar.Controls.Add(_serieHost); _confirmar.Controls.Add(_palabra); _confirmar.Controls.Add(_pedido);
@@ -295,7 +298,11 @@ internal abstract class DialogoOp : Form
         if (!string.IsNullOrEmpty(r.Detalle)) { _detalle.Text = r.Detalle; _detalle.Visible = true; }
         _rutaInforme = r.RutaInforme;
         MostrarFase(Fase.Terminado);
+        AlTerminar(r);
     }
+
+    /// <summary>Se llama cuando la operación terminó y el resultado ya está en pantalla (el asistente de bóvedas abre acá el paso del kit).</summary>
+    protected virtual void AlTerminar(ResultadoOp r) { }
 
     private string? _rutaInforme;
 

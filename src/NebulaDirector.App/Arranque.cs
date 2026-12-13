@@ -19,7 +19,7 @@ internal static class Arranque
         catch (Exception e) { Registrar("no pude importar los pools conocidos: " + e.Message); }
     });
 
-    private static void Registrar(string linea)
+    internal static void Registrar(string linea)
     {
         try
         {

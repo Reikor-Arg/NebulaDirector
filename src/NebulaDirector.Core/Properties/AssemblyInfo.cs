@@ -2,3 +2,5 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("NebulaDirector.Tests")]
+[assembly: InternalsVisibleTo("NebulaDirector.Addon")]
+[assembly: InternalsVisibleTo("NebulaDirector.Addon.Tests")]

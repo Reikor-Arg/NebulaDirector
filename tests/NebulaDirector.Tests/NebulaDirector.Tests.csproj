@@ -23,4 +23,8 @@
     <ProjectReference Include="..\..\src\NebulaDirector.App\NebulaDirector.App.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NebulaDirector.Addon.Tests" />
+  </ItemGroup>
+
 </Project>

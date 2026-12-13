@@ -12,6 +12,27 @@ internal sealed class TablaSimple : Control
     private readonly DesplazamientoVertical _scroll;
     private IReadOnlyList<ColumnaSimple> _columnas = Array.Empty<ColumnaSimple>();
     private IReadOnlyList<CeldaSimple[]> _filas = Array.Empty<CeldaSimple[]>();
+    private int _sel = -1;
+
+    /// <summary>true: se puede elegir una fila (clic o flechas). Las demás tablas son de solo lectura.</summary>
+    [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool Seleccionable { get; set; }
+
+    /// <summary>Fila elegida, o -1.</summary>
+    public int Seleccion => _sel;
+
+    public event EventHandler? SeleccionCambiada;
+
+    public void Seleccionar(int i)
+    {
+        i = i < 0 || i >= _filas.Count ? -1 : i;
+        if (i == _sel) return;
+        _sel = i;
+        AccessibleDescription = i < 0 ? null : string.Join(", ", _filas[i].Select(c => c.Texto));
+        Invalidate();
+        SeleccionCambiada?.Invoke(this, EventArgs.Empty);
+        AccessibilityNotifyClients(AccessibleEvents.SelectionAdd, i);
+    }
 
     public TablaSimple()
     {
@@ -24,7 +45,10 @@ internal sealed class TablaSimple : Control
 
     public void Poner(IReadOnlyList<ColumnaSimple> columnas, IReadOnlyList<CeldaSimple[]> filas)
     {
+        int previa = _sel;
         _columnas = columnas; _filas = filas;
+        _sel = Seleccionable && previa >= 0 && previa < filas.Count ? previa : -1;
+        if (_sel != previa) { AccessibleDescription = null; SeleccionCambiada?.Invoke(this, EventArgs.Empty); }
         Recalcular();
         Invalidate();
     }
@@ -42,12 +66,26 @@ internal sealed class TablaSimple : Control
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); Recalcular(); }
     protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); _scroll.Rueda(e, AltoFila * 2); }
-    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Focus(); _scroll.MouseDown(e); }
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e); Focus();
+        if (_scroll.MouseDown(e) || !Seleccionable || e.Button != MouseButtons.Left || e.Y < ZonaFilas.Y) return;
+        int i = (e.Y - ZonaFilas.Y + _scroll.Valor) / AltoFila;
+        Seleccionar(i);
+    }
     protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); _scroll.MouseMove(e); }
     protected override void OnMouseUp(MouseEventArgs e) { _scroll.MouseUp(); base.OnMouseUp(e); }
     protected override bool IsInputKey(Keys k) => k is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End || base.IsInputKey(k);
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (Seleccionable && _filas.Count > 0 && e.KeyCode is Keys.Up or Keys.Down or Keys.Home or Keys.End)
+        {
+            int n = _filas.Count, destino = e.KeyCode switch { Keys.Up => _sel < 0 ? n - 1 : Math.Max(0, _sel - 1), Keys.Down => _sel < 0 ? 0 : Math.Min(n - 1, _sel + 1), Keys.Home => 0, _ => n - 1 };
+            Seleccionar(destino);
+            _scroll.AsegurarVisible(destino * AltoFila, (destino + 1) * AltoFila);
+            e.Handled = true;
+            return;
+        }
         switch (e.KeyCode)
         {
             case Keys.Up: _scroll.IrA(_scroll.Valor - AltoFila); break;
@@ -98,7 +136,14 @@ internal sealed class TablaSimple : Control
         {
             int y = z.Y + r * AltoFila - _scroll.Valor;
             if (y > z.Bottom) break;
-            if (r > 0) { using var sep = new Pen(Tema.BordeSuave); g.DrawLine(sep, pad, y, Width - pad, y); }
+            bool elegida = r == _sel;
+            if (elegida)
+            {
+                var caja = new RectangleF(z.X + 4, y + 2, z.Width - 8, AltoFila - 4);
+                Tema.Rellenar(g, caja, Tema.EscF(this, 8), Tema.AcentoSeleccion);
+                if (Focused) { using var pen = new Pen(Tema.Acento, Math.Max(2f, Tema.EscF(this, 2))); using var path = Tema.Redondeado(caja, Tema.EscF(this, 8)); g.DrawPath(pen, path); }
+            }
+            else if (r > 0 && r - 1 != _sel) { using var sep = new Pen(Tema.BordeSuave); g.DrawLine(sep, pad, y, Width - pad, y); }
             var fila = _filas[r];
             for (int i = 0; i < _columnas.Count && i < fila.Length; i++)
                 Tema.Dibujar(g, fila[i].Texto, fila[i].Negrita ? negrita : normal, new Rectangle(xs[i], y, xs[i + 1] - xs[i] - Tema.Esc(this, 8), AltoFila),

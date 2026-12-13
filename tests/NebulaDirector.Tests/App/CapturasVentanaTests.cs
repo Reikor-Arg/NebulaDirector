@@ -102,7 +102,7 @@ public class CapturasVentanaTests
     private static readonly Servicios SinServicios = new(null!, null!, null!, null!, null!);
 
     /// <summary>Crea el formulario sin mostrarlo, lo deja listo con <paramref name="despues"/> y lo dibuja a un bitmap.</summary>
-    private static Bitmap DibujarForm(Func<Form> crear, float escala = 1f, bool ingles = false, Action<Form>? despues = null, Size? area = null)
+    internal static Bitmap DibujarForm(Func<Form> crear, float escala = 1f, bool ingles = false, Action<Form>? despues = null, Size? area = null)
     {
         return EnHiloSta(() =>
         {
@@ -131,7 +131,7 @@ public class CapturasVentanaTests
     /// Con la ventana sin mostrar, Windows no dibuja el contenido de los campos nativos (cuadros de texto, listas desplegables,
     /// numéricos) en DrawToBitmap. Para poder revisar la captura se les pinta encima el borde y el texto que tendrían.
     /// </summary>
-    private static bool VisibleEnSuPadre(Control c)
+    internal static bool VisibleEnSuPadre(Control c)
     {
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         var estados = typeof(Control).GetNestedType("States", System.Reflection.BindingFlags.NonPublic)!;
@@ -153,7 +153,7 @@ public class CapturasVentanaTests
                     var r = new Rectangle(p.X + borde, p.Y + arriba, h.Width, h.Height);
                     using (var b = new SolidBrush(h.Enabled ? Color.White : SystemColors.Control)) g.FillRectangle(b, r);
                     g.DrawRectangle(h.Enabled ? Pens.Gray : Pens.LightGray, r.X, r.Y, r.Width - 1, r.Height - 1);
-                    var texto = h is ComboBox cb ? cb.Text : h is UpDownBase ud ? ud.Text : h.Text;
+                    var texto = h is ComboBox cb ? cb.Text : h is UpDownBase ud ? ud.Text : h is TextBox { UseSystemPasswordChar: true } clave ? new string((char)0x25CF, clave.TextLength) : h.Text;
                     var area = new Rectangle(r.X + 3, r.Y, r.Width - 22, r.Height);
                     if (h is UpDownBase) { area = new Rectangle(r.X + 3, r.Y, r.Width - 22, r.Height); texto = ((NumericUpDown)h).Value.ToString("N0"); }
                     TextRenderer.DrawText(g, texto, h.Font, area, h.Enabled ? SystemColors.WindowText : SystemColors.GrayText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
@@ -165,7 +165,7 @@ public class CapturasVentanaTests
         Recorrer(f);
     }
 
-    private static Form Contenedor(Control vista, int ancho = 1180, int alto = 700)
+    internal static Form Contenedor(Control vista, int ancho = 1180, int alto = 700)
     {
         var f = new Form { AutoScaleDimensions = new SizeF(96F, 96F), AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(ancho, alto), BackColor = NebulaDirector.App.Ventana.Tema.Fondo, FormBorderStyle = FormBorderStyle.None };
         vista.Dock = DockStyle.Fill;
@@ -191,7 +191,7 @@ public class CapturasVentanaTests
     private static DiskView D(int n) => Fijos.Single(d => d.Disk.Number == n);
     private static PartitionView P(int disco, int n) => D(disco).Partitions.Single(p => p.Info.Number == n);
 
-    private void Captura(Bitmap b, string nombre)
+    internal static void Captura(Bitmap b, string nombre)
     {
         using (b)
         {

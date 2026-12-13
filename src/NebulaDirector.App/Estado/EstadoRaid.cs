@@ -17,7 +17,7 @@ public enum TipoRaid
 }
 
 /// <summary>Por qué un disco o una partición no se puede elegir (clave de texto: <c>ui.raid.motivo.&lt;nombre en minúsculas&gt;</c>).</summary>
-public enum MotivoRaid { Sistema, Dinamico, Pool, Zfs, BitLocker, ConParticiones, SinIdentidad, Reservada, SinGpt, NoNtfs, SinLetra }
+public enum MotivoRaid { Sistema, Dinamico, Pool, Zfs, BitLocker, ConParticiones, SinIdentidad, Reservada, SinGpt, NoNtfs, SinLetra, Externo }
 
 /// <summary>Algo que se puede tildar: un disco entero (Espacios, dinámicos) o una partición (ZFS). <see cref="Motivo"/> null = se puede elegir.</summary>
 internal sealed record CandidatoRaid(DiskInfo Disco, PartitionInfo? Particion, string Titulo, string Detalle, MotivoRaid? Motivo)

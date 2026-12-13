@@ -437,4 +437,5 @@ Si todavía no se borró la partición original, se revierte todo y el disco que
   <data name="ui.conv.confirma.cancelar" xml:space="preserve"><value>Si revertís, se deshace todo lo creado y la partición original queda como estaba.</value></data>
   <data name="ui.conv.confirma.borrar" xml:space="preserve"><value>Borrar y seguir</value></data>
   <data name="ui.conv.confirma.revertir" xml:space="preserve"><value>Revertir sin borrar</value></data>
+  <data name="ui.raid.motivo.externo" xml:space="preserve"><value>Ya lo usa otro módulo del programa.</value></data>
 </root>

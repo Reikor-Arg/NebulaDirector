@@ -24,6 +24,11 @@ public interface IProcessRunner
         ct.ThrowIfCancellationRequested();
         return Run(exe, args, stdin, timeoutMs);
     }
+
+    /// <summary>Igual pero la entrada son bytes que se escriben tal cual al pipe (sin pasar por un string; la bóveda manda ahí la clave hex de ZFS). El runner nunca registra la entrada.
+    /// Por defecto (fakes de los tests) la convierte a ASCII y llama a <see cref="Run(string,string,string?,int)"/>.</summary>
+    ProcessResult RunBytes(string exe, string args, ReadOnlySpan<byte> stdin, int timeoutMs = 600_000) =>
+        Run(exe, args, System.Text.Encoding.ASCII.GetString(stdin), timeoutMs);
 }
 
 public sealed class ProcessRunner : IProcessRunner
@@ -47,6 +52,25 @@ public sealed class ProcessRunner : IProcessRunner
 
     public ProcessResult Run(string exe, string args, string? stdin = null, int timeoutMs = 600_000) =>
         Run(exe, args, stdin, timeoutMs, CancellationToken.None);
+
+    public ProcessResult RunBytes(string exe, string args, ReadOnlySpan<byte> stdin, int timeoutMs = 600_000)
+    {
+        if (string.IsNullOrWhiteSpace(exe) || !Path.IsPathRooted(exe))
+            throw new ArgumentException($"El programa tiene que tener ruta absoluta (no se busca en el PATH): '{exe}'.", nameof(exe));
+        var psi = new ProcessStartInfo(exe, args)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
+        };
+        if (OutputEncodingFor(exe) is { } enc) { psi.StandardOutputEncoding = enc; psi.StandardErrorEncoding = enc; }
+        using var p = Process.Start(psi) ?? throw new IOException($"No pude lanzar {exe}.");
+        var o = p.StandardOutput.ReadToEndAsync();
+        var e = p.StandardError.ReadToEndAsync();
+        try { p.StandardInput.BaseStream.Write(stdin); p.StandardInput.BaseStream.Flush(); p.StandardInput.Close(); }
+        catch (IOException) { /* el programa cerró la entrada antes de leerla todo */ }
+        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } throw new TimeoutException($"{exe} no terminó a tiempo."); }
+        return new ProcessResult(p.ExitCode, o.Result, e.Result);
+    }
 
     public ProcessResult Run(string exe, string args, string? stdin, int timeoutMs, CancellationToken ct)
     {

@@ -24,10 +24,26 @@ public static class Textos
     private static readonly Dictionary<string, ResourceManager> PorPrefijo = RecursosPorPrefijo.ToDictionary(
         kv => kv.Key, kv => new ResourceManager("NebulaDirector.App.Recursos." + kv.Value, typeof(Textos).Assembly));
 
+    private static readonly List<(string Prefijo, ResourceManager Es, ResourceManager En)> Extras = new();
+
+    /// <summary>Textos de un addon: se buscan después de los del programa para las claves con ese prefijo. Los recursos del addon son neutrales (uno por idioma).</summary>
+    internal static void RegistrarRecursos(string prefijo, ResourceManager es, ResourceManager en)
+    {
+        lock (Extras) Extras.Add((prefijo, es, en));
+    }
+
     private static string? Buscar(string clave)
     {
         var punto = clave.IndexOf('.');
-        if (punto > 0 && PorPrefijo.TryGetValue(clave[..punto], out var rm) && rm.GetString(clave, Cultura) is { } v) return v;
+        if (punto > 0)
+        {
+            var prefijo = clave[..punto];
+            if (PorPrefijo.TryGetValue(prefijo, out var rm) && rm.GetString(clave, Cultura) is { } v) return v;
+            (string Prefijo, ResourceManager Es, ResourceManager En)[] extras;
+            lock (Extras) extras = Extras.ToArray();
+            foreach (var e in extras)
+                if (e.Prefijo == prefijo && (Idioma == "en" ? e.En : e.Es).GetString(clave, CultureInfo.InvariantCulture) is { } x) return x;
+        }
         return Recursos.GetString(clave, Cultura);
     }
 

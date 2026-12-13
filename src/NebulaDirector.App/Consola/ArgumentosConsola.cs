@@ -53,6 +53,7 @@ public static class ArgumentosConsola
         if (nombre == "part") return ParserPart.Parsear(args[1..]);
         if (nombre == "zfs") return ParserZfs.Parsear(args[1..]);
         if (nombre == "raid") return ParserRaid.Parsear(args[1..]);
+        if (Addons.Anfitrion.Actual?.Parsear(nombre, args[1..]) is { } deAddon) return deAddon;
 
         // Separa opciones (--x o --x=valor) de posicionales.
         var posicionales = new List<string>();

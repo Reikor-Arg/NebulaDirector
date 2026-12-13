@@ -42,5 +42,5 @@ internal static class RegistroComandos
         Comandos[typeof(T)] = (s, c, ct) => f(s, (T)c, ct);
 
     public static int Ejecutar(Servicios s, ComandoConsola c, CancellationToken ct) =>
-        Comandos.TryGetValue(c.GetType(), out var f) ? f(s, c, ct) : 2;
+        Comandos.TryGetValue(c.GetType(), out var f) ? f(s, c, ct) : Addons.Anfitrion.Actual?.Ejecutar(s, c, ct) ?? 2;
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using NebulaDirector.App.Addons;
 using NebulaDirector.App.Estado;
 using NebulaDirector.App.Ventana.Asistentes;
 using NebulaDirector.App.Ventana.Controles;
@@ -13,7 +14,7 @@ namespace NebulaDirector.App.Ventana;
 /// Ventana principal tipo gestor de discos: barra de acciones arriba, asistentes y operaciones a la izquierda,
 /// tabla de discos al centro y Mapa de discos abajo. Copia y Clon son asistentes que se abren desde acá.
 /// </summary>
-internal sealed class VentanaPrincipal : Form
+internal sealed class VentanaPrincipal : Form, IContextoVentana
 {
     private readonly Servicios _s;
     private readonly IReadOnlyList<string> _privilegiosFaltantes;
@@ -33,6 +34,8 @@ internal sealed class VentanaPrincipal : Form
     private readonly VistaSalud _salud;
     private readonly VistaSuperficie _superficie;
     private readonly VistaZfsRaid _zfsRaid;
+    private readonly Dictionary<string, IVistaAddon> _vistasAddon = new();
+    private readonly Dictionary<string, AccionAsistenteAddon> _accionesAddon = new();
     private readonly Panel _pie = new() { Height = 36, BackColor = Tema.Superficie };
     private readonly Label _estadoTexto = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label _idiomaEtiqueta = new() { AutoSize = true };
@@ -94,6 +97,7 @@ internal sealed class VentanaPrincipal : Form
         _zfsRaid.PedirBorrarEspacio += p => _ = EjecutarRaidAsync(new OpOperacion(_s, "ui.zfsraid.borrarespacio.titulo", Textos.T("ui.zfsraid.borrarespacio.desc"),
             Textos.T("ui.zfsraid.borrarespacio.sub", p.Name), new OperacionEspacioBorrar(_s.Espacios!, p), 520));
         FormClosing += (_, _) => _superficie.Detener();
+        CrearAddons();
 
         Text = Textos.T("app.titulo");
         Font = new Font(Tema.Familia, 9f);
@@ -163,6 +167,7 @@ internal sealed class VentanaPrincipal : Form
         Controls.Add(_salud);
         Controls.Add(_superficie);
         Controls.Add(_zfsRaid);
+        foreach (var v in _vistasAddon.Values) Controls.Add(v.Control);
         Controls.Add(_panel);
         Controls.Add(_pie);
         Controls.Add(_barra);
@@ -179,6 +184,7 @@ internal sealed class VentanaPrincipal : Form
         if (_privilegiosFaltantes.Count > 0)
             MessageBox.Show(this, Textos.T("priv.faltan", string.Join(", ", _privilegiosFaltantes)), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         await CargarAsync();
+        await AbrirAddonsAsync();
     }
 
     private async Task CargarAsync()
@@ -332,19 +338,79 @@ internal sealed class VentanaPrincipal : Form
 
     // ---------- vistas ----------
 
-    internal enum VistaActiva { Discos, Salud, Superficie, ZfsRaid }
+    internal enum VistaActiva { Discos, Salud, Superficie, ZfsRaid, Addon }
 
-    internal void MostrarVista(VistaActiva v)
+    /// <summary>Con <see cref="VistaActiva.Addon"/>, <paramref name="idAddon"/> dice cuál vista de addon se muestra.</summary>
+    internal void MostrarVista(VistaActiva v, string? idAddon = null)
     {
         _vistaDiscos.Visible = v == VistaActiva.Discos;
         _salud.Visible = v == VistaActiva.Salud;
         _superficie.Visible = v == VistaActiva.Superficie;
         _zfsRaid.Visible = v == VistaActiva.ZfsRaid;
+        foreach (var (id, vista) in _vistasAddon) vista.Control.Visible = v == VistaActiva.Addon && id == idAddon;
     }
 
     internal VistaSalud Salud => _salud;
     internal VistaSuperficie Superficie => _superficie;
     internal VistaZfsRaid ZfsRaid => _zfsRaid;
+    internal IVistaAddon? VistaDeAddon(string id) => _vistasAddon.GetValueOrDefault(id);
+
+    // ---------- addons ----------
+
+    Servicios IContextoVentana.Servicios => _s;
+    IReadOnlyList<DiskView> IContextoVentana.Discos => _estado.Discos;
+    Form IContextoVentana.Ventana => this;
+    void IContextoVentana.VolverADiscos() => MostrarVista(VistaActiva.Discos);
+
+    async Task IContextoVentana.MostrarVistaAsync(string id)
+    {
+        if (!_vistasAddon.TryGetValue(id, out var vista)) return;
+        MostrarVista(VistaActiva.Addon, id);
+        await vista.MostrarAsync();
+    }
+
+    async Task IContextoVentana.MostrarDialogoAsync(Form dialogo)
+    {
+        using (dialogo) dialogo.ShowDialog(this);
+        await CargarAsync();
+    }
+
+    /// <summary>Crea las vistas y acciones que registraron los addons y suma sus botones.</summary>
+    private void CrearAddons()
+    {
+        if (Anfitrion.Actual is not { } host) return;
+        foreach (var v in host.Vistas)
+        {
+            IVistaAddon vista;
+            try { vista = v.Crear(this); }
+            catch (Exception e) { Arranque.Registrar($"no pude crear la vista del addon '{v.Id}': {e.Message}"); continue; }
+            vista.Control.Dock = DockStyle.Fill;
+            vista.Control.Visible = false;
+            _vistasAddon[v.Id] = vista;
+            _barra.AgregarExterna(v.Id, v.ClaveTexto, v.Glifo);
+        }
+        foreach (var a in host.Acciones)
+        {
+            _accionesAddon[a.Id] = a;
+            _panel.AgregarExterna(a.Id, a.ClaveTexto, a.Glifo);
+        }
+        _barra.AccionExternaPedida += id => { if (_vistasAddon.ContainsKey(id)) _ = ((IContextoVentana)this).MostrarVistaAsync(id); };
+        _panel.AccionExternaPedida += async id =>
+        {
+            if (!_accionesAddon.TryGetValue(id, out var a)) return;
+            try { await a.Ejecutar(this); }
+            catch (Exception e) { _estadoTexto.Text = Textos.T("error.generico", e.Message); }
+        };
+    }
+
+    private async Task AbrirAddonsAsync()
+    {
+        foreach (var v in _vistasAddon.Values.ToList())
+        {
+            try { await v.AlAbrirVentanaAsync(); }
+            catch (Exception e) { Arranque.Registrar("falló el arranque de la vista de un addon: " + e.Message); }
+        }
+    }
 
     private async Task MostrarZfsRaidAsync()
     {
@@ -381,7 +447,7 @@ internal sealed class VentanaPrincipal : Form
     private void CambiarIdioma(string codigo)
     {
         if (codigo == Textos.Idioma) return;
-        new ConfigApp { Idioma = codigo }.Guardar();
+        var config = ConfigApp.Cargar(); config.Idioma = codigo; config.Guardar();
         Textos.Establecer(codigo);
         Reiniciar = true;     // Program recrea la ventana con los textos nuevos
         Close();

@@ -1,14 +1,13 @@
 name: release
 
-# Al subir una etiqueta v* (por ejemplo v1.0.0): compila, prueba, publica un solo exe (ReadyToRun + comprimido),
+# Solo manual (workflow_dispatch), build publico sin addon, para verificacion: compila, prueba, publica un solo exe (ReadyToRun + comprimido),
 # arma el instalador (Inno Setup), el zip portable y SHA256SUMS.txt, y crea la Release de GitHub.
 # Firma: el paso de SignPath esta preparado y apagado. Se prende creando la variable de repositorio SIGNPATH_ENABLED=true
 # cuando SignPath Foundation apruebe el proyecto (ver CODE_SIGNING_POLICY.md y docs/EMPAQUETADO.md).
 # Subida opcional a la web por FTPS: solo corre si existen los secrets FTP_HOST, FTP_USER y FTP_PASS.
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write   # crear la Release

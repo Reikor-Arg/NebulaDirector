@@ -28,11 +28,18 @@
     <ApplicationManifest>app.sinadmin.manifest</ApplicationManifest>
   </PropertyGroup>
 
+  <!-- Pins del addon: dotnet publish -p:AddonPins="NebulaDirector.Addon.dll=<sha256>;Dependencia.dll=<sha256>". Sin la propiedad, el programa no carga ningún addon. -->
+  <ItemGroup Condition="'$(AddonPins)' != ''">
+    <AssemblyMetadata Include="AddonPins" Value="$(AddonPins)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\NebulaDirector.Core\NebulaDirector.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="NebulaDirector.Tests" />
+    <InternalsVisibleTo Include="NebulaDirector.Addon" />
+    <InternalsVisibleTo Include="NebulaDirector.Addon.Tests" />
   </ItemGroup>
 </Project>
