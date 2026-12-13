@@ -23,8 +23,8 @@ public sealed class SpacePlanner
     /// </summary>
     public const long ReservePerDisk = 2 * GiB;
     public const int MaxNameLength = 64;
-    /// <summary>Medido en la VM: un espejo de dos copias ocupa en el pool unas 2,5 veces su tamaño (caché de escritura).</summary>
-    public const double MirrorFootprint = 2.5;
+    /// <summary>Reserva por disco de un espejo (medido: 8+12 GiB dan 5 GiB, 6+8 dan 3, 6+8+12 dan 9).</summary>
+    public const long MirrorReservePerDisk = 5 * GiB / 2;
 
     private readonly DiskText _t;
     public SpacePlanner(DiskText t) { _t = t; }
@@ -85,30 +85,31 @@ public sealed class SpacePlanner
 
         foreach (var d in disks) CheckDisk(d);
 
-        // Capacidad: cada disco menos la reserva de metadatos.
-        var sizes = disks.Select(d => Math.Max(0, d.SizeBytes - ReservePerDisk)).OrderBy(x => x).ToList();
-        long raw = sizes.Sum(), biggest = sizes[^1], smallest = sizes[0];
-        if (raw <= 0) throw Err("raid.err.chico");
-
+        // Capacidad, según lo que Windows crea de verdad (VM Pro, New-VirtualDisk -UseMaximumSize, ver validacion-resultados.md):
+        // - Simple y paridad: cada columna entra en un disco distinto y mide GiB enteros: tamaño del disco - 2 GiB, redondeado hacia abajo.
+        //   Con las columnas por defecto (una por disco) manda el disco más chico: 8+12 da 12 GiB, no 16 ni 20.
+        // - Espejo: cada disco aporta tamaño - 2,5 GiB; cada bloque va en `copies` discos distintos y el resultado se redondea a GiB enteros.
         int columns = spec.Resiliency == ResiliencyKind.Parity ? (copies == 2 ? 3 : 7) : 0;
         int parity = copies - 1;
-        long usable; double factor;
-        switch (spec.Resiliency)
+        long raw, usable;
+        if (spec.Resiliency == ResiliencyKind.Mirror)
         {
-            case ResiliencyKind.Mirror:
-                // Cada bloque va en `copies` discos distintos: ni más que raw/copies, ni más que lo que dejan los otros discos al más grande.
-                usable = Math.Min(raw / copies, (raw - biggest) / (copies - 1));
-                factor = copies == 2 ? MirrorFootprint : copies + 0.5;
-                break;
-            case ResiliencyKind.Parity:
-                usable = disks.Count == columns ? smallest * (columns - parity) : raw * (columns - parity) / columns;
-                factor = columns / (double)(columns - parity);
-                break;
-            default:
-                usable = raw; factor = 1;
-                break;
+            var c = disks.Select(d => Math.Max(0, d.SizeBytes - MirrorReservePerDisk)).ToList();
+            raw = c.Sum();
+            long biggest = c.Max();
+            usable = Math.Min(raw / copies, (raw - biggest) / (copies - 1)) / GiB * GiB;
         }
-        long max = Math.Min(usable, (long)(raw / factor)) / Slab * Slab;
+        else
+        {
+            var g = disks.Select(d => Math.Max(0, d.SizeBytes / GiB * GiB - ReservePerDisk)).ToList();
+            raw = g.Sum();
+            long smallest = g.Min();
+            usable = spec.Resiliency == ResiliencyKind.Parity
+                ? (disks.Count == columns ? smallest * (columns - parity) : raw * (columns - parity) / columns)
+                : smallest * disks.Count;
+        }
+        if (raw <= 0 || usable <= 0) throw Err("raid.err.chico");
+        long max = usable / Slab * Slab;
 
         long size;
         var warnings = new List<string>();
@@ -123,7 +124,15 @@ public sealed class SpacePlanner
             if (max < Slab) throw Err("raid.err.chico");
             size = max;
         }
-        long footprint = (long)(size * factor);
+        // Lo que ocupa en el pool (medido): espejo = copias * tamaño + 2,5 GiB; paridad = columnas de datos+paridad + 2,5 GiB;
+        // simple = tamaño + 0,5 GiB por disco usado.
+        long footprint = spec.Resiliency switch
+        {
+            ResiliencyKind.Mirror => copies * size + 5 * GiB / 2,
+            ResiliencyKind.Parity => size * columns / (columns - parity) + 5 * GiB / 2,
+            _ => size + disks.Count * (GiB / 2),
+        };
+        double factor = footprint / (double)size;
 
         if (spec.Resiliency == ResiliencyKind.Mirror)
             warnings.Add(_t("raid.aviso.footprint", Fmt(size), Fmt(footprint), factor.ToString("0.#", CultureInfo.InvariantCulture)));

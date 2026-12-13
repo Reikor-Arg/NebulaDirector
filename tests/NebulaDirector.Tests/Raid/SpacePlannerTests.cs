@@ -29,25 +29,39 @@ public class SpacePlannerTests
         if (min > 1) Assert.StartsWith("raid.err.minimo", Rechazo(k, copies, Enumerable.Repeat(100L, min - 1).ToArray()));
     }
 
-    [Fact]
-    public void EspejoDeOchoYDoceGiBUsaLoQueDejaElMasChico()
+    // Medido en la VM Pro (Windows 11, New-VirtualDisk -UseMaximumSize, Fixed, columnas por defecto). Tamaños en GiB.
+    [Theory]
+    [InlineData(new long[] { 8, 12 }, 12)]
+    [InlineData(new long[] { 6, 8 }, 8)]
+    [InlineData(new long[] { 6, 12 }, 8)]
+    [InlineData(new long[] { 6, 8, 12 }, 12)]
+    public void SimpleCoincideConElMaximoQueCreaWindows(long[] discos, long esperadoGiB)
     {
-        var plan = Plan(ResiliencyKind.Mirror, 0, 8, 12);
-        // En bruto 6 + 10 GB (2 GB de reserva por disco; con 1 GB un espejo de 7 GB no entró en la VM): útil = min(16 / 2, 16 - 10) = 6 GB.
-        Assert.Equal(16 * GiB, plan.RawBytes);
-        Assert.Equal(6 * GiB, plan.UsableBytes);
-        Assert.Equal(6 * GiB, plan.SizeBytes);
+        var plan = Plan(ResiliencyKind.Simple, 0, discos);
+        Assert.Equal(esperadoGiB * GiB, plan.UsableBytes);
+        Assert.Equal(esperadoGiB * GiB, plan.SizeBytes);
+    }
+
+    [Theory]
+    [InlineData(new long[] { 8, 12 }, 5)]
+    [InlineData(new long[] { 6, 8 }, 3)]
+    [InlineData(new long[] { 6, 12 }, 3)]
+    [InlineData(new long[] { 6, 8, 12 }, 9)]
+    public void EspejoCoincideConElMaximoQueCreaWindows(long[] discos, long esperadoGiB)
+    {
+        var plan = Plan(ResiliencyKind.Mirror, 0, discos);
+        Assert.Equal(esperadoGiB * GiB, plan.UsableBytes);
+        Assert.Equal(esperadoGiB * GiB, plan.SizeBytes);
         Assert.Equal(2, plan.DataCopies);
     }
 
     [Fact]
-    public void EspejoAvisaDelFootprintDeDosCincoVeces()
+    public void EspejoAvisaDelFootprintMedido()
     {
-        var plan = Plan(ResiliencyKind.Mirror, 0, 100, 100);
+        // 8 + 12 GiB: Windows ocupa 12,5 GiB en el pool para un espejo de 5 GiB (2 copias + 2,5 GiB de reserva).
+        var plan = Plan(ResiliencyKind.Mirror, 0, 8, 12);
         Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.footprint"));
-        Assert.Equal((long)(plan.SizeBytes * 2.5), plan.FootprintBytes);
-        // Con footprint 2,5x el tamaño máximo es el 40 % del bruto, no el 50 %.
-        Assert.True(plan.SizeBytes <= (long)(plan.RawBytes / 2.5));
+        Assert.Equal(12 * GiB + GiB / 2, plan.FootprintBytes);
         Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.estimado"));
     }
 
@@ -58,6 +72,7 @@ public class SpacePlannerTests
         Assert.Equal(3, plan.Columns);
         Assert.Equal(2, plan.DataCopies);
         Assert.Equal(8 * GiB, plan.UsableBytes);   // 4 GB del más chico * (3 - 1); con 10 GB CreateVirtualDisk falló en la VM
+        Assert.Equal(14 * GiB + GiB / 2, plan.FootprintBytes);   // medido: 3 columnas de 4 GiB + 2,5 GiB
         Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.desparejos"));
     }
 
@@ -71,20 +86,19 @@ public class SpacePlannerTests
     }
 
     [Fact]
-    public void SimpleUsaTodoSinFootprintExtra()
+    public void SimpleOcupaElTamanoMasMediaGiBPorDiscoUsado()
     {
-        var plan = Plan(ResiliencyKind.Simple, 0, 10, 20);
-        Assert.Equal(26 * GiB, plan.UsableBytes);
-        Assert.Equal(plan.SizeBytes, plan.FootprintBytes);
+        var plan = Plan(ResiliencyKind.Simple, 0, 8, 12);
+        Assert.Equal(13 * GiB, plan.FootprintBytes);   // medido: 12 GiB + 0,5 GiB por cada uno de los 2 discos
         Assert.DoesNotContain(plan.Warnings, w => w.StartsWith("raid.aviso.footprint"));
     }
 
     [Fact]
     public void ElTamanoPedidoQueNoEntraSeRechazaPeroConThinSeAcepta()
     {
-        Assert.StartsWith("raid.err.tamano.mayor", Rechazo(ResiliencyKind.Mirror, 0, new[] { 100L, 100 }, size: 90 * GiB));
-        var plan = P.Plan(new SpaceSpec("E", ResiliencyKind.Mirror, 90 * GiB, true), new[] { Disk(1, 100), Disk(2, 100) });
-        Assert.Equal(90 * GiB, plan.SizeBytes);
+        Assert.StartsWith("raid.err.tamano.mayor", Rechazo(ResiliencyKind.Mirror, 0, new[] { 100L, 100 }, size: 99 * GiB));
+        var plan = P.Plan(new SpaceSpec("E", ResiliencyKind.Mirror, 99 * GiB, true), new[] { Disk(1, 100), Disk(2, 100) });
+        Assert.Equal(99 * GiB, plan.SizeBytes);
         Assert.Contains(plan.Warnings, w => w.StartsWith("raid.aviso.thin"));
     }
 

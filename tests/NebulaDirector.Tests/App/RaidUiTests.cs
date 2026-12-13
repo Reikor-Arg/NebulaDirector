@@ -171,7 +171,7 @@ public class RaidUiTests
         var spec = new SpaceSpec("Fotos", ResiliencyKind.Mirror, null, false, 0, VolumeFileSystem.Ntfs, 'P');
         var op = new OperacionEspacioCrear(esp, spec, miembros);
         var plan = await op.PlanearAsync();
-        Assert.Contains(plan.Avisos, a => a.Contains("2,5") || a.Contains("2.5"));
+        Assert.Contains(plan.Avisos, a => a.StartsWith("En espejo"));
         Assert.Contains(plan.Pasos, p => p.Contains("WX21D9876543"));
         Assert.True(plan.Destructivo);
         Assert.True((await op.AplicarAsync(new ProgresoAcumulado(), CancellationToken.None)).Ok);
