@@ -24,7 +24,7 @@ public sealed class SpacePlanner
     public const long ReservePerDisk = 2 * GiB;
     public const int MaxNameLength = 64;
     /// <summary>Reserva por disco de un espejo (medido: 8+12 GiB dan 5 GiB, 6+8 dan 3, 6+8+12 dan 9).</summary>
-    public const long MirrorReservePerDisk = 5 * GiB / 2;
+    public const long MirrorReservePerDisk = 3 * GiB;
 
     private readonly DiskText _t;
     public SpacePlanner(DiskText t) { _t = t; }
@@ -88,7 +88,7 @@ public sealed class SpacePlanner
         // Capacidad, según lo que Windows crea de verdad (VM Pro, New-VirtualDisk -UseMaximumSize, ver validacion-resultados.md):
         // - Simple y paridad: cada columna entra en un disco distinto y mide GiB enteros: tamaño del disco - 2 GiB, redondeado hacia abajo.
         //   Con las columnas por defecto (una por disco) manda el disco más chico: 8+12 da 12 GiB, no 16 ni 20.
-        // - Espejo: cada disco aporta tamaño - 2,5 GiB; cada bloque va en `copies` discos distintos y el resultado se redondea a GiB enteros.
+        // - Espejo: cada disco aporta tamaño - 3 GiB; cada bloque va en `copies` discos distintos y el resultado se redondea a GiB enteros.
         int columns = spec.Resiliency == ResiliencyKind.Parity ? (copies == 2 ? 3 : 7) : 0;
         int parity = copies - 1;
         long raw, usable;

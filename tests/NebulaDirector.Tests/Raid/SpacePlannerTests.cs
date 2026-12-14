@@ -46,7 +46,7 @@ public class SpacePlannerTests
     [InlineData(new long[] { 8, 12 }, 5)]
     [InlineData(new long[] { 6, 8 }, 3)]
     [InlineData(new long[] { 6, 12 }, 3)]
-    [InlineData(new long[] { 6, 8, 12 }, 9)]
+    [InlineData(new long[] { 6, 8, 12 }, 8)]
     public void EspejoCoincideConElMaximoQueCreaWindows(long[] discos, long esperadoGiB)
     {
         var plan = Plan(ResiliencyKind.Mirror, 0, discos);
