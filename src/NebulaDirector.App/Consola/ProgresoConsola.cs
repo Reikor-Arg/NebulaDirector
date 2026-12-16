@@ -11,6 +11,10 @@ internal sealed class ProgresoConsola : IProgressSink
     private readonly object _lock = new();
     private int _largoLinea;
     private long _ultimo;
+    private readonly bool _sinErrores;
+
+    /// <param name="sinErrores">No escribe las líneas [Error]: el que llama muestra el motivo en el resumen final.</param>
+    public ProgresoConsola(bool sinErrores = false) { _sinErrores = sinErrores; }
 
     public void Report(ProgressInfo p)
     {
@@ -27,6 +31,7 @@ internal sealed class ProgresoConsola : IProgressSink
 
     public void Log(LogLevel level, string message)
     {
+        if (_sinErrores && level == LogLevel.Error) return;
         lock (_lock)
         {
             Limpiar();

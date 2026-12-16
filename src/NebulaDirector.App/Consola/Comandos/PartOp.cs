@@ -41,13 +41,16 @@ internal static class PartOp
                 }
             }
 
-            var progreso = new ProgresoConsola();
+            var progreso = new ProgresoConsola(sinErrores: true);
             var informe = ops.ApplyAsync(plan, progreso, ct).GetAwaiter().GetResult();
             progreso.Terminar();
             o.WriteLine(Operaciones.Resumen(informe));
-            foreach (var l in Operaciones.Fallas(informe)) e.WriteLine("  " + l);
-            if (!informe.Aborted) o.WriteLine(Textos.T("discos.cli.hecho"));
-            else e.WriteLine(informe.AbortReason);
+            // Abortada: el motivo ya va en el resumen ("Operación abortada: ...") y en la falla; no se repite.
+            if (!informe.Aborted)
+            {
+                foreach (var l in Operaciones.Fallas(informe)) e.WriteLine("  " + l);
+                o.WriteLine(Textos.T("discos.cli.hecho"));
+            }
             return informe.Aborted ? 2 : Operaciones.CodigoSalida(informe);
         }
         catch (InvalidOperationException ex) { e.WriteLine(ex.Message); return 2; }

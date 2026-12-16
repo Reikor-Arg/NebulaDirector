@@ -85,6 +85,7 @@ public class ConsolaPartTests
         public List<DiskOpRequest> Planned { get; } = new();
         public int Applied { get; private set; }
         public bool Destructive { get; set; }
+        public string? AbortarCon { get; set; }
         public DiskOpPlan Plan(DiskOpRequest request)
         {
             Planned.Add(request);
@@ -93,7 +94,13 @@ public class ConsolaPartTests
         public Task<Report> ApplyAsync(DiskOpPlan plan, IProgressSink progress, CancellationToken ct)
         {
             Applied++;
-            return Task.FromResult(new Report { Operation = "x", Source = "", Destination = "" });
+            var rep = new Report { Operation = "x", Source = "", Destination = "" };
+            if (AbortarCon is not null)
+            {
+                rep.Aborted = true; rep.AbortReason = AbortarCon;
+                rep.Add(new ReportEntry("resumen", ReportStatus.Failed, AbortarCon));
+            }
+            return Task.FromResult(rep);
         }
     }
 
@@ -160,6 +167,17 @@ public class ConsolaPartTests
         // Si no hay hueco que entre, avisa.
         var r3 = Run((ComandoPartOp)Ok("create", "5", "--length", "500G"), false);
         Assert.Equal(2, r3.Code);
+    }
+
+    [Fact]
+    public void UnaOperacionAbortadaMuestraElMotivoUnaSolaVez()
+    {
+        var layout = new FakeLayout { Disks = { DataDisk() } };
+        var ops = new FakeOps { AbortarCon = "MOTIVO-UNICO" };
+        var o = new StringWriter(); var e = new StringWriter();
+        var code = PartOp.Ejecutar(layout, ops, (ComandoPartOp)Ok("active", "5", "1"), o, e, CancellationToken.None);
+        Assert.Equal(2, code);
+        Assert.Equal(1, Regex.Matches(o.ToString() + e.ToString(), "MOTIVO-UNICO").Count);
     }
 
     [Fact]
