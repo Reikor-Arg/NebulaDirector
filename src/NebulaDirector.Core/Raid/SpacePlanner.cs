@@ -25,6 +25,10 @@ public sealed class SpacePlanner
     public const int MaxNameLength = 64;
     /// <summary>Reserva por disco de un espejo (medido: 8+12 GiB dan 5 GiB, 6+8 dan 3, 6+8+12 dan 9).</summary>
     public const long MirrorReservePerDisk = 3 * GiB;
+    /// <summary>Reserva por disco de una paridad simple (medido en la VM: 3 columnas con 3 a 7 discos desparejos, 10 de 10 coinciden).</summary>
+    public const long ParityReservePerDisk = 7 * GiB / 4;
+    /// <summary>Reserva por disco de la doble paridad (medido: 7 discos de 5 a 12 GiB dan 15 GiB).</summary>
+    public const long DualParityReservePerDisk = 2 * GiB;
 
     private readonly DiskText _t;
     public SpacePlanner(DiskText t) { _t = t; }
@@ -99,14 +103,19 @@ public sealed class SpacePlanner
             long biggest = c.Max();
             usable = Math.Min(raw / copies, (raw - biggest) / (copies - 1)) / GiB * GiB;
         }
+        else if (spec.Resiliency == ResiliencyKind.Parity)
+        {
+            // Cada columna va a un disco distinto: un disco no puede tener mas de 1/(columnas de datos) de lo escrito.
+            long reserve = parity == 1 ? ParityReservePerDisk : DualParityReservePerDisk;
+            var u = disks.Select(d => Math.Max(0, d.SizeBytes - reserve)).ToList();
+            raw = u.Sum();
+            usable = ParityUsable(u, columns, parity);
+        }
         else
         {
             var g = disks.Select(d => Math.Max(0, d.SizeBytes / GiB * GiB - ReservePerDisk)).ToList();
             raw = g.Sum();
-            long smallest = g.Min();
-            usable = spec.Resiliency == ResiliencyKind.Parity
-                ? (disks.Count == columns ? smallest * (columns - parity) : raw * (columns - parity) / columns)
-                : smallest * disks.Count;
+            usable = g.Min() * disks.Count;
         }
         if (raw <= 0 || usable <= 0) throw Err("raid.err.chico");
         long max = usable / Slab * Slab;
@@ -129,8 +138,8 @@ public sealed class SpacePlanner
         long footprint = spec.Resiliency switch
         {
             ResiliencyKind.Mirror => copies * size + 5 * GiB / 2,
-            ResiliencyKind.Parity => size * columns / (columns - parity) + 5 * GiB / 2,
-            _ => size + disks.Count * (GiB / 2),
+            ResiliencyKind.Parity => size * columns / (columns - parity) + (parity == 1 ? 5 * GiB / 2 : 15 * GiB / 4),
+            _ => size + disks.Count * (disks.Count <= 3 ? GiB / 2 : GiB / 4),   // medido: 0,5 GiB por disco con 2-3 discos, 0,25 con 4-5
         };
         double factor = footprint / (double)size;
 
@@ -142,6 +151,22 @@ public sealed class SpacePlanner
             warnings.Add(_t("raid.aviso.desparejos", Fmt(usable), Fmt(raw)));
         warnings.Add(_t("raid.aviso.estimado"));
         return new SpacePlan(spec, copies, columns, raw, usable, size, footprint, warnings);
+    }
+
+    /// <summary>
+    /// Datos maximos (GiB enteros, multiplo de las columnas de datos) de una paridad: el mayor c (parte de cada columna) con
+    /// suma(min(u_i, c)) &gt;= columnas * c, porque cada disco aporta a lo sumo c y hacen falta `columnas` discos por franja.
+    /// </summary>
+    private static long ParityUsable(IReadOnlyList<long> u, int columns, int parity)
+    {
+        int dataCols = columns - parity;
+        long lo = 0, hi = u.Sum() / GiB;   // datos en GiB
+        while (lo < hi)
+        {
+            long mid = (lo + hi + 1) / 2, d = mid * GiB;   // c = d / dataCols; se compara multiplicado por dataCols para no perder bytes
+            if (u.Sum(x => Math.Min(x * dataCols, d)) >= d * columns) lo = mid; else hi = mid - 1;
+        }
+        return lo / dataCols * dataCols * GiB;
     }
 
     public string Describe(ResiliencyKind k, int copies) => (k, copies) switch

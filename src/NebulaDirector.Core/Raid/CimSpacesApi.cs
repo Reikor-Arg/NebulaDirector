@@ -225,9 +225,9 @@ public sealed class CimSpacesApi : ISpacesApi
         if (resiliency == ResiliencyKind.Parity) args.Add(("NumberOfColumns", (ushort)columns));
         var resName = (string)args[2].Item2;
 
-        // Un disco Fixed no puede pasar de lo que Windows dice que soporta este pool para esa resiliencia (el cálculo propio es una estimación).
+        // Se pide el tamaño del plan: GetSupportedSize es conservador (paridad con 4 discos: 16 GiB y Windows crea 18) y si no entra
+        // el reintento de abajo baja al máximo que informa Windows.
         long size = sizeBytes;
-        if (!thin && SupportedMax(p, resName) is { } max0 && max0 > 0 && max0 < size) size = RoundDown(max0);
         for (int attempt = 0; ; attempt++)
         {
             args[1] = ("Size", (ulong)size);

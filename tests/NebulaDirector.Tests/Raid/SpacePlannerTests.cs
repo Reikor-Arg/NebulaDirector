@@ -93,6 +93,56 @@ public class SpacePlannerTests
         Assert.DoesNotContain(plan.Warnings, w => w.StartsWith("raid.aviso.footprint"));
     }
 
+
+    // Medido en la VM Pro (2026-12-16, New-VirtualDisk Fixed, 3 columnas, redundancia 1): con 4+ discos el maximo sale de repartir
+    // las columnas entre discos de distinto tamano (cada disco aporta tamano - 1,75 GiB y no puede tener mas de 1/2 de los datos).
+    [Theory]
+    [InlineData(new long[] { 6, 8, 10, 12 }, 18, 29.5)]
+    [InlineData(new long[] { 5, 7, 9, 12 }, 14, 23.5)]
+    [InlineData(new long[] { 7, 9, 10, 12 }, 20, 32.5)]
+    [InlineData(new long[] { 5, 6, 7, 8 }, 12, 20.5)]
+    [InlineData(new long[] { 5, 7, 8, 10, 12 }, 22, 35.5)]
+    [InlineData(new long[] { 6, 7, 9, 10, 12 }, 22, 35.5)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9 }, 16, 26.5)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9, 10 }, 22, 35.5)]
+    public void ParidadConCuatroOMasDiscosCoincideConElMaximoQueCreaWindows(long[] discos, long esperadoGiB, double footprintGiB)
+    {
+        var plan = Plan(ResiliencyKind.Parity, 0, discos);
+        Assert.Equal(esperadoGiB * GiB, plan.UsableBytes);
+        Assert.Equal(esperadoGiB * GiB, plan.SizeBytes);
+        Assert.Equal(3, plan.Columns);
+        Assert.Equal((long)(footprintGiB * GiB), plan.FootprintBytes);
+    }
+
+    [Fact]
+    public void DobleParidadConSieteDiscosDesparejosCoincideConWindows()
+    {
+        // 5+6+7+8+9+10+12 GiB: Windows crea 15 GiB (7 columnas, footprint 24,75 GiB).
+        var plan = Plan(ResiliencyKind.Parity, 3, 5, 6, 7, 8, 9, 10, 12);
+        Assert.Equal(15 * GiB, plan.SizeBytes);
+        Assert.Equal(7, plan.Columns);
+        Assert.Equal(24 * GiB + 3 * GiB / 4, plan.FootprintBytes);
+    }
+
+    // Medido: con 4 o 5 columnas Windows reserva 0,25 GiB por disco (con 2 o 3 discos, 0,5).
+    [Theory]
+    [InlineData(new long[] { 6, 8, 10, 12 }, 16, 17.0)]
+    [InlineData(new long[] { 5, 7, 9, 12 }, 12, 13.0)]
+    [InlineData(new long[] { 5, 6, 7, 8, 12 }, 15, 16.25)]
+    [InlineData(new long[] { 6, 8, 9, 10, 12 }, 20, 21.25)]
+    public void SimpleConCuatroOCincoDiscosCoincideConWindows(long[] discos, long esperadoGiB, double footprintGiB)
+    {
+        var plan = Plan(ResiliencyKind.Simple, 0, discos);
+        Assert.Equal(esperadoGiB * GiB, plan.SizeBytes);
+        Assert.Equal((long)(footprintGiB * GiB), plan.FootprintBytes);
+    }
+
+    [Fact]
+    public void ParidadConSieteDiscosDesparejosCoincideConElMaximoDeWindows()
+    {
+        // 5+6+7+8+9+10+12 GiB, 3 columnas: Windows crea 28 GiB (footprint 45,5: aca reserva 3,5 GiB y no 2,5; no se modela).
+        Assert.Equal(28 * GiB, Plan(ResiliencyKind.Parity, 0, 5, 6, 7, 8, 9, 10, 12).SizeBytes);
+    }
     [Fact]
     public void ElTamanoPedidoQueNoEntraSeRechazaPeroConThinSeAcepta()
     {
