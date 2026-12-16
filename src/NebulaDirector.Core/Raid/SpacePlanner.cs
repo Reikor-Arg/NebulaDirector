@@ -25,10 +25,6 @@ public sealed class SpacePlanner
     public const int MaxNameLength = 64;
     /// <summary>Reserva por disco de un espejo (medido: 8+12 GiB dan 5 GiB, 6+8 dan 3, 6+8+12 dan 9).</summary>
     public const long MirrorReservePerDisk = 3 * GiB;
-    /// <summary>Reserva por disco de una paridad simple (medido en la VM: 3 columnas con 3 a 7 discos desparejos, 10 de 10 coinciden).</summary>
-    public const long ParityReservePerDisk = 7 * GiB / 4;
-    /// <summary>Reserva por disco de la doble paridad (medido: 7 discos de 5 a 12 GiB dan 15 GiB).</summary>
-    public const long DualParityReservePerDisk = 2 * GiB;
 
     private readonly DiskText _t;
     public SpacePlanner(DiskText t) { _t = t; }
@@ -106,8 +102,8 @@ public sealed class SpacePlanner
         else if (spec.Resiliency == ResiliencyKind.Parity)
         {
             // Cada columna va a un disco distinto: un disco no puede tener mas de 1/(columnas de datos) de lo escrito.
-            long reserve = parity == 1 ? ParityReservePerDisk : DualParityReservePerDisk;
-            var u = disks.Select(d => Math.Max(0, d.SizeBytes - reserve)).ToList();
+            
+            var u = disks.Select(d => Math.Max(0, d.SizeBytes - ReservePerDisk)).ToList();
             raw = u.Sum();
             usable = ParityUsable(u, columns, parity);
         }

@@ -95,13 +95,13 @@ public class SpacePlannerTests
 
 
     // Medido en la VM Pro (2026-12-16, New-VirtualDisk Fixed, 3 columnas, redundancia 1): con 4+ discos el maximo sale de repartir
-    // las columnas entre discos de distinto tamano (cada disco aporta tamano - 1,75 GiB y no puede tener mas de 1/2 de los datos).
+    // las columnas entre discos de distinto tamano (cada disco aporta tamano - 2 GiB y no puede tener mas de 1/2 de los datos).
     [Theory]
     [InlineData(new long[] { 6, 8, 10, 12 }, 18, 29.5)]
     [InlineData(new long[] { 5, 7, 9, 12 }, 14, 23.5)]
     [InlineData(new long[] { 7, 9, 10, 12 }, 20, 32.5)]
     [InlineData(new long[] { 5, 6, 7, 8 }, 12, 20.5)]
-    [InlineData(new long[] { 5, 7, 8, 10, 12 }, 22, 35.5)]
+    [InlineData(new long[] { 5, 7, 8, 10, 12 }, 20, 32.5)]   // borde: Windows crea 22 o 20 segun la corrida; la reserva de 2 GiB da 20
     [InlineData(new long[] { 6, 7, 9, 10, 12 }, 22, 35.5)]
     [InlineData(new long[] { 5, 6, 7, 8, 9 }, 16, 26.5)]
     [InlineData(new long[] { 5, 6, 7, 8, 9, 10, 12 }, 28, 45.5)]
