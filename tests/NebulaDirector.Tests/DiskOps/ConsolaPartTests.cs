@@ -177,7 +177,7 @@ public class ConsolaPartTests
         var o = new StringWriter(); var e = new StringWriter();
         var code = PartOp.Ejecutar(layout, ops, (ComandoPartOp)Ok("active", "5", "1"), o, e, CancellationToken.None);
         Assert.Equal(2, code);
-        Assert.Equal(1, Regex.Matches(o.ToString() + e.ToString(), "MOTIVO-UNICO").Count);
+        Assert.Single(Regex.Matches(o.ToString() + e.ToString(), "MOTIVO-UNICO"));
     }
 
     [Fact]

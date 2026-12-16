@@ -32,10 +32,20 @@ public class EstadoTests
     {
         var s = Elegir(Discos(), 0);
         Assert.Equal(Motivo.Sistema, A(s, AccionId.DiscoLimpiar).NoDisponible);
-        Assert.Equal(Motivo.Sistema, A(s, AccionId.DiscoConvertirEstilo).NoDisponible);
         Assert.Equal(Motivo.Sistema, A(s, AccionId.AsistenteZfs).NoDisponible);
         Assert.True(A(s, AccionId.DiscoSalud).Habilitada);
         Assert.True(A(s, AccionId.DiscoSuperficie).Habilitada);
+    }
+
+    [Fact]
+    public void ElDiscoDeSistemaMbrSePuedeConvertirAGptConMbr2gpt()
+    {
+        // MBR -> GPT del disco de sistema (el planificador lo hace con mbr2gpt); el de sistema ya en GPT no tiene conversion posible.
+        Assert.True(A(Elegir(Discos(), 0), AccionId.DiscoConvertirEstilo).Habilitada);
+        var gpt = Discos()[0];
+        gpt = gpt with { Disk = gpt.Disk with { Style = PartitionStyleKind.Gpt } };
+        var e = new EstadoDiscos(); e.Cargar(new[] { gpt }); e.Seleccionar(new ElementoRef(0, null, null));
+        Assert.Equal(Motivo.Sistema, A(e.Seleccion, AccionId.DiscoConvertirEstilo).NoDisponible);
     }
 
     [Fact]

@@ -34,7 +34,7 @@ public static class AccionesDisponibles
             new(AccionId.AsistenteAchicarWindows, GrupoAccion.Asistentes, null),   // busca la partición de Windows solo
         };
         lista.Add(D(AccionId.DiscoInicializar, s, Inicializar(s)));
-        lista.Add(D(AccionId.DiscoConvertirEstilo, s, Destructiva(s) ?? (s.Disco?.Disk.Style == PartitionStyleKind.Raw ? Motivo.NoAplica : null)));
+        lista.Add(D(AccionId.DiscoConvertirEstilo, s, Convertir(s)));
         lista.Add(D(AccionId.DiscoLimpiar, s, Destructiva(s)));
         lista.Add(D(AccionId.DiscoSalud, s, null));
         lista.Add(D(AccionId.DiscoSuperficie, s, null));
@@ -69,6 +69,16 @@ public static class AccionesDisponibles
         if (s.Disco is not { } d) return null;
         if (d.Disk.IsBoot || d.Disk.IsSystem) return Motivo.Sistema;
         return Marcas(d.Marks);
+    }
+
+    /// <summary>Convertir MBR/GPT: en un disco vacio y, en el disco de sistema, solo MBR a GPT (con mbr2gpt; el planificador valida el resto).</summary>
+    private static Motivo? Convertir(Seleccion s)
+    {
+        if (s.Disco is not { } d) return null;
+        if (d.Disk.Style == PartitionStyleKind.Raw) return Motivo.NoAplica;
+        if ((d.Disk.IsBoot || d.Disk.IsSystem) && d.Disk.Style == PartitionStyleKind.Mbr)
+            return Marcas(d.Marks & ~LayoutMarks.System);
+        return Destructiva(s);
     }
 
     private static Motivo? Inicializar(Seleccion s)
