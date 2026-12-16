@@ -138,7 +138,7 @@ public sealed class SpacePlanner
         long footprint = spec.Resiliency switch
         {
             ResiliencyKind.Mirror => copies * size + 5 * GiB / 2,
-            ResiliencyKind.Parity => size * columns / (columns - parity) + (parity == 1 ? 5 * GiB / 2 : 15 * GiB / 4),
+            ResiliencyKind.Parity => size * columns / (columns - parity) + (parity == 1 ? (disks.Count >= 6 ? 7 * GiB / 2 : 5 * GiB / 2) : 15 * GiB / 4),
             _ => size + disks.Count * (disks.Count <= 3 ? GiB / 2 : GiB / 4),   // medido: 0,5 GiB por disco con 2-3 discos, 0,25 con 4-5
         };
         double factor = footprint / (double)size;

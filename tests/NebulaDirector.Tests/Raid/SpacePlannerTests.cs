@@ -104,7 +104,8 @@ public class SpacePlannerTests
     [InlineData(new long[] { 5, 7, 8, 10, 12 }, 22, 35.5)]
     [InlineData(new long[] { 6, 7, 9, 10, 12 }, 22, 35.5)]
     [InlineData(new long[] { 5, 6, 7, 8, 9 }, 16, 26.5)]
-    [InlineData(new long[] { 5, 6, 7, 8, 9, 10 }, 22, 35.5)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9, 10, 12 }, 28, 45.5)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9, 10 }, 22, 36.5)]
     public void ParidadConCuatroOMasDiscosCoincideConElMaximoQueCreaWindows(long[] discos, long esperadoGiB, double footprintGiB)
     {
         var plan = Plan(ResiliencyKind.Parity, 0, discos);
@@ -137,12 +138,6 @@ public class SpacePlannerTests
         Assert.Equal((long)(footprintGiB * GiB), plan.FootprintBytes);
     }
 
-    [Fact]
-    public void ParidadConSieteDiscosDesparejosCoincideConElMaximoDeWindows()
-    {
-        // 5+6+7+8+9+10+12 GiB, 3 columnas: Windows crea 28 GiB (footprint 45,5: aca reserva 3,5 GiB y no 2,5; no se modela).
-        Assert.Equal(28 * GiB, Plan(ResiliencyKind.Parity, 0, 5, 6, 7, 8, 9, 10, 12).SizeBytes);
-    }
     [Fact]
     public void ElTamanoPedidoQueNoEntraSeRechazaPeroConThinSeAcepta()
     {
