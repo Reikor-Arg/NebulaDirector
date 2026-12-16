@@ -316,7 +316,10 @@ public sealed class DiskOpsPlanner
         RejectProtected(dv, allowSystem: true);
         warnings.Add(_t("discos.aviso.mbr2gpt.uefi"));
         warnings.Add(_t("discos.aviso.mbr2gpt.bitlocker"));
-        if (dv.Marks.HasFlag(LayoutMarks.BitLocker)) throw Err("discos.err.convertir.bitlocker", d.Number);
+        // BitLocker con la protección activa no: hay que suspenderla o descifrar. Suspendida sí (mbr2gpt la convierte y BitLocker sigue sano).
+        var conBitLocker = dv.Partitions.Where(p => p.Marks.HasFlag(LayoutMarks.BitLocker)).ToList();
+        if (conBitLocker.Any(p => !p.Marks.HasFlag(LayoutMarks.BitLockerSuspended))) throw Err("discos.err.convertir.bitlocker", d.Number);
+        if (conBitLocker.Count > 0) warnings.Add(_t("discos.aviso.mbr2gpt.bitlocker.suspendido"));
         // La GPT secundaria ocupa los ultimos 33 sectores: si una particion llega hasta ahi, mbr2gpt falla.
         long fin = d.Partitions.Count == 0 ? 0 : d.Partitions.Max(p => p.Offset + p.Length);
         if (d.SizeBytes - fin < 33L * d.LogicalSectorSize) throw Err("discos.err.convertir.sinfinal", d.Number);

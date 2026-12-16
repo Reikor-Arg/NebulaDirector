@@ -99,7 +99,8 @@
   <data name="discos.err.convertir.gptmbr" xml:space="preserve"><value>El disco {0} tiene particiones: GPT a MBR con datos no se hace en el lugar. Usá el Clon con --convert mbr.</value></data>
   <data name="discos.err.convertir.datos" xml:space="preserve"><value>El disco {0} tiene particiones y no es el del sistema: usá el Clon con --convert gpt.</value></data>
   <data name="discos.err.convertir.sinfinal" xml:space="preserve"><value>El disco {0} tiene una partición que llega hasta el final: la tabla GPT necesita al menos 33 sectores (16,5 KB) libres al final del disco. Achicá la última partición y volvé a intentar.</value></data>
-  <data name="discos.err.convertir.bitlocker" xml:space="preserve"><value>El disco {0} tiene BitLocker: descifralo o suspendelo antes de convertir.</value></data>
+  <data name="discos.aviso.mbr2gpt.bitlocker.suspendido" xml:space="preserve"><value>BitLocker está suspendido: después de arrancar en UEFI reanudalo (manage-bde -protectors -enable C:).</value></data>
+  <data name="discos.err.convertir.bitlocker" xml:space="preserve"><value>El disco {0} tiene BitLocker con la protección activa: suspendela (manage-bde -protectors -disable C:) o descifralo antes de convertir.</value></data>
   <data name="discos.err.activa.mbr" xml:space="preserve"><value>El disco {0} no es MBR: solo MBR tiene partición activa.</value></data>
   <data name="discos.err.activa.ya" xml:space="preserve"><value>La partición {0} ya es la activa.</value></data>
   <data name="discos.err.activa.tipo" xml:space="preserve"><value>La partición {0} no es una partición de datos primaria.</value></data>

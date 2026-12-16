@@ -20,6 +20,16 @@ public class LayoutTests
     }
 
     [Fact]
+    public void ElVolumenBitLockerSuspendidoLlevaLaMarcaPropia()
+    {
+        var bl = Part(1, 1, 100, "C");
+        var disk = DataDisk(parts: new[] { bl });
+        var facts = new LayoutFacts { BitLockerVolumes = { bl.VolumePath! }, BitLockerSuspendedVolumes = { bl.VolumePath! } };
+        var m = LayoutBuilder.Build(new[] { disk }, facts).Single().Partitions.Single().Marks;
+        Assert.True(m.HasFlag(LayoutMarks.BitLocker) && m.HasFlag(LayoutMarks.BitLockerSuspended));
+    }
+
+    [Fact]
     public void MarcaSistemaPagefileDinamicoZfsPoolYBitLocker()
     {
         var bl = Part(3, 100, 10, "G");
@@ -34,6 +44,7 @@ public class LayoutTests
         Assert.True(M(1).HasFlag(LayoutMarks.System));
         Assert.True(M(2).HasFlag(LayoutMarks.System));
         Assert.True(M(3).HasFlag(LayoutMarks.BitLocker));
+        Assert.False(M(3).HasFlag(LayoutMarks.BitLockerSuspended));
         Assert.True(M(4).HasFlag(LayoutMarks.Dynamic));
         Assert.True(M(5).HasFlag(LayoutMarks.ZfsMember));
         Assert.True(M(6).HasFlag(LayoutMarks.PoolMember));

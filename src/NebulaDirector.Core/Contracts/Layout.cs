@@ -13,6 +13,7 @@ public enum LayoutMarks
     ZfsMember = 4,      // miembro de un pool ZFS
     BitLocker = 8,
     System = 16,        // arranque, sistema o pagefile
+    BitLockerSuspended = 32,   // junto con BitLocker: el volumen está cifrado pero con la protección suspendida
 }
 
 /// <summary>Tramo de disco sin partición (sin asignar).</summary>

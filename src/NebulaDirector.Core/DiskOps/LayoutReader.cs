@@ -19,6 +19,8 @@ public sealed class LayoutFacts
     public HashSet<char> PagefileLetters { get; init; } = new();
     public char? SystemLetter { get; init; }
     public HashSet<string> BitLockerVolumes { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Los de BitLockerVolumes con la protección apagada (suspendida): cifrados, pero el arranque no pide clave.</summary>
+    public HashSet<string> BitLockerSuspendedVolumes { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<int> PoolDisks { get; init; } = new();
     /// <summary>Discos que Get-Disk/MSFT_Disk no lista: los dinámicos. Se muestran con la marca Dinámico, sin poder operarlos.</summary>
     public List<DynamicDiskFact> DynamicDisks { get; init; } = new();
@@ -73,7 +75,11 @@ public static class LayoutBuilder
         if (IsDynamic(p)) marks |= LayoutMarks.Dynamic;
         if (kind == PartitionKind.Zfs) marks |= LayoutMarks.ZfsMember;
         if (p.GptType == GptStorageSpaces) marks |= LayoutMarks.PoolMember;
-        if (p.VolumePath is { } v && facts.BitLockerVolumes.Contains(v)) marks |= LayoutMarks.BitLocker;
+        if (p.VolumePath is { } v && facts.BitLockerVolumes.Contains(v))
+        {
+            marks |= LayoutMarks.BitLocker;
+            if (facts.BitLockerSuspendedVolumes.Contains(v)) marks |= LayoutMarks.BitLockerSuspended;
+        }
         return marks;
     }
 
@@ -195,7 +201,13 @@ public sealed class LayoutReader : IDiskLayout
                 {
                     var prm = v.GetMethodParameters("GetConversionStatus"); prm["PrecisionFactor"] = 0u;
                     var r = v.InvokeMethod("GetConversionStatus", prm, null);
-                    if (r?["ConversionStatus"] is { } st && Convert.ToUInt32(st) != 0 && v["DeviceID"] is string id) facts.BitLockerVolumes.Add(id);
+                    if (r?["ConversionStatus"] is { } st && Convert.ToUInt32(st) != 0 && v["DeviceID"] is string id)
+                    {
+                        facts.BitLockerVolumes.Add(id);
+                        // ProtectionStatus 0 = protección apagada (suspendida); 1 = activa; 2 = desconocida.
+                        var pr = v.InvokeMethod("GetProtectionStatus", null, null);
+                        if (pr?["ProtectionStatus"] is { } ps && Convert.ToUInt32(ps) == 0) facts.BitLockerSuspendedVolumes.Add(id);
+                    }
                 }
                 catch { }
             }

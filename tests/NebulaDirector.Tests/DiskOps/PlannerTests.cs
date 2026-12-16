@@ -332,6 +332,20 @@ public class PlannerTests
     }
 
     [Fact]
+    public void Mbr2GptConBitLockerSoloSiLaProteccionEstaSuspendida()
+    {
+        // Medido en la VM BIOS: mbr2gpt convierte un C: cifrado si la proteccion esta suspendida y BitLocker sigue sano tras arrancar en UEFI.
+        var c = Part(2, 101, 1000, "C", "NTFS", null, 7);
+        var d = DataDisk(0, boot: true, system: true, style: PartitionStyleKind.Mbr, parts: new[] { Part(1, 1, 100, "X", "NTFS", null, 7, active: true), c });
+        var activo = new LayoutFacts { SystemLetter = 'C', BitLockerVolumes = { c.VolumePath! } };
+        Assert.StartsWith("discos.err.convertir.bitlocker", Err(() => Planner(d, facts: activo).Planner.Plan(new ConvertStyle(d, PartitionStyleKind.Gpt))));
+        var suspendido = new LayoutFacts { SystemLetter = 'C', BitLockerVolumes = { c.VolumePath! }, BitLockerSuspendedVolumes = { c.VolumePath! } };
+        var plan = Planner(d, facts: suspendido).Planner.Plan(new ConvertStyle(d, PartitionStyleKind.Gpt));
+        Assert.False(plan.Destructive);
+        Assert.Contains(plan.Warnings, w => w.StartsWith("discos.aviso.mbr2gpt.bitlocker.suspendido"));
+    }
+
+    [Fact]
     public void Mbr2GptSeRechazaSiUnaParticionLlegaAlFinalDelDisco()
     {
         // La GPT secundaria necesita 33 sectores libres al final: si una particion llega al ultimo sector, mbr2gpt no puede y el plan lo dice antes.
