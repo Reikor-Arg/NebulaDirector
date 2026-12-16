@@ -332,6 +332,18 @@ public class PlannerTests
     }
 
     [Fact]
+    public void Mbr2GptSeRechazaSiUnaParticionLlegaAlFinalDelDisco()
+    {
+        // La GPT secundaria necesita 33 sectores libres al final: si una particion llega al ultimo sector, mbr2gpt no puede y el plan lo dice antes.
+        var lleno = DataDisk(0, boot: true, system: true, style: PartitionStyleKind.Mbr,
+            parts: new[] { Part(1, 1, 100, "C", "NTFS", null, 7, active: true), Part(2, 101, 100 * 1024 - 101, "D", "NTFS", null, 7) });
+        Assert.StartsWith("discos.err.convertir.sinfinal", Err(() => Planner(lleno, facts: new LayoutFacts { SystemLetter = 'C' }).Planner.Plan(new ConvertStyle(lleno, PartitionStyleKind.Gpt))));
+        var conLugar = DataDisk(0, boot: true, system: true, style: PartitionStyleKind.Mbr,
+            parts: new[] { Part(1, 1, 100, "C", "NTFS", null, 7, active: true), Part(2, 101, 100 * 1024 - 102, "D", "NTFS", null, 7) });
+        Assert.False(Planner(conLugar, facts: new LayoutFacts { SystemLetter = 'C' }).Planner.Plan(new ConvertStyle(conLugar, PartitionStyleKind.Gpt)).Destructive);
+    }
+
+    [Fact]
     public void ConvertirConDatosSoloMbrAGptDelSistema()
     {
         var gptConDatos = DataDisk();

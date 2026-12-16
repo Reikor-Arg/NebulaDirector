@@ -248,6 +248,17 @@ public class OperacionesUiTests
         Assert.False((await op.AplicarAsync(new ProgresoNulo(), CancellationToken.None)).Ok);
     }
 
+    [Fact]
+    public void UnaOperacionAbortadaMuestraElMotivoUnaSolaVezEnLaVentana()
+    {
+        var plan = new DiskOpPlan(Pedidos.Limpiar(Disco(1).Disk), "resumen", new[] { "paso" }, Array.Empty<string>(), false);
+        var rep = new Report { Operation = "Op", Source = "s", Destination = "d", Aborted = true, AbortReason = "MOTIVO-UNICO" };
+        rep.Add(new ReportEntry("resumen", ReportStatus.Failed, "MOTIVO-UNICO"));
+        var r = OperacionDisco.Convertir(plan, rep);
+        Assert.False(r.Ok);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(r.Texto, "MOTIVO-UNICO"));
+    }
+
     private sealed class ChkFalso : IVolumeCheck
     {
         public VolumeCheckMode? Modo { get; private set; }

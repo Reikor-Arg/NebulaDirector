@@ -82,7 +82,8 @@ internal sealed class OperacionDisco : IOperacionUi, IConfirmaSeries
         if (ok) return new ResultadoOp(true, Textos.T("ui.op.ok", plan.Summary));
         var lineas = new List<string> { Textos.T("ui.op.fallo", plan.Summary) };
         if (r.Aborted) lineas.Add(Textos.T("fin.abortado", r.AbortReason ?? "?"));
-        lineas.AddRange(fallas);
+        // Si la operacion se abortó por una falla, el motivo ya está en la línea de arriba: no se repite.
+        lineas.AddRange(r.Aborted && r.AbortReason is { Length: > 0 } motivo ? fallas.Where(f => !f.Contains(motivo)) : fallas);
         return new ResultadoOp(false, string.Join(Environment.NewLine, lineas));
     }
 }

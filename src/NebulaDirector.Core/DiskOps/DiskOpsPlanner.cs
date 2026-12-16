@@ -317,6 +317,9 @@ public sealed class DiskOpsPlanner
         warnings.Add(_t("discos.aviso.mbr2gpt.uefi"));
         warnings.Add(_t("discos.aviso.mbr2gpt.bitlocker"));
         if (dv.Marks.HasFlag(LayoutMarks.BitLocker)) throw Err("discos.err.convertir.bitlocker", d.Number);
+        // La GPT secundaria ocupa los ultimos 33 sectores: si una particion llega hasta ahi, mbr2gpt falla.
+        long fin = d.Partitions.Count == 0 ? 0 : d.Partitions.Max(p => p.Offset + p.Length);
+        if (d.SizeBytes - fin < 33L * d.LogicalSectorSize) throw Err("discos.err.convertir.sinfinal", d.Number);
         return new DiskOpPlan(r, _t("discos.plan.convertir", DiskName(d), "MBR", "GPT"),
                               new[] { _t("discos.paso.mbr2gpt.validar", d.Number), _t("discos.paso.mbr2gpt.convertir", d.Number) }, warnings, false);
     }
