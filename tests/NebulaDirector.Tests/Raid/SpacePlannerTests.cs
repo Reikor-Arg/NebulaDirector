@@ -8,7 +8,10 @@ namespace NebulaDirector.Tests.Raid;
 
 public class SpacePlannerTests
 {
-    private static readonly SpacePlanner P = new(DiskTexts.Keys);
+    // Las cifras de abajo se midieron en Windows 11 Pro 26200 y Server 2025 (compilacion >= 26100).
+    private static readonly SpacePlanner P = new(DiskTexts.Keys, 26100);
+    // Server 2019/2022 (17763/20348): paridad mas estricta, footprint mayor. Sin compilacion conocida (0) se usa la regla conservadora.
+    private static readonly SpacePlanner L = new(DiskTexts.Keys, 17763);
 
     private static SpacePlan Plan(ResiliencyKind k, int copies, params long[] gib) =>
         P.Plan(new SpaceSpec("E", k, null, false, copies), gib.Select((g, i) => Disk(i + 1, g)).ToList());
@@ -138,6 +141,46 @@ public class SpacePlannerTests
         Assert.Equal((long)(footprintGiB * GiB), plan.FootprintBytes);
     }
 
+
+    // Medido en Server 2019 (17763) y Server 2022 (20348): el plan nunca debe pasar de lo que crea Windows (el menor de los dos).
+    // Windows crea (2019/2022): 6+8+12 = 6/6, 6+8+10+12 = 16/18, 5+7+9+12 = 14/14, 7+9+10+12 = 18/20, 5+6+7+8 = 12/10,
+    // 5+7+8+10+12 = 20/22, 6+7+9+10+12 = 22/22, 5+6+7+8+9 = 16/16, 5..10 = 22/22, 5..10+12 = 28/28.
+    [Theory]
+    [InlineData(new long[] { 6, 8, 12 }, 6, 6)]
+    [InlineData(new long[] { 6, 8, 10, 12 }, 16, 16)]
+    [InlineData(new long[] { 5, 7, 9, 12 }, 14, 12)]
+    [InlineData(new long[] { 7, 9, 10, 12 }, 18, 18)]
+    [InlineData(new long[] { 5, 6, 7, 8 }, 10, 10)]
+    [InlineData(new long[] { 5, 7, 8, 10, 12 }, 20, 18)]
+    [InlineData(new long[] { 6, 7, 9, 10, 12 }, 22, 20)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9 }, 16, 14)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9, 10 }, 22, 20)]
+    [InlineData(new long[] { 5, 6, 7, 8, 9, 10, 12 }, 28, 26)]
+    public void ParidadEnBuildsViejosNuncaPasaDeLoQueCreaWindows(long[] discos, long creaWindowsGiB, long planGiB)
+    {
+        var plan = L.Plan(new SpaceSpec("E", ResiliencyKind.Parity), discos.Select((g, i) => Disk(i + 1, g)).ToList());
+        Assert.Equal(planGiB * GiB, plan.SizeBytes);
+        Assert.True(plan.SizeBytes <= creaWindowsGiB * GiB);
+    }
+
+    [Fact]
+    public void SinCompilacionConocidaSeUsaLaReglaConservadora()
+    {
+        var discos = new[] { 6L, 8, 10, 12 }.Select((g, i) => Disk(i + 1, g)).ToList();
+        var spec = new SpaceSpec("E", ResiliencyKind.Parity);
+        Assert.Equal(16 * GiB, new SpacePlanner(DiskTexts.Keys).Plan(spec, discos).SizeBytes);   // sin dato: como Server 2019/2022
+        Assert.Equal(16 * GiB, new SpacePlanner(DiskTexts.Keys, 22631).Plan(spec, discos).SizeBytes);   // Windows 11 23H2: no medido, conservador
+        Assert.Equal(18 * GiB, P.Plan(spec, discos).SizeBytes);
+    }
+
+    [Fact]
+    public void EnBuildsViejosElFootprintDelEspejoYDeLaParidadEsMayor()
+    {
+        // 2019: espejo 8+12 = 5 GiB ocupa 14 GiB (2 x 5 + 4); 6+8+10+12 en paridad = 16 GiB ocupa 28 (1,5 x 16 + 4).
+        Assert.Equal(14 * GiB, L.Plan(new SpaceSpec("E", ResiliencyKind.Mirror), new[] { Disk(1, 8), Disk(2, 12) }).FootprintBytes);
+        var par = L.Plan(new SpaceSpec("E", ResiliencyKind.Parity), new[] { 6L, 8, 10, 12 }.Select((g, i) => Disk(i + 1, g)).ToList());
+        Assert.Equal(28 * GiB, par.FootprintBytes);
+    }
     [Fact]
     public void ElTamanoPedidoQueNoEntraSeRechazaPeroConThinSeAcepta()
     {

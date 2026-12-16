@@ -20,14 +20,14 @@ public sealed class StorageSpaces : IStorageSpaces
     private readonly Func<IReadOnlySet<char>> _letters;
 
     public StorageSpaces(ISpacesApi api, DiskText t, Func<IReadOnlyList<DiskInfo>> readDisks, Action<DiskInfo> assertDisk,
-                         Func<IReadOnlySet<char>>? lettersInUse = null)
+                         Func<IReadOnlySet<char>>? lettersInUse = null, int windowsBuild = 0)
     {
-        _api = api; _t = t; _planner = new SpacePlanner(t); _readDisks = readDisks; _assertDisk = assertDisk;
+        _api = api; _t = t; _planner = new SpacePlanner(t, windowsBuild); _readDisks = readDisks; _assertDisk = assertDisk;
         _letters = lettersInUse ?? (() => DriveInfo.GetDrives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet());
     }
 
     public static StorageSpaces CreateDefault(DiskText t) =>
-        new(new CimSpacesApi(), t, () => new DiskEnumerator().GetDisks(), DiskTools.AssertDisk);
+        new(new CimSpacesApi(), t, () => new DiskEnumerator().GetDisks(), DiskTools.AssertDisk, windowsBuild: Native.WindowsEdition.CurrentBuild());
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
 

@@ -26,8 +26,20 @@ public sealed class SpacePlanner
     /// <summary>Reserva por disco de un espejo (medido: 8+12 GiB dan 5 GiB, 6+8 dan 3, 6+8+12 dan 9).</summary>
     public const long MirrorReservePerDisk = 3 * GiB;
 
+    /// <summary>
+    /// Compilacion desde la que valen las cifras medidas en Windows 11 Pro 26200 y Server 2025 (26100). Server 2019 y 2022 (y lo que no se midio)
+    /// crean menos en paridad y reservan mas en el pool: ahi el plan usa una regla mas estricta para no mostrar nunca mas de lo que Windows crea.
+    /// </summary>
+    public const int ModernBuild = 26100;
+    /// <summary>Reserva por disco de la paridad en builds viejos (medido: con 2,5 GiB ningun juego de 3 a 7 discos pasa de lo que crean 2019 y 2022).</summary>
+    public const long LegacyParityReservePerDisk = 5 * GiB / 2;
+
     private readonly DiskText _t;
-    public SpacePlanner(DiskText t) { _t = t; }
+    private readonly int _build;
+    /// <param name="windowsBuild">CurrentBuildNumber de Windows; 0 = desconocido (se usa la regla conservadora).</param>
+    public SpacePlanner(DiskText t, int windowsBuild = 0) { _t = t; _build = windowsBuild; }
+
+    private bool Legacy => _build < ModernBuild;
 
     private Exception Err(string key, params object?[] args) => new InvalidOperationException(_t(key, args));
 
@@ -103,7 +115,8 @@ public sealed class SpacePlanner
         {
             // Cada columna va a un disco distinto: un disco no puede tener mas de 1/(columnas de datos) de lo escrito.
             
-            var u = disks.Select(d => Math.Max(0, d.SizeBytes - ReservePerDisk)).ToList();
+            long reserve = Legacy ? LegacyParityReservePerDisk : ReservePerDisk;
+            var u = disks.Select(d => Math.Max(0, d.SizeBytes - reserve)).ToList();
             raw = u.Sum();
             usable = ParityUsable(u, columns, parity);
         }
@@ -133,8 +146,8 @@ public sealed class SpacePlanner
         // simple = tamaño + 0,5 GiB por disco usado.
         long footprint = spec.Resiliency switch
         {
-            ResiliencyKind.Mirror => copies * size + 5 * GiB / 2,
-            ResiliencyKind.Parity => size * columns / (columns - parity) + (parity == 1 ? (disks.Count >= 6 ? 7 * GiB / 2 : 5 * GiB / 2) : 15 * GiB / 4),
+            ResiliencyKind.Mirror => copies * size + (Legacy ? 4 * GiB : 5 * GiB / 2),
+            ResiliencyKind.Parity => size * columns / (columns - parity) + ParityOverhead(parity, disks.Count),
             _ => size + disks.Count * (disks.Count <= 3 ? GiB / 2 : GiB / 4),   // medido: 0,5 GiB por disco con 2-3 discos, 0,25 con 4-5
         };
         double factor = footprint / (double)size;
@@ -164,6 +177,10 @@ public sealed class SpacePlanner
         }
         return lo / dataCols * dataCols * GiB;
     }
+
+    /// <summary>Lo que ocupa de mas la paridad en el pool (medido: Pro/2025 2,5 GiB hasta 5 discos y 3,5 con 6-7; Server 2019/2022 4 GiB; doble paridad 3,75 y 6).</summary>
+    private long ParityOverhead(int parity, int disks) =>
+        parity == 1 ? (Legacy ? 4 * GiB : disks >= 6 ? 7 * GiB / 2 : 5 * GiB / 2) : (Legacy ? 6 * GiB : 15 * GiB / 4);
 
     public string Describe(ResiliencyKind k, int copies) => (k, copies) switch
     {
