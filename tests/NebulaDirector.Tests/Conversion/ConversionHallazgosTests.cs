@@ -10,6 +10,7 @@ using NebulaDirector.Core.DiskOps;
 namespace NebulaDirector.Tests.Conversion;
 
 /// <summary>Hallazgos de la revisión: rollback seguro, solo lectura y huella del origen, diario forjable, retomar por serie, volumen, letra y pool persistente.</summary>
+[Collection("Textos")]
 public class ConversionHallazgosTests
 {
     private const long MiB = ConvWorld.MiB, GiB = ConvWorld.GiB;
