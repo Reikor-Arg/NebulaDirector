@@ -15,7 +15,7 @@ param(
     [string]$Version = '',
     [string]$Salida = '',
     [string]$Herramientas = 'F:\tmp\NebulaDirector\tools',
-    [string]$Trabajo = 'F:\tmp\NebulaDirector\build',
+    [string]$Trabajo = 'D:\Claude\2.NebulaDirector\tmp\NebulaDirector\build',
     [switch]$SinTests,
     [switch]$Firmar,
     [string]$Pfx = '',
@@ -28,7 +28,7 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $Version) {
     $Version = ([xml](Get-Content (Join-Path $Repo 'src\NebulaDirector.App\NebulaDirector.App.csproj'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 }
-if (-not $Salida) { $Salida = "F:\tmp\NebulaDirector\release\$Version" }
+if (-not $Salida) { $Salida = "D:\Claude\2.NebulaDirector\tmp\NebulaDirector\release\$Version" }
 $InnoVer = '7.1.1'
 function Paso([string]$t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 function Correr([string]$exe, [string[]]$a) {

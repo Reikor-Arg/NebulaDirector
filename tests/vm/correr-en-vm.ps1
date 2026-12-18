@@ -14,7 +14,7 @@
 param(
     [string]$Vmx = 'F:\tmp\DiskSavior\vm\vm\tcc-win11.vmx',
     [string]$Cred = 'F:\tmp\DiskSavior\vm\credenciales.txt',
-    [string]$Resultados = 'F:\tmp\DiskSavior\vm\resultados',
+    [string]$Resultados = 'D:\Claude\2.NebulaDirector\tmp\DiskSavior\vm\resultados',
     [switch]$SinPublicar, [switch]$Restaurar, [switch]$CrearSnapshot,
     [string]$Exe = '',      # exe ya publicado (p. ej. de un git archive); vacio = el publish del repo
     [string[]]$Solo = @()   # nombres de scripts de tests\admin (sin .ps1) a correr; vacio = todos

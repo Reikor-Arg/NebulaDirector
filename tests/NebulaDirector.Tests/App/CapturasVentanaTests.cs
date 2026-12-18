@@ -17,12 +17,12 @@ namespace NebulaDirector.Tests.App;
 
 /// <summary>
 /// Crea la ventana principal SIN mostrarla y la dibuja a un bitmap (DrawToBitmap) con discos de ejemplo.
-/// Con NEBULADIRECTOR_CAPTURAS=1 guarda los PNG en F:\tmp\DiskSavior\capturas para mirarlos; sin esa variable solo comprueba que dibuja.
+/// Con NEBULADIRECTOR_CAPTURAS=1 guarda los PNG en D:\Claude\2.NebulaDirector\tmp\DiskSavior\capturas para mirarlos; sin esa variable solo comprueba que dibuja.
 /// </summary>
 [Collection("Textos")]
 public class CapturasVentanaTests
 {
-    private const string Carpeta = @"F:\tmp\DiskSavior\capturas";
+    private const string Carpeta = @"D:\Claude\2.NebulaDirector\tmp\DiskSavior\capturas";
 
     private static T EnHiloSta<T>(Func<T> f)
     {
